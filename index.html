@@ -2002,6 +2002,53 @@ dialog > .dlg > footer { position: sticky; bottom: 0; z-index: 2; margin: 0 -24p
 body:not(.auth) > .top { display: none !important; }
 /* Barra lateral larga: parte arriba con el contenido y termina donde termina la página; sin desplazamiento propio, solo el de la página */
 @media (min-width: 761px) { body:not(.auth) .side { position: static !important; top: auto !important; height: auto !important; align-self: stretch !important; overflow: visible !important; } }
+/* Ingreso: misma gráfica que el resto (tarjeta blanca, títulos de 15 px, marca de la barra lateral) */
+body.auth > .top { display: none !important; }
+body.auth .shell { max-width: 920px; padding-top: 12vh; }
+.authwrap { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-card); padding: 28px; gap: 28px; align-items: stretch; }
+.authwrap .pitch { align-content: start; gap: 10px; padding-right: 28px; border-right: 1px solid var(--line); }
+.authwrap .pitch .side-brand { display: flex; padding: 0 0 14px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
+.authwrap .pitch .side-brand b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.005em; line-height: 1.3; }
+.authwrap .pitch .side-brand small { display: block; font-size: 12px; color: var(--ink-2); }
+.authwrap .pitch h1 { font-family: var(--f-body); font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.005em; }
+.authwrap .pitch p, .authwrap .pitch ul { font-size: 13px; }
+.authwrap > .card { box-shadow: none; border: 0; padding: 0 !important; background: transparent; }
+.authwrap > .card h2 { font-size: 15px; font-weight: 600; }
+@media (max-width: 760px) { body.auth .shell { padding-top: 16px; } .authwrap .pitch { padding-right: 0; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 20px; } }
+/* Ingreso dividido: login a la izquierda, vitrina con réplicas de los cuadros a la derecha */
+body.auth .shell { max-width: 1120px; padding-top: 8vh; }
+.authwrap.split { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); padding: 0; gap: 0; overflow: hidden; align-items: stretch; }
+.authwrap.split .login { padding: 32px; display: grid; gap: 18px; align-content: start; }
+.authwrap.split .login .side-brand { display: flex; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.authwrap.split .login .side-brand b { display: block; font-size: 15px; font-weight: 600; } .authwrap.split .login .side-brand small { display: block; font-size: 12px; color: var(--ink-2); }
+.authwrap.split .hello { display: grid; gap: 6px; } .authwrap.split .hello h1 { font-family: var(--f-body); font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.authwrap.split .login > .card { padding: 0 !important; box-shadow: none; border: 0; background: transparent; } .authwrap.split .login > .card h2 { font-size: 15px; font-weight: 600; }
+.showcase { position: relative; background: var(--sunk); border-left: 1px solid var(--line); min-height: 460px; overflow: hidden; }
+.sk-track { display: flex; height: 100%; transition: transform .8s cubic-bezier(.65, 0, .35, 1); }
+.sk-slide { flex: 0 0 100%; padding: 40px 40px 56px; display: grid; gap: 22px; align-content: center; opacity: .35; transition: opacity .8s; }
+.sk-slide.on { opacity: 1; }
+.sk-cap { display: flex; gap: 12px; align-items: center; } .sk-cap .ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--accent); }
+.sk-cap .ico svg { width: 18px; height: 18px; } .sk-cap b { display: block; font-size: 15px; font-weight: 600; } .sk-cap small { font-size: 13px; color: var(--ink-2); }
+.sk { transform: perspective(1200px) rotateY(-5deg) rotateX(2deg); }
+.sk-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; box-shadow: 0 16px 40px -20px rgba(16, 24, 40, .22); align-content: start; }
+.sk i { display: block; height: 7px; border-radius: 99px; background: linear-gradient(90deg, var(--line) 0%, var(--sunk) 50%, var(--line) 100%); background-size: 200% 100%; animation: shimmer 2.4s linear infinite; }
+.sk i.d { height: 8px; background: color-mix(in oklab, var(--ink-2) 22%, var(--line)); animation: none; } .sk i.h { height: 10px; background: color-mix(in oklab, var(--ink-2) 35%, var(--line)); animation: none; margin-bottom: 4px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.sk-grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.sk-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .sk-tx { display: grid; gap: 6px; }
+.sk-box { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--line); }
+.sk-pill { width: 42px; height: 14px; border-radius: 99px; background: var(--line); }
+.sk-pill.g { background: color-mix(in oklab, var(--ok, #1a7f37) 25%, white); } .sk-pill.w { background: color-mix(in oklab, var(--warn, #b26a00) 25%, white); } .sk-pill.b { background: color-mix(in oklab, var(--c-blue) 28%, white); } .sk-pill.t { background: color-mix(in oklab, var(--c-teal) 28%, white); } .sk-pill.v { background: color-mix(in oklab, var(--c-violet) 28%, white); }
+.sk-tbl > div { display: grid; grid-template-columns: auto 1.2fr 1fr .8fr 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.sk-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .sk-week > div { background: var(--sunk); border-radius: 10px; padding: 8px; min-height: 130px; display: grid; gap: 8px; align-content: start; }
+.sk-ev { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; } .sk-ev .sk-pill { width: 34px; height: 10px; }
+.sk-cal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 4px; } .sk-cal span { height: 22px; border-radius: 6px; background: var(--sunk); }
+.sk-cal .b { background: color-mix(in oklab, var(--c-blue) 28%, white); } .sk-cal .v { background: color-mix(in oklab, var(--c-violet) 28%, white); } .sk-cal .t { background: color-mix(in oklab, var(--c-teal) 28%, white); }
+.sk-plan { grid-template-columns: auto 1fr; gap: 24px; align-items: center; } .sk-ring { width: 104px; height: 104px; } .sk-bars { display: grid; gap: 14px; } .sk-bars > div { display: grid; gap: 7px; }
+.sk-bar { display: block; height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; } .sk-bar b { display: block; height: 100%; border-radius: 99px; }
+.showcase .dots { position: absolute; left: 40px; bottom: 26px; display: flex; gap: 6px; } .showcase .dots span { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .3s, background .3s; } .showcase .dots span.on { width: 22px; background: var(--accent); }
+@media (max-width: 900px) { .authwrap.split { grid-template-columns: minmax(0, 1fr); } .showcase { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sk i { animation: none; } .sk-track { transition: none; } }
 </style>
 
 <header class="top">
@@ -3059,9 +3106,9 @@ function actDetail(a) {
 
 /* ===== Ingreso ===== */
 function pageIngreso() {
-  return `<div class="authwrap"><div class="pitch"><span class="lab">Acceso privado del equipo</span>
-      <h1>Toda la operación del equipo, clara y al día.</h1><p>Tus pendientes, tus audiencias y alegatos, quién está fuera y los documentos internos del equipo en un solo lugar.</p>
-      <ul><li>Cada asociado ve sus propios pendientes.</li><li>Socio y directores ven la carga de todo el equipo.</li><li>Plazos, audiencias y causas en tabla llegan solos desde las bases del estudio.</li></ul></div>
+  return `<div class="authwrap split"><div class="login">
+    <div class="side-brand"><span><b>Centro de coordinación</b><small>Equipo Laboral Prieto</small></span></div>
+    <div class="hello"><h1>Toda la operación del equipo, ordenada y al día.</h1></div>
     <div class="card" style="padding:24px"><h2>Iniciar sesión</h2>
       <form id="f-login" class="stack" style="gap:14px" novalidate>${S.loginMail ? `
         <p class="muted">Enviamos un correo a <b>${esc(S.loginMail)}</b> (revisa también el correo no deseado). Abre su enlace en este mismo computador y navegador; o, si el correo trae un código, escríbelo aquí.</p>
@@ -3070,10 +3117,34 @@ function pageIngreso() {
         <button type="button" class="link" data-set="loginMail:">Usar otro correo</button>` : `
         <div class="field"><label for="li-mail">Correo del estudio</label><input class="input" id="li-mail" name="mail" type="email" placeholder="nombre@prieto.cl" autocomplete="username"></div>
         <div id="li-msg" role="alert"></div><button class="btn primary" style="justify-content:center">Enviar correo de ingreso</button>`}
-        <div class="notice info">No hay contraseñas: cada vez que entras te llega un correo a tu casilla @prieto.cl para entrar. El acceso es solo por invitación; si aún no tienes cuenta, pide a quien administra usuarios que te invite.</div>
+        <div class="notice info">No hay contraseñas: te llega un correo a tu casilla @prieto.cl para entrar. <b>Solo tendrás que hacerlo de nuevo si cierras sesión</b> (o si entras desde otro computador o navegador). El acceso es solo por invitación; si aún no tienes cuenta, pide a quien administra usuarios que te invite.</div>
 </form>
+    </div></div>
+    <div class="showcase" aria-hidden="true"><div class="sk-track">${SHOW.map((x, i) => `<section class="sk-slide" data-sk="${i}">
+      <div class="sk-cap"><span class="ico">${ic(x.ic)}</span><span><b>${x.t}</b><small>${x.d}</small></span></div><div class="sk">${x.sk()}</div></section>`).join('')}</div>
+      <div class="dots">${SHOW.map((x, i) => `<span class="${i ? '' : 'on'}" data-dot="${i}"></span>`).join('')}</div>
     </div></div>`;
 }
+// Adelanto del ingreso: diapositivas con la silueta de cada sección (líneas grises, sin datos)
+const L = (w, c = '') => `<i class="${c}" style="width:${w}%"></i>`;
+const skRow = (w, pill = 'n') => `<div class="sk-row"><span class="sk-box"></span><span class="sk-tx">${L(w, 'd')}${L(w - 18)}</span><span class="sk-pill ${pill}"></span></div>`;
+const SHOW = [
+  { ic: 'inicio', t: 'Mi día', d: 'Tu agenda, tus plazos y lo que te asignaron.', sk: () => `<div class="sk-grid2"><div class="sk-card">${L(40, 'h')}${skRow(70, 'w')}${skRow(60, 'b')}${skRow(66, 'g')}</div><div class="sk-card">${L(50, 'h')}${skRow(64, 'b')}${skRow(54, 't')}</div></div>` },
+  { ic: 'bbdd', t: 'Base de Datos', d: 'Todos los plazos y audiencias del equipo, al día.', sk: () => `<div class="sk-card">${L(30, 'h')}<div class="sk-tbl">${[0, 1, 2, 3, 4].map(k => `<div><span class="sk-box"></span>${L(90, 'd')}${L(70)}${L(50)}${L(80)}<span class="sk-pill ${['g', 'w', 'n', 'g', 'b'][k]}"></span></div>`).join('')}</div></div>` },
+  { ic: 'causas', t: 'Recursos Corte', d: 'Las causas en tabla de la semana y quién alega.', sk: () => `<div class="sk-card">${L(36, 'h')}<div class="sk-week">${[[1, 0], [0], [1, 1], [1], [0]].map(d => `<div>${L(50, 'd')}${d.map(x => x ? `<span class="sk-ev">${L(80, 'd')}${L(60)}<span class="sk-pill ${['w', 'g'][d.indexOf(x) % 2]}"></span></span>` : '').join('')}</div>`).join('')}</div></div>` },
+  { ic: 'ausencias', t: 'Ausencias', d: 'Quién está fuera hoy y en las próximas semanas.', sk: () => `<div class="sk-card">${L(28, 'h')}<div class="sk-cal">${[...Array(15)].map((_, k) => `<span class="${[2, 3, 4].includes(k) ? 'b' : [8, 9].includes(k) ? 'v' : k === 12 ? 't' : ''}"></span>`).join('')}</div>${skRow(50, 'b')}${skRow(44, 'v')}</div>` },
+  { ic: 'comercial', t: 'Plan comercial', d: 'El avance del plan del año, directo desde el Word.', sk: () => `<div class="sk-card sk-plan"><svg viewBox="0 0 100 100" class="sk-ring"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="85" transform="rotate(-90 50 50)"/></svg><div class="sk-bars">${[['var(--c-blue)', 70], ['var(--c-violet)', 62], ['var(--c-teal)', 66]].map(([c, p]) => `<div>${L(60, 'd')}<span class="sk-bar"><b style="width:${p}%;background:${c}"></b></span></div>`).join('')}</div></div>` },
+];
+let showT = null;
+function showGo(n) {
+  const tr = document.querySelector('.showcase .sk-track'); if (!tr) return;
+  const i = ((n % SHOW.length) + SHOW.length) % SHOW.length;
+  tr.style.transform = `translateX(-${i * 100}%)`;
+  document.querySelectorAll('.showcase [data-sk]').forEach((x, k) => x.classList.toggle('on', k === i));
+  document.querySelectorAll('.showcase [data-dot]').forEach((x, k) => x.classList.toggle('on', k === i));
+  clearTimeout(showT); showT = setTimeout(() => showGo(i + 1), 3800);
+}
+new MutationObserver(() => { const sc = document.querySelector('.showcase'); if (sc && !sc.dataset.go) { sc.dataset.go = 1; showGo(0); } }).observe(document.body, { childList: true, subtree: true });
 
 /* ===== Ventanas ===== */
 const dlg = document.getElementById('dlg');
