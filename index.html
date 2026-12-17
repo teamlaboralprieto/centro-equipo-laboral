@@ -2272,7 +2272,7 @@ const PROF = { sup: 'Supervisión', asociado: 'Asociado', admin: 'Administració
 S.prof = {};
 // Nombre corto de cada permiso, para mostrarlos como píldoras en una sola columna
 const PERM_S = { aleg: 'Alegatos', plan: 'Plan comercial', abs: 'Ausencias', users: 'Usuarios' };
-const PERMS = [['carga', 'Carga el Excel de juicios', 'Sube el Excel de plazos y audiencias desde Base de Datos.'], ['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Corrige o borra actividades y aprueba solicitudes.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
+const PERMS = [['carga_salas', 'Carga las causas en tabla', 'Sube el archivo programacion_salas.csv desde Recursos Corte.'], ['carga', 'Carga el Excel de juicios', 'Sube el Excel de plazos y audiencias desde Base de Datos.'], ['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Corrige o borra actividades y aprueba solicitudes.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
 S.perm = {};
 const can = (k, id = me()) => !!(S.perm[id] && S.perm[id][k]);
 const planLeads = () => TEAM.filter(t => can('plan', t.id)).map(t => t.code);
@@ -2505,7 +2505,7 @@ function apWeekView(list) {
 }
 function pageTribunales() {
   const head = S.tribTab === 'cortes'
-    ? `<div class="phead"><div><h1>Recursos Corte</h1>${upd('cortes')}</div></div>`
+    ? `<div class="phead"><div><h1>Recursos Corte</h1>${upd('cortes')}</div>${can('carga_salas', ME.yo) ? '<div class="tools"><button class="btn primary" data-slcarga>Cargar causas en tabla</button></div>' : ''}</div>`
     : `<div class="phead"><div><h1>Base de Datos</h1>${upd('plazos')}</div>${can('carga', ME.yo) ? '<div class="tools"><button class="btn primary" data-xlcarga>Cargar Excel de juicios</button></div>' : ''}</div>`;
   if (S.tribTab === 'cortes') {
     const courts = [...new Set(S.appeals.map(a => a.court))].sort();
@@ -3789,14 +3789,18 @@ const pid = n => n == null ? null : 'p' + n;          // id de persona en la pá
 const dbid = id => id ? +String(id).slice(1) : null;   // id de persona en la base
 const TIPO_EV = { P: 'prep', J: 'juicio', U: 'unica', C: 'contestacion' };
 const COD_EV = Object.fromEntries(Object.entries(TIPO_EV).map(([k, v]) => [v, k]));
-let SNAP_T = new Map(), SNAP_E = new Map();
+let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map();
+// Carátula como viene en el archivo de salas: «PEREZ / SODEXO CHILE» → «Perez con Sodexo Chile»
+const tit = t => String(t || '').toLowerCase().replace(/(^|[\s(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y|E|Con) /g, m => m.toLowerCase());
+const partesCar = c => { const p = String(c || '').trim().split(/\s*\/\s*|\s+CON\s+/i); return p.length >= 2 ? [tit(p[0]), tit(p.slice(1).join(' ').split(' - ')[0])] : null; };
 
 async function cargar() {
-  const [per, prm, tev, fer, cfg, tdoc, evs, pen] = await Promise.all([
+  const [per, prm, tev, fer, cfg, tdoc, evs, pen, rec] = await Promise.all([
     dbTodo('personas?select=*&order=id'), dbTodo('permisos?select=*'), dbTodo('tipos_evento?select=*'),
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
     dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota)&vigente=is.true&order=fecha,hora'),
-    dbTodo('pendientes?select=*&order=id')]);
+    dbTodo('pendientes?select=*&order=id'),
+    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado)&vigente=is.true&order=id')]);
 
   // Fecha de la última carga de cada archivo
   const cargas = await db('cargas?select=tipo,en,persona_id&error=is.null&order=en.desc&limit=50');
@@ -3841,6 +3845,24 @@ async function cargar() {
       ev: p.evento_id, rit: p.evento_id ? evRit.get(p.evento_id) : undefined, detail: p.detalle || '', at: p.creado_en.slice(0, 10) })),
   ];
   SNAP_T = new Map(S.tasks.filter(t => t.dbid).map(t => [t.dbid, JSON.stringify(tFila(t))]));
+
+  // Causas en tabla (Recursos Corte): la próxima fecha de vista manda; las pasadas quedan como historial
+  S.appeals = rec.map(r => {
+    const vs = (r.vistas || []).slice().sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+    const fut = vs.filter(v => v.fecha >= TODAY), pas = vs.filter(v => v.fecha < TODAY);
+    const v = fut[0] || pas[pas.length - 1] || null;
+    const hist = (fut.length ? pas : pas.slice(0, -1)).map(x => x.fecha);
+    const k = r.causa, pc = partesCar(r.caratula);
+    const client = (k && k.cliente && k.cliente.nombre) || (pc ? pc[1] : '');
+    const car = k && (k.demandante || k.demandado) ? [k.demandante, client || k.demandado].filter(Boolean).join(' con ') : pc ? pc.join(' con ') : r.caratula ? tit(r.caratula) : 'RIT ' + (r.rit || r.rol);
+    const st = !v ? 'pendiente' : (v.estado || (fut.length ? 'por_anunciar' : 'alegada'));
+    const a = AP('Por definir', car, r.juzgado || '', r.rol, r.rit || '', (r.corte && r.corte.nombre) || '', v && v.sala || '', v && v.numero || null, client, v ? v.fecha : null, st, v ? pid(v.alega_id) : null, hist);
+    a.dbid = r.id; a.vid = v ? v.id : null; a.relator = v && v.relator || '';
+    if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado';
+    return a;
+  });
+  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id })));
+  SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
 }
 
 async function entrar() {
@@ -3865,6 +3887,7 @@ async function entrar() {
 const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type,
   vence: t.due || null, horas: +t.hours || 1, prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null });
+const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
 const evFila = e => JSON.stringify({ estado: e.state || null, modalidad: e.mode || null });
 const PROPIOS = new Set(['propio', 'asignado']);
 let cola = Promise.resolve(), pendienteGuardar = false;
@@ -3886,6 +3909,14 @@ async function guardarAhora() {
     await db('seguimiento_evento?on_conflict=evento_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: { evento_id: e.id, estado: e.state || null, modalidad: e.mode || null, actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } });
     SNAP_E.set(e.id, f);
+  }
+  // Causas en tabla: quién alega, sala, lugar, relator y estado (solo quien distribuye alegatos)
+  if (can('aleg', ME.yo)) for (const a of S.appeals) {
+    if (!a.vid) continue;
+    const f = vFila(a);
+    if (SNAP_V.get(a.vid) === f) continue;
+    await db('vistas_recurso?id=eq.' + a.vid, { method: 'PATCH', prefer: 'return=minimal', body: JSON.parse(f) });
+    SNAP_V.set(a.vid, f);
   }
   // Pendientes nuevos o cambiados
   const vivos = new Set();
@@ -4012,6 +4043,50 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-xlforzar]') && CARGA) enviarCarga(true);
 });
 
+/* ----- Cargar las causas en tabla (programacion_salas.csv) desde Recursos Corte (permiso «carga_salas») ----- */
+let CARGA_S = null;
+function dlgSalas(msg = '') {
+  const u = SOURCES.cortes[1];
+  openDlg(`<div class="dlg dlg-sm" aria-labelledby="cs-t"><header><h2 id="cs-t">Cargar causas en tabla</h2>${closeBtn}</header>
+    <p class="muted">Elige el archivo <b>programacion_salas.csv</b> tal como llega. Se agregan los recursos y fechas nuevas, y se actualizan sala y lugar. Lo ya asignado (quién alega, relator, estado) se conserva.</p>
+    <p class="muted">${u ? `Última carga: ${stamp(u)}${SOURCES.cortes[2] ? ' por ' + esc(SOURCES.cortes[2]) : ''}.` : 'Aún no hay cargas.'}</p>
+    <label class="field"><span class="lab">Archivo</span><input class="input" type="file" id="cs-file" accept=".csv,.txt"></label>
+    <div id="cs-msg">${msg}</div>
+    <footer><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" data-slenviar>Cargar</button></footer></div>`);
+}
+async function enviarSalas(forzar) {
+  const msg = document.getElementById('cs-msg'), bt = document.querySelector('[data-slenviar],[data-slforzar]');
+  const pon = h => { if (msg) msg.innerHTML = h; };
+  try {
+    if (!forzar) {
+      const f = document.getElementById('cs-file');
+      if (!f || !f.files[0]) return pon('<div class="notice">Elige el archivo programacion_salas.csv.</div>');
+      CARGA_S = { texto: await archivoATexto(f.files[0]), archivo: f.files[0].name };
+    }
+    if (bt) { bt.disabled = true; bt.textContent = 'Cargando…'; }
+    pon('<p class="muted">Cargando… puede tardar unos segundos.</p>');
+    const r = await db('rpc/cargar_salas', { method: 'POST', body: { texto: CARGA_S.texto, archivo: CARGA_S.archivo, forzar: !!forzar } });
+    await cargar(); render();
+    openDlg(`<div class="dlg dlg-sm" aria-labelledby="cs-t"><header><h2 id="cs-t">Causas en tabla cargadas</h2>${closeBtn}</header>
+      <p><b>${r.recursos}</b> recursos · <b>${r.nuevos}</b> nuevos · <b>${r.retirados}</b> retirados · <b>${r.en_tabla_proximos}</b> en tabla próximamente</p>
+      <p class="muted">${esc(CARGA_S.archivo)} · ${r.fechas_de_vista} fechas de vista.</p>
+      <footer><button type="button" class="btn primary" data-close>Listo</button></footer></div>`);
+    toast(`Causas en tabla cargadas: ${r.recursos} recursos, ${r.en_tabla_proximos} en tabla próximamente`);
+  } catch (err) {
+    console.error(err);
+    if (bt) { bt.disabled = false; bt.textContent = 'Cargar'; }
+    if (/Aviso de seguridad/.test(err.message)) {
+      const txt = err.message.split('¿')[0].replace('Aviso de seguridad: ', '');
+      pon(`<div class="notice">Ojo: ${esc(txt)} ¿Es el archivo completo? Si estás seguro, carga igual.</div><p><button type="button" class="btn no" data-slforzar>Cargar igual</button></p>`);
+    } else pon(`<div class="notice">${esc(err.message || 'No se pudo cargar.')}</div>`);
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-slcarga]')) { CARGA_S = null; dlgSalas(); }
+  else if (e.target.closest('[data-slenviar]')) enviarSalas(false);
+  else if (e.target.closest('[data-slforzar]') && CARGA_S) enviarSalas(true);
+});
+
 /* ----- Inicio ----- */
 // Si se llega desde el enlace del correo, Supabase deja la sesión en la dirección (#access_token=…)
 (() => {
@@ -4031,4 +4106,4 @@ if (SES) entrar(); else { S.page = 'ingreso'; render(); if (S.loginErr) { const 
 
 </script>
 
-</body></html>
+</body></html>
