@@ -2051,7 +2051,7 @@ const isSup = () => (S.prof || {})[me()] === 'sup';
 
 /* Fecha de la última carga de cada base externa (visible para todos) */
 const SOURCES = { plazos: ['Plazos y audiencias', ''], cortes: ['Recursos Corte', ''], comercial: ['Plan comercial', ''] };
-const upd = k => !SOURCES[k][1] ? '' : `<span class="upd" title="Base de ${SOURCES[k][0].toLowerCase()}">Actualizado ${stamp(SOURCES[k][1])}</span>`;
+const upd = k => !SOURCES[k][1] ? '' : `<span class="upd" title="Base de ${SOURCES[k][0].toLowerCase()}">Actualizado ${stamp(SOURCES[k][1])}${SOURCES[k][2] ? ' por ' + SOURCES[k][2] : ''}</span>`;
 
 let seq = 100;
 const S = { apWeek: 0, cgTab: 'resumen', encF: 'todos', encWho: 'todos', encCli: 'todos', encAt: 'todos', ctrlOpen: false, bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos', bFrom: '', bTo: '', hWho: 'todos', cTab: 'resumen', cSt: 'realizada', cPil: 'todos', cCat: 'todos', cWho: 'todos', cQ: '', dKind: 'todos', dShow: 'todos', dSort: 'usados', dFiltOpen: false, dF: { doctype: [], proc: [], client: [], by: [], year: [] }, docGroup: 'cliente', docSubSel: null, dfTema: 'todos', dfCli: 'todos', dfProp: 'todos', dfDesde: '', dfHasta: '', docFolder: null, docScope: 'todas', docType: 'todos', docMat: 'todos', docClient: 'todos', docQ: '', ptab: 'todos', tribView: 'semana', absMonth: 0, comWho: 'todos', role: 'super', page: 'inicio', week: 0, agendaMine: false, filter: 'todos', view: 'mios', tribTab: 'plazos', apClass: 'en_tabla', apCourt: 'todas', avWeek: 0, eqTab: 'ausencias', modCat: 'todos', modQ: '', authTab: 'entrar', notifOpen: false };
@@ -2272,7 +2272,7 @@ const PROF = { sup: 'Supervisión', asociado: 'Asociado', admin: 'Administració
 S.prof = {};
 // Nombre corto de cada permiso, para mostrarlos como píldoras en una sola columna
 const PERM_S = { aleg: 'Alegatos', plan: 'Plan comercial', abs: 'Ausencias', users: 'Usuarios' };
-const PERMS = [['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Corrige o borra actividades y aprueba solicitudes.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
+const PERMS = [['carga', 'Carga el Excel de juicios', 'Sube el Excel de plazos y audiencias desde Base de Datos.'], ['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Corrige o borra actividades y aprueba solicitudes.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
 S.perm = {};
 const can = (k, id = me()) => !!(S.perm[id] && S.perm[id][k]);
 const planLeads = () => TEAM.filter(t => can('plan', t.id)).map(t => t.code);
@@ -2506,7 +2506,7 @@ function apWeekView(list) {
 function pageTribunales() {
   const head = S.tribTab === 'cortes'
     ? `<div class="phead"><div><h1>Recursos Corte</h1>${upd('cortes')}</div></div>`
-    : `<div class="phead"><div><h1>Base de Datos</h1></div></div>`;
+    : `<div class="phead"><div><h1>Base de Datos</h1>${upd('plazos')}</div>${can('carga', ME.yo) ? '<div class="tools"><button class="btn primary" data-xlcarga>Cargar Excel de juicios</button></div>' : ''}</div>`;
   if (S.tribTab === 'cortes') {
     const courts = [...new Set(S.appeals.map(a => a.court))].sort();
     const cls = [['en_tabla', 'Causas en Tabla'], ['todas', 'Todas'], ['pendientes', 'Pendientes'], ['alegadas', 'Alegadas']];
@@ -3799,9 +3799,11 @@ async function cargar() {
     dbTodo('pendientes?select=*&order=id')]);
 
   // Fecha de la última carga de cada archivo
-  const cargas = await db('cargas?select=tipo,en&error=is.null&order=en.desc&limit=50');
+  const cargas = await db('cargas?select=tipo,en,persona_id&error=is.null&order=en.desc&limit=50');
   const ult = k => { const c = cargas.find(x => x.tipo === k); if (!c) return ''; const d = new Date(c.en); return iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const quien = k => { const c = cargas.find(x => x.tipo === k), p = c && per.find(x => x.id === c.persona_id); return p ? p.sigla : ''; };
   SOURCES.plazos[1] = ult('eventos'); SOURCES.cortes[1] = ult('salas');
+  SOURCES.plazos[2] = quien('eventos'); SOURCES.cortes[2] = quien('salas');
 
   // Equipo, perfiles y permisos
   const persona = p => ({ id: pid(p.id), code: p.sigla, name: p.nombre, role: p.cargo || PROF[p.perfil], sup: p.perfil === 'sup', mail: p.correo.toLowerCase() });
@@ -3905,6 +3907,110 @@ async function guardarAhora() {
     SNAP_T.delete(id);
   }
 }
+
+/* ----- Cargar el Excel de juicios desde la página (permiso «carga») ----- */
+// Lee un .xlsx sin librerías externas: es un ZIP con XML adentro
+async function leerZip(buf) {
+  const u = new Uint8Array(buf), v = new DataView(buf), out = {};
+  let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('El archivo no es un Excel (.xlsx) válido.');
+  let o = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    const met = v.getUint16(o + 10, true), tam = v.getUint32(o + 20, true), ln = v.getUint16(o + 28, true), lx = v.getUint16(o + 30, true), lc = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
+    const nombre = new TextDecoder().decode(u.subarray(o + 46, o + 46 + ln));
+    o += 46 + ln + lx + lc;
+    if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(nombre)) continue;
+    const ini = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), datos = u.subarray(ini, ini + tam);
+    out[nombre] = met === 0 ? new TextDecoder().decode(datos)
+      : await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  return out;
+}
+const xmlDe = t => new DOMParser().parseFromString(t, 'application/xml');
+const nodos = (x, tag) => [...x.getElementsByTagNameNS('*', tag)];
+// Devuelve la primera hoja como texto con columnas separadas por tabulación (como al copiar desde Excel)
+async function excelATexto(buf) {
+  const z = await leerZip(buf);
+  const wb = xmlDe(z['xl/workbook.xml'] || ''), hoja1 = nodos(wb, 'sheet')[0];
+  if (!hoja1) throw new Error('El Excel no tiene hojas.');
+  const rid = hoja1.getAttribute('r:id') || [...hoja1.attributes].find(a => a.localName === 'id').value;
+  const rel = nodos(xmlDe(z['xl/_rels/workbook.xml.rels'] || ''), 'Relationship').find(r => r.getAttribute('Id') === rid);
+  const ruta = 'xl/' + rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
+  const comp = z['xl/sharedStrings.xml'] ? nodos(xmlDe(z['xl/sharedStrings.xml']), 'si').map(si => nodos(si, 't').map(t => t.textContent).join('')) : [];
+  const col = r => { let n = 0; for (const ch of r.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const filas = nodos(xmlDe(z[ruta] || ''), 'row').map(row => {
+    const f = [];
+    nodos(row, 'c').forEach(c => {
+      const t = c.getAttribute('t'), vv = nodos(c, 'v')[0], val = vv ? vv.textContent : '';
+      f[col(c.getAttribute('r'))] = t === 's' ? comp[+val] ?? '' : t === 'inlineStr' ? nodos(c, 't').map(x => x.textContent).join('') : t ? val : (val === '' ? '' : +val);
+    });
+    return [...f].map(x => x ?? '');
+  });
+  // Fechas y horas vienen como números de Excel: se pasan a 2026-12-15 y 10:30
+  const h = filas.findIndex(f => f.some(x => /^\s*rit\s*$/i.test(String(x))));
+  if (h < 0) throw new Error('No encontré la fila de títulos (con la columna RIT).');
+  const tit = filas[h].map(x => String(x).toLowerCase());
+  const fecha = n => new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5).toISOString().slice(0, 10);
+  const hora = n => { const m = Math.round((n % 1) * 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  return filas.slice(h).map((f, i) => f.map((x, j) => {
+    if (i && typeof x === 'number' && /fecha/.test(tit[j] || '')) return fecha(x);
+    if (i && typeof x === 'number' && /hora/.test(tit[j] || '')) return hora(x);
+    return String(x).replace(/[\t\r\n]+/g, ' ').trim();
+  }).join('\t')).join('\n');
+}
+async function archivoATexto(file) {
+  const buf = await file.arrayBuffer();
+  if (/\.xlsx$/i.test(file.name)) return excelATexto(buf);
+  if (/\.xls$/i.test(file.name)) throw new Error('Ese es el formato antiguo de Excel (.xls). Ábrelo y usa «Guardar como» → Libro de Excel (.xlsx).');
+  const t = new TextDecoder('utf-8').decode(buf);
+  return t.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(buf) : t;
+}
+let CARGA = null;   // { texto, archivo } de la última selección
+function dlgCarga(msg = '') {
+  const u = SOURCES.plazos[1];
+  openDlg(`<div class="dlg dlg-sm" aria-labelledby="cx-t"><header><h2 id="cx-t">Cargar Excel de juicios</h2>${closeBtn}</header>
+    <p class="muted">Elige el Excel de juicios tal como llega (.xlsx). Se agregan los plazos nuevos, se actualizan los que cambiaron y se retiran los futuros que ya no aparecen.</p>
+    <p class="muted">${u ? `Última carga: ${stamp(u)}${SOURCES.plazos[2] ? ' por ' + esc(SOURCES.plazos[2]) : ''}.` : 'Aún no hay cargas.'}</p>
+    <label class="field"><span class="lab">Archivo</span><input class="input" type="file" id="cx-file" accept=".xlsx,.csv,.txt"></label>
+    <details><summary class="muted">O pega la tabla copiada desde Excel</summary><textarea class="input" id="cx-txt" rows="4" placeholder="Pega aquí (Ctrl + V)"></textarea></details>
+    <div id="cx-msg">${msg}</div>
+    <footer><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" data-xlenviar>Cargar</button></footer></div>`);
+}
+async function enviarCarga(forzar) {
+  const msg = document.getElementById('cx-msg'), bt = document.querySelector('[data-xlenviar],[data-xlforzar]');
+  const pon = h => { if (msg) msg.innerHTML = h; };
+  try {
+    if (!forzar) {
+      const f = document.getElementById('cx-file'), t = document.getElementById('cx-txt');
+      if (f && f.files[0]) CARGA = { texto: await archivoATexto(f.files[0]), archivo: f.files[0].name };
+      else if (t && t.value.trim()) CARGA = { texto: t.value, archivo: 'pegado desde Excel' };
+      else return pon('<div class="notice">Elige el archivo o pega la tabla.</div>');
+    }
+    if (bt) { bt.disabled = true; bt.textContent = 'Cargando…'; }
+    pon('<p class="muted">Cargando… puede tardar unos segundos.</p>');
+    const r = await db('rpc/cargar_juicios', { method: 'POST', body: { texto: CARGA.texto, archivo: CARGA.archivo, forzar: !!forzar } });
+    await cargar(); render();
+    const om = (r.detalle_omitidas || []).map(x => `<li>${esc(x.rit || 'Fila ' + x.fila)}: ${esc(x.motivo)}</li>`).join('');
+    openDlg(`<div class="dlg dlg-sm" aria-labelledby="cx-t"><header><h2 id="cx-t">Excel cargado</h2>${closeBtn}</header>
+      <p><b>${r.nuevos}</b> nuevos · <b>${r.cambiados}</b> cambiados · <b>${r.retirados}</b> retirados · <b>${r.omitidas}</b> omitidas</p>
+      <p class="muted">${esc(CARGA.archivo)} · ${r.filas_leidas} filas leídas.</p>
+      ${om ? `<p class="muted">Filas que no se cargaron (corrígelas en el Excel y vuelve a cargarlo):</p><ul class="muted">${om}</ul>` : ''}
+      <footer><button type="button" class="btn primary" data-close>Listo</button></footer></div>`);
+    toast(`Excel cargado: ${r.nuevos} nuevos, ${r.cambiados} cambiados, ${r.retirados} retirados`);
+  } catch (err) {
+    console.error(err);
+    if (bt) { bt.disabled = false; bt.textContent = 'Cargar'; }
+    if (/Aviso de seguridad/.test(err.message)) {
+      const txt = err.message.split('¿')[0].replace('Aviso de seguridad: ', '');
+      pon(`<div class="notice">Ojo: ${esc(txt)} ¿Es el Excel completo? Si estás seguro, carga igual.</div><p><button type="button" class="btn no" data-xlforzar>Cargar igual</button></p>`);
+    } else pon(`<div class="notice">${esc(err.message || 'No se pudo cargar.')}</div>`);
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-xlcarga]')) { CARGA = null; dlgCarga(); }
+  else if (e.target.closest('[data-xlenviar]')) enviarCarga(false);
+  else if (e.target.closest('[data-xlforzar]') && CARGA) enviarCarga(true);
+});
 
 /* ----- Inicio ----- */
 // Si se llega desde el enlace del correo, Supabase deja la sesión en la dirección (#access_token=…)
