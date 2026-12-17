@@ -3800,7 +3800,7 @@ async function cargar() {
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
     dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
-    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado)&vigente=is.true&order=id')]);
+    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado)&vigente=is.true&order=id')]);
 
   // Fecha de la última carga de cada archivo
   const cargas = await db('cargas?select=tipo,en,persona_id&error=is.null&order=en.desc&limit=50');
@@ -3846,16 +3846,18 @@ async function cargar() {
   ];
   SNAP_T = new Map(S.tasks.filter(t => t.dbid).map(t => [t.dbid, JSON.stringify(tFila(t))]));
 
-  // Causas en tabla (Recursos Corte): la próxima fecha de vista manda; las pasadas quedan como historial
+  // Causas en tabla (Recursos Corte): «En tabla» son solo las de «Fijadas en la semana» (resultado EN TABLA);
+  // las demás con fechas quedan con su última fecha como vista anterior; sin fechas, pendientes
   S.appeals = rec.map(r => {
     const vs = (r.vistas || []).slice().sort((a, b) => a.fecha < b.fecha ? -1 : 1);
-    const fut = vs.filter(v => v.fecha >= TODAY), pas = vs.filter(v => v.fecha < TODAY);
-    const v = fut[0] || pas[pas.length - 1] || null;
-    const hist = (fut.length ? pas : pas.slice(0, -1)).map(x => x.fecha);
+    const enTabla = r.resultado === 'EN TABLA';
+    const sem = vs.filter(x => x.sala || x.numero), pas = vs.filter(x => x.fecha < TODAY);
+    const v = enTabla ? (sem[sem.length - 1] || vs[vs.length - 1] || null) : (pas[pas.length - 1] || null);
+    const hist = vs.filter(x => x !== v && (!v || x.fecha < v.fecha)).map(x => x.fecha);
     const k = r.causa, pc = partesCar(r.caratula);
     const client = (k && k.cliente && k.cliente.nombre) || (pc ? pc[1] : '');
     const car = k && (k.demandante || k.demandado) ? [k.demandante, client || k.demandado].filter(Boolean).join(' con ') : pc ? pc.join(' con ') : r.caratula ? tit(r.caratula) : 'RIT ' + (r.rit || r.rol);
-    const st = !v ? 'pendiente' : (v.estado || (fut.length ? 'por_anunciar' : 'alegada'));
+    const st = !v ? 'pendiente' : (v.estado || (enTabla ? 'por_anunciar' : 'alegada'));
     const a = AP('Por definir', car, r.juzgado || '', r.rol, r.rit || '', (r.corte && r.corte.nombre) || '', v && v.sala || '', v && v.numero || null, client, v ? v.fecha : null, st, v ? pid(v.alega_id) : null, hist);
     a.dbid = r.id; a.vid = v ? v.id : null; a.relator = v && v.relator || '';
     if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado';
