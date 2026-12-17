@@ -1998,6 +1998,10 @@ dialog > .dlg > footer { position: sticky; bottom: 0; z-index: 2; margin: 0 -24p
 
 /* Versión conectada: sin selector de perfiles de demostración */
 .top-right > span, .top-right > .seg { display: none !important; }
+/* Sin buscador ni selector, la barra superior queda vacía: se oculta fuera del ingreso (igual que en los perfiles) */
+body:not(.auth) > .top { display: none !important; }
+/* Barra lateral larga: parte arriba con el contenido y termina donde termina la página; sin desplazamiento propio, solo el de la página */
+@media (min-width: 761px) { body:not(.auth) .side { position: static !important; top: auto !important; height: auto !important; align-self: stretch !important; overflow: visible !important; } }
 </style>
 
 <header class="top">
