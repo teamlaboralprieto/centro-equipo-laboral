@@ -2231,8 +2231,8 @@ S.cacts = [];
 // Rol de cada persona dentro del plan (sección «Encargados» del documento; MO se interpreta como MOB)
 const PLAN_ROLES = {};
 const dmy = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
-const actChk = a => a.status === 'realizada' ? `<button type="button" class="check on" data-cact="${a.id}" aria-label="Realizada: ver ${esc(a.desc)}">${ic('check')}</button>` : `<button type="button" class="check" data-cdoneask="${a.id}" aria-label="Marcar como realizada: ${esc(a.desc)}">${ic('check')}</button>`;
-const actSt = a => a.status === 'realizada' ? ['Realizada', 'ok'] : a.origin === 'solicitada' ? ['Solicitada', 'warn'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
+const actChk = a => a.status === 'realizada' ? `<button type="button" class="check on" data-cact="${a.id}" aria-label="Realizada: ver ${esc(a.desc)}">${ic('check')}</button>` : `<button type="button" class="check" data-cact="${a.id}" aria-label="Pendiente: ver ${esc(a.desc)}">${ic('check')}</button>`;
+const actSt = a => a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
 // Encargado de cada categoría (según los encargados del documento; el resto, los encargados del plan)
 const CAT_LEAD = { nws: 'CSS', rnk: 'CRB / VFM' };
 const catLead = k => CAT_LEAD[k] || 'CRB / BRG';
@@ -2276,7 +2276,7 @@ const PROF = { sup: 'Supervisión', asociado: 'Asociado', admin: 'Administració
 S.prof = {};
 // Nombre corto de cada permiso, para mostrarlos como píldoras en una sola columna
 const PERM_S = { aleg: 'Alegatos', plan: 'Plan comercial', abs: 'Ausencias', users: 'Usuarios' };
-const PERMS = [['carga_salas', 'Carga las causas en tabla', 'Sube el archivo programacion_salas.csv desde Recursos Corte.'], ['carga', 'Carga el Excel de juicios', 'Sube el Excel de plazos y audiencias desde Base de Datos.'], ['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Corrige o borra actividades y aprueba solicitudes.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
+const PERMS = [['carga_salas', 'Carga las causas en tabla', 'Sube el archivo programacion_salas.csv desde Recursos Corte.'], ['carga', 'Carga el Excel de juicios', 'Sube el Excel de plazos y audiencias desde Base de Datos.'], ['aleg', 'Distribuye alegatos', 'Asigna quién alega en Recursos Corte y edita sala, lugar en la tabla y relator.'], ['plan', 'Encargado del plan comercial', 'Asigna las actividades pendientes del plan comercial.'], ['abs', 'Aprueba ausencias', 'Aprueba o rechaza vacaciones y permisos.'], ['users', 'Administra usuarios', 'Invita personas, cambia perfiles y permisos, ve el historial de cambios y descarga el respaldo.']];
 S.perm = {};
 const can = (k, id = me()) => !!(S.perm[id] && S.perm[id][k]);
 const planLeads = () => TEAM.filter(t => can('plan', t.id)).map(t => t.code);
@@ -2338,7 +2338,7 @@ function pageInicio() {
   const alta = a.filter(t => t.urg === 'alta').sort((p, q) => (p.due || '9').localeCompare(q.due || '9'));
   const next7 = a.filter(t => t.due && t.due > TODAY && t.due <= add(TODAY, 7)).sort((p, q) => p.due.localeCompare(q.due));
   const asg = [...S.tasks.filter(t => t.who === id && t.by && t.recent).map(t => ({ k: 'task', id: t.id, kind: t.origin === 'alegato' ? 'Alegato' : 'Pendiente', title: t.origin === 'alegato' ? 'Alegar ' + t.client : t.title, by: P(t.by).name, byIni: ini(P(t.by).name), when: t.when, due: t.due, ack: t.ack })),
-    ...S.cacts.filter(x => x.origin === 'asignada' && x.recent && x.who.includes(code)).map(x => ({ k: 'cact', id: x.id, kind: 'Plan comercial', title: x.desc, by: x.by, byIni: x.by, when: x.when, due: x.date, ack: (x.acks || []).includes(id) }))];
+    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada').map(x => ({ k: 'cact', id: x.id, kind: 'Plan comercial', title: x.desc, by: x.by, byIni: x.by, when: x.when, due: x.date, ack: (x.acks || []).includes(id) }))];
   const out = outOn(TODAY).filter(x => x.type !== 'teletrabajo'), tele = outOn(TODAY).filter(x => x.type === 'teletrabajo');
   const kindPill = typePill;
   const modeCell = x => {
@@ -2992,7 +2992,7 @@ function ruleCard(c) {
     <header class="rc-top"><b>${c.name}</b><span class="pill">Meta ${c.meta}</span></header>
     <div class="rc-sec"><span class="rc-lab ok">Cuenta</span><ul class="rl ok">${r.si.map(t => `<li>${ICK}<span>${t}</span></li>`).join('')}</ul></div>
     <div class="rc-sec"><span class="rc-lab crit">No cuenta</span>${r.no.length ? `<ul class="rl crit">${r.no.map(t => `<li>${IX}<span>${t}</span></li>`).join('')}</ul>` : '<p class="readonly">Sin exclusiones en el documento.</p>'}</div>
-    <footer class="rc-foot">${ex ? `<button class="rc-ex" data-cact="${ex.id}"><span class="lab">Ejemplo real</span><span><b>${esc(cliL(ex.client))}</b> · ${esc(ex.desc)}</span></button>` : ''}<button class="link" data-rnew="${c.k}">Registrar en ${c.name}</button></footer>
+    <footer class="rc-foot">${ex ? `<button class="rc-ex" data-cact="${ex.id}"><span class="lab">Ejemplo real</span><span><b>${esc(cliL(ex.client))}</b> · ${esc(ex.desc)}</span></button>` : ''}</footer>
   </article>`;
 }
 function cRules() {
@@ -3031,7 +3031,7 @@ function pageComercial() {
       <div id="c-list">${cListBody()}</div></section>`
     : cResumen();
   return `<div class="phead"><div><h1>Plan comercial</h1></div>
-      <div class="tools"><button class="btn" data-cexport>Descargar en Word</button><button class="btn primary" data-cnew>${ic('plus')}Registrar actividad</button></div></div>
+      <div class="tools">${upd('comercial')}<button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
     <div id="c-lower" class="stack" style="gap:20px">${S.cTab === 'actividades' ? '' : `<section class="panel tabstrip"><div class="panel-bar">${tb}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>`}${body}</div>${nPend && S.cTab === 'resumen' ? '' : ''}`;
 }
 function actDialog(a, preCat) {
@@ -3051,9 +3051,10 @@ function actDetail(a) {
   const c = CAT(a.cat), lead = isPlanLead();
   openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
     <p>${esc(a.desc)}</p>
-    <dl class="detail"><dt>Fecha</dt><dd>${cap(longDate(a.date))}</dd><dt>Estado</dt><dd>${a.status === 'realizada' ? 'Realizada' : a.origin === 'solicitada' ? `Solicitada por ${a.by}, falta aprobación` : `Asignada${a.by ? ' por ' + a.by : ''}`}</dd><dt>Participantes</dt><dd>${a.who.join(', ')}</dd><dt>Pilar</dt><dd>${PILLARS[c.pil][0]}</dd></dl>
-    ${lead ? '' : `<div class="notice info">Solo los encargados del plan (${planLeads().join(' / ')}) pueden corregir o borrar actividades.</div>`}
-    <footer>${lead ? `<button type="button" class="btn no" data-cdel="${a.id}">Eliminar</button><button type="button" class="btn" data-cedit="${a.id}">Editar</button>` : ''}${a.status === 'pendiente' && a.origin === 'solicitada' && lead ? `<button type="button" class="btn" data-capprove="${a.id}">Aprobar solicitud</button>` : ''}${a.status === 'pendiente' ? `<button type="button" class="btn primary" data-cdone="${a.id}">Marcar como realizada</button>` : '<button type="button" class="btn primary" data-close>Cerrar</button>'}</footer></div>`);
+    <dl class="detail"><dt>Fecha</dt><dd>${cap(longDate(a.date))}</dd><dt>Fecha en el Word</dt><dd>${esc(a.dateTxt || '')}</dd><dt>Estado</dt><dd>${a.status === 'realizada' ? 'Realizada' : 'Pendiente'}</dd>${a.status === 'realizada' && !a.asg ? '' : `<dt>Asignada a</dt><dd>${a.asg ? esc(codeName(a.asg)) + (a.by ? ' · por ' + esc(a.by) : '') + ((a.acks || []).length ? ' · recibida' : ' · aún sin recibir') : 'Sin asignar'}</dd>`}<dt>Participantes</dt><dd>${a.who.join(', ')}</dd><dt>Pilar</dt><dd>${PILLARS[c.pil][0]}</dd></dl>
+    <div class="notice info">Las actividades se registran en el Word del plan comercial en iManage; aquí solo se ven.${lead ? '' : ` Las pendientes las asignan los encargados del plan (${planLeads().join(' / ')}).`}</div>
+    ${lead && a.status !== 'realizada' ? `<div class="field"><label for="ca-asg">Asignar a</label><select class="input" id="ca-asg"><option value="">Sin asignar</option>${TEAM.map(t => `<option value="${t.code}" ${a.asg === t.code ? 'selected' : ''}>${esc(t.name)} (${t.code})</option>`).join('')}</select></div>` : ''}
+    <footer>${a.asg && a.asg === P(me()).code && !(a.acks || []).includes(me()) ? `<button type="button" class="btn" data-ack="cact:${a.id}">Recibido</button>` : ''}${lead && a.status !== 'realizada' ? `<button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" data-casg="${a.id}">Guardar asignación</button>` : '<button type="button" class="btn primary" data-close>Cerrar</button>'}</footer></div>`);
 }
 
 /* ===== Ingreso ===== */
@@ -3793,17 +3794,19 @@ const pid = n => n == null ? null : 'p' + n;          // id de persona en la pá
 const dbid = id => id ? +String(id).slice(1) : null;   // id de persona en la base
 const TIPO_EV = { P: 'prep', J: 'juicio', U: 'unica', C: 'contestacion' };
 const COD_EV = Object.fromEntries(Object.entries(TIPO_EV).map(([k, v]) => [v, k]));
-let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map();
+let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map(), SNAP_C = new Map();
 // Carátula como viene en el archivo de salas: «PEREZ / SODEXO CHILE» → «Perez con Sodexo Chile»
 const tit = t => String(t || '').toLowerCase().replace(/(^|[\s(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y|E|Con) /g, m => m.toLowerCase());
 const partesCar = c => { const p = String(c || '').trim().split(/\s*\/\s*|\s+CON\s+/i); return p.length >= 2 ? [tit(p[0]), tit(p.slice(1).join(' ').split(' - ')[0])] : null; };
 
 async function cargar() {
-  const [per, prm, tev, fer, cfg, tdoc, evs, pen, rec] = await Promise.all([
+  const [per, prm, tev, fer, cfg, tdoc, evs, pen, acts, cmeta, planes, encs, rec] = await Promise.all([
     dbTodo('personas?select=*&order=id'), dbTodo('permisos?select=*'), dbTodo('tipos_evento?select=*'),
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
     dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
+    dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
+    dbTodo('categorias_comerciales?select=clave,meta'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
     dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado)&vigente=is.true&order=id')]);
 
   // Fecha de la última carga de cada archivo
@@ -3812,6 +3815,7 @@ async function cargar() {
   const quien = k => { const c = cargas.find(x => x.tipo === k), p = c && per.find(x => x.id === c.persona_id); return p ? p.sigla : ''; };
   SOURCES.plazos[1] = ult('eventos'); SOURCES.cortes[1] = ult('salas');
   SOURCES.plazos[2] = quien('eventos'); SOURCES.cortes[2] = quien('salas');
+  SOURCES.comercial[1] = ult('plan'); SOURCES.comercial[2] = quien('plan');
 
   // Equipo, perfiles y permisos
   const persona = p => ({ id: pid(p.id), code: p.sigla, name: p.nombre, role: p.cargo || PROF[p.perfil], sup: p.perfil === 'sup', mail: p.correo.toLowerCase() });
@@ -3869,6 +3873,21 @@ async function cargar() {
   });
   S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id })));
   SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
+
+  // Plan comercial (solo para ver; viene del Word). El encargado del plan asigna las pendientes.
+  const sig = id => { const p = per.find(x => x.id === id); return p ? p.sigla : ''; };
+  const anio = planes[0] ? planes[0].anio : +TODAY.slice(0, 4);
+  cmeta.forEach(m => { const c = CAT(m.clave); if (c) c.meta = m.meta; });
+  STRATEGY.text = ''; STRATEGY.goals = String((planes[0] && planes[0].estrategia) || '').split('\n').map(x => x.trim()).filter(Boolean);
+  Object.keys(PLAN_ROLES).forEach(k => delete PLAN_ROLES[k]);
+  encs.filter(e => e.anio === anio).forEach(e => { const k = sig(e.persona_id); if (k) (PLAN_ROLES[k] ||= { roles: [], desc: '' }).roles.push(e.tema); });
+  S.cacts = acts.filter(a => a.categoria && CAT(a.categoria.clave)).map(a => ({
+    id: a.id, cat: a.categoria.clave, date: a.fecha, dateTxt: a.fecha_texto || '', client: a.contraparte || 'NA', desc: a.titulo,
+    who: (a.participantes || []).map(x => x.persona_id ? sig(x.persona_id) : x.nombre_externo).filter(Boolean),
+    status: a.estado === 'realizada' ? 'realizada' : 'pendiente', origin: a.asignado_id ? 'asignada' : 'word',
+    asg: a.asignado_id ? sig(a.asignado_id) : null, by: a.asignado_por ? sig(a.asignado_por) : null, recent: !!a.asignado_id,
+    when: a.asignado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.asignado_en)) : '', acks: a.recibido_en && a.asignado_id ? [pid(a.asignado_id)] : [] }));
+  SNAP_C = new Map(S.cacts.map(a => [a.id, cFila(a)]));
 }
 
 async function entrar() {
@@ -3894,6 +3913,7 @@ const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cl
   vence: t.due || null, horas: +t.hours || 1, prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null });
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
+const cFila = a => { const t = TEAM.find(x => x.code === a.asg); return JSON.stringify({ asg: a.asg || null, ack: !!(t && (a.acks || []).includes(t.id)) }); };
 const evFila = e => JSON.stringify({ estado: e.state || null, modalidad: e.mode || null });
 const PROPIOS = new Set(['propio', 'asignado']);
 let cola = Promise.resolve(), pendienteGuardar = false;
@@ -3923,6 +3943,15 @@ async function guardarAhora() {
     if (SNAP_V.get(a.vid) === f) continue;
     await db('vistas_recurso?id=eq.' + a.vid, { method: 'PATCH', prefer: 'return=minimal', body: JSON.parse(f) });
     SNAP_V.set(a.vid, f);
+  }
+  // Plan comercial: asignaciones (encargado del plan) y «Recibido» (la persona asignada)
+  for (const a of S.cacts) {
+    const f = cFila(a), antes = SNAP_C.get(a.id);
+    if (antes === undefined || antes === f) continue;
+    const o = JSON.parse(antes), n = JSON.parse(f);
+    if (o.asg !== n.asg && can('plan', ME.yo)) await db('rpc/asignar_actividad', { method: 'POST', body: { actividad: a.id, sigla: n.asg || '' } });
+    else if (!o.ack && n.ack && P(ME.yo).code === n.asg) await db('rpc/recibir_actividad', { method: 'POST', body: { actividad: a.id } });
+    SNAP_C.set(a.id, f);
   }
   // Pendientes nuevos o cambiados
   const vivos = new Set();
@@ -3956,7 +3985,7 @@ async function leerZip(buf) {
     const met = v.getUint16(o + 10, true), tam = v.getUint32(o + 20, true), ln = v.getUint16(o + 28, true), lx = v.getUint16(o + 30, true), lc = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
     const nombre = new TextDecoder().decode(u.subarray(o + 46, o + 46 + ln));
     o += 46 + ln + lx + lc;
-    if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(nombre)) continue;
+    if (!/^(xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)|word\/document\.xml)$/.test(nombre)) continue;
     const ini = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), datos = u.subarray(ini, ini + tam);
     out[nombre] = met === 0 ? new TextDecoder().decode(datos)
       : await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
@@ -4091,6 +4120,104 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-slcarga]')) { CARGA_S = null; dlgSalas(); }
   else if (e.target.closest('[data-slenviar]')) enviarSalas(false);
   else if (e.target.closest('[data-slforzar]') && CARGA_S) enviarSalas(true);
+});
+
+/* ----- Cargar el plan comercial (Word de iManage) desde la página: cualquier persona del equipo ----- */
+const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+// «14/07/2026», «14-07-26», «14 de julio», «julio 2026», «Marzo» (sin día: queda el 1 de ese mes; sin año: el año del plan)
+function fechaPlan(t, anio) {
+  const x = sinTilde(t).replace(/\.$/, ''); let m;
+  if ((m = x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  const mes = MESES_ES.findIndex(n => new RegExp('(^|[^a-z])' + n.slice(0, 4)).test(x.replace('setiembre', 'septiembre')));
+  if (mes < 0) return null;
+  const dia = (m = x.match(/^(\d{1,2})\s/)) ? +m[1] : 1, an = (m = x.match(/(20\d\d)/)) ? +m[1] : anio;
+  return `${an}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}
+const CAT_WORD = [[/captacion/, 'cap'], [/fidelizacion/, 'fid'], [/venta cruzada/, 'vc'], [/speaker/, 'spk'], [/redes internacionales/, 'red'], [/asociaciones gremiales/, 'gre'], [/ranking/, 'rnk'], [/newsletter/, 'nws'], [/prensa/, 'pre']];
+async function wordAPlan(buf) {
+  const z = await leerZip(buf);
+  if (!z['word/document.xml']) throw new Error('El archivo no es un Word (.docx) válido.');
+  const doc = xmlDe(z['word/document.xml']);
+  const txt = el => nodos(el, 'p').map(p => nodos(p, 't').map(t => t.textContent).join('')).join('\n').trim();
+  const todo = nodos(doc, 't').map(t => t.textContent).join(' ');
+  const anio = +((todo.match(/PLAN COMERCIAL\s+(20\d\d)/i) || [])[1] || TODAY.slice(0, 4));
+  const tablas = nodos(doc, 'tbl').filter(t => !nodos(t, 'tbl').length);   // solo tablas sin otras dentro
+  const out = { anio, estrategia: '', encargados: [], actividades: [] }, omitidas = [];
+  for (const tb of tablas) {
+    const filas = [...tb.childNodes].filter(n => n.localName === 'tr').map(tr => [...tr.childNodes].filter(n => n.localName === 'tc').map(txt));
+    if (!filas.length) continue;
+    const t0 = sinTilde(filas[0].join(' '));
+    if (/^estrategia/.test(t0)) {
+      out.estrategia = filas.flat().join('\n').split('\n').map(x => x.trim()).filter(x => x && !/^estrategia/i.test(x)).join('\n'); continue; }
+    if (/encargados dentro del equipo/.test(t0)) { out.encargados = filas.slice(1).filter(f => f[0] && f[1]).map(f => ({ tema: f[0].replace(/^encargad[oa]s? de /i, '').replace(/^./, c => c.toUpperCase()), siglas: f[1] })); continue; }
+    const h = filas.findIndex(f => f.some(c => /^n\s*°?$/i.test(sinTilde(c).replace('º', '°'))) && f.some(c => /^fecha/i.test(sinTilde(c))));
+    if (h < 0) continue;
+    const cat = (CAT_WORD.find(([re]) => re.test(sinTilde(filas.slice(0, h).flat().join(' ')))) || [])[1];
+    if (!cat) { omitidas.push('Tabla sin categoría reconocida: «' + filas.slice(0, h).flat().join(' ').trim().slice(0, 60) + '»'); continue; }
+    const tit = filas[h].map(sinTilde), col = re => tit.findIndex(c => re.test(c));
+    const iN = col(/^n/), iF = col(/^fecha/), iC = col(/^cliente/), iD = col(/^descrip/), iP = col(/^participantes/), iE = col(/^estado/);
+    filas.slice(h + 1).forEach(f => {
+      const desc = (f[iD] || '').trim(), cli = (f[iC] || '').trim(), ft = (f[iF] || '').trim();
+      if (!desc && !cli && !ft) return;
+      const fecha = fechaPlan(ft, anio);
+      if (!fecha) return omitidas.push(`${CAT(cat).name}: «${desc || cli}» tiene una fecha que no se entiende («${ft || 'vacía'}»)`);
+      out.actividades.push({ cat, n: parseInt(f[iN]) || null, fecha, fecha_texto: ft, cliente: cli, desc: desc || cli, estado: /realiz/i.test(f[iE] || '') ? 'realizada' : 'pendiente',
+        participantes: [...new Set((f[iP] || '').toUpperCase().replace(/\s+Y\s+/g, ',').split(/[^A-ZÑ]+/).filter(x => x.length >= 2 && x.length <= 4))] });
+    });
+  }
+  return { datos: out, omitidas };
+}
+let CARGA_P = null;
+function dlgPlan(msg = '') {
+  const u = SOURCES.comercial[1];
+  openDlg(`<div class="dlg dlg-sm" aria-labelledby="cp-t"><header><h2 id="cp-t">Cargar plan comercial</h2>${closeBtn}</header>
+    <p class="muted">Descarga el Word del plan comercial desde iManage y elígelo aquí (.docx). La página muestra lo que dice el Word; las asignaciones de pendientes se conservan.</p>
+    <p class="muted">${u ? `Última carga: ${stamp(u)}${SOURCES.comercial[2] ? ' por ' + esc(SOURCES.comercial[2]) : ''}.` : 'Aún no hay cargas.'}</p>
+    <label class="field"><span class="lab">Archivo</span><input class="input" type="file" id="cp-file" accept=".docx"></label>
+    <div id="cp-msg">${msg}</div>
+    <footer><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" data-plenviar>Cargar</button></footer></div>`);
+}
+async function enviarPlan(forzar) {
+  const msg = document.getElementById('cp-msg'), bt = document.querySelector('[data-plenviar],[data-plforzar]');
+  const pon = h => { if (msg) msg.innerHTML = h; };
+  try {
+    if (!forzar) {
+      const f = document.getElementById('cp-file');
+      if (!f || !f.files[0]) return pon('<div class="notice">Elige el Word del plan comercial.</div>');
+      if (!/\.docx$/i.test(f.files[0].name)) return pon('<div class="notice">Debe ser un Word .docx. Si es .doc, ábrelo y usa «Guardar como» → Documento de Word (.docx).</div>');
+      CARGA_P = { ...(await wordAPlan(await f.files[0].arrayBuffer())), archivo: f.files[0].name };
+    }
+    if (bt) { bt.disabled = true; bt.textContent = 'Cargando…'; }
+    pon('<p class="muted">Cargando… puede tardar unos segundos.</p>');
+    const r = await db('rpc/cargar_plan', { method: 'POST', body: { datos: CARGA_P.datos, archivo: CARGA_P.archivo, forzar: !!forzar } });
+    await cargar(); render();
+    const om = CARGA_P.omitidas.map(x => `<li>${esc(x)}</li>`).join('');
+    openDlg(`<div class="dlg dlg-sm" aria-labelledby="cp-t"><header><h2 id="cp-t">Plan comercial cargado</h2>${closeBtn}</header>
+      <p><b>${r.actividades}</b> actividades · <b>${r.realizadas}</b> realizadas · <b>${r.pendientes}</b> pendientes</p>
+      <p class="muted">${esc(CARGA_P.archivo)} · ${r.nuevas} nuevas · ${r.quitadas} quitadas (ya no estaban en el Word).</p>
+      ${om ? `<p class="muted">No se cargaron (corrígelas en el Word y vuelve a subirlo):</p><ul class="muted">${om}</ul>` : ''}
+      <footer><button type="button" class="btn primary" data-close>Listo</button></footer></div>`);
+    toast(`Plan comercial cargado: ${r.actividades} actividades`);
+  } catch (err) {
+    console.error(err);
+    if (bt) { bt.disabled = false; bt.textContent = 'Cargar'; }
+    if (/Aviso de seguridad/.test(err.message)) {
+      const txt = err.message.split('¿')[0].replace('Aviso de seguridad: ', '');
+      pon(`<div class="notice">Ojo: ${esc(txt)} ¿Es el Word completo? Si estás seguro, carga igual.</div><p><button type="button" class="btn no" data-plforzar>Cargar igual</button></p>`);
+    } else pon(`<div class="notice">${esc(err.message || 'No se pudo cargar.')}</div>`);
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-plcarga]')) { CARGA_P = null; dlgPlan(); }
+  else if (e.target.closest('[data-plenviar]')) enviarPlan(false);
+  else if (e.target.closest('[data-plforzar]') && CARGA_P) enviarPlan(true);
+  else if (e.target.closest('[data-casg]')) {
+    const b = e.target.closest('[data-casg]'), a = S.cacts.find(x => x.id === +b.dataset.casg), v = (document.getElementById('ca-asg') || {}).value || '';
+    if (!a) return;
+    a.asg = v || null; a.by = v ? P(ME.yo).code : null; a.origin = v ? 'asignada' : 'word'; a.recent = !!v; a.when = v ? 'Recién' : ''; a.acks = [];
+    dlg.close(); render(); toast(v ? `Asignada a ${P(TEAM.find(t => t.code === v).id).name}` : 'Asignación quitada');
+  }
 });
 
 /* ----- Inicio ----- */
