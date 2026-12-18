@@ -2279,7 +2279,7 @@ S.cacts = [];
 const PLAN_ROLES = {};
 const dmy = d => !d ? 'Sin fecha' : `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const actChk = a => a.status === 'realizada' ? `<button type="button" class="check on" data-cact="${a.id}" aria-label="Realizada: ver ${esc(a.desc)}">${ic('check')}</button>` : `<button type="button" class="check" data-cact="${a.id}" aria-label="Pendiente: ver ${esc(a.desc)}">${ic('check')}</button>`;
-const actSt = a => a.enc ? (a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta: busca quien la haga', 'warn'] : [`La hace ${a.resp}`, 'slate']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
+const actSt = a => a.enc ? (a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta: busca quien la haga', 'warn'] : [`A cargo de ${a.resp}`, 'slate']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
 // Encargado de cada categoría (según los encargados del documento; el resto, los encargados del plan)
 const CAT_LEAD = { nws: 'CSS', rnk: 'CRB / VFM' };
 const catLead = k => CAT_LEAD[k] || 'CRB / BRG';
@@ -2355,7 +2355,7 @@ const tabs = (key, items) => `<div class="tabs" role="tablist">${items.map(([v, 
 const locked = (title, text) => `<div class="card locked">${ic('lock')}<h2>${title}</h2><p>${text}</p></div>`;
 
 /* ===== Navegación ===== */
-const PAGES = [['inicio', 'Mi día'], ['pendientes', 'Pendientes'], ['bbdd', 'Base de Datos'], ['causas', 'Recursos Corte'], ['ausencias', 'Ausencias'], ['documentos', 'Documentos'], ['comercial', 'Plan comercial']];
+const PAGES = [['inicio', 'Inicio'], ['pendientes', 'Pendientes'], ['bbdd', 'Base de Datos'], ['causas', 'Recursos Corte'], ['ausencias', 'Ausencias'], ['documentos', 'Documentos'], ['comercial', 'Plan comercial']];
 function renderNav() {
   const v = load(me()).venc, un = can('aleg') ? unassigned().length : 0;
   const badge = k => k === 'pendientes' && v ? `<span class="badge num" title="${v} vencidos">${v}</span>` : k === 'causas' && un ? `<span class="badge num" title="${un} alegatos sin asignar">${un}</span>` : '';
@@ -3129,7 +3129,7 @@ function pageIngreso() {
 const L = (w, c = '') => `<i class="${c}" style="width:${w}%"></i>`;
 const skRow = (w, pill = 'n') => `<div class="sk-row"><span class="sk-box"></span><span class="sk-tx">${L(w, 'd')}${L(w - 18)}</span><span class="sk-pill ${pill}"></span></div>`;
 const SHOW = [
-  { ic: 'inicio', t: 'Mi día', d: 'Tu agenda, tus plazos y lo que te asignaron.', sk: () => `<div class="sk-grid2"><div class="sk-card">${L(40, 'h')}${skRow(70, 'w')}${skRow(60, 'b')}${skRow(66, 'g')}</div><div class="sk-card">${L(50, 'h')}${skRow(64, 'b')}${skRow(54, 't')}</div></div>` },
+  { ic: 'inicio', t: 'Inicio', d: 'Tu agenda, lo que te asignaron y lo que pasa en el equipo.', sk: () => `<div class="sk-grid2"><div class="sk-card">${L(40, 'h')}${skRow(70, 'w')}${skRow(60, 'b')}${skRow(66, 'g')}</div><div class="sk-card">${L(50, 'h')}${skRow(64, 'b')}${skRow(54, 't')}</div></div>` },
   { ic: 'bbdd', t: 'Base de Datos', d: 'Todos los plazos y audiencias del equipo, al día.', sk: () => `<div class="sk-card">${L(30, 'h')}<div class="sk-tbl">${[0, 1, 2, 3, 4].map(k => `<div><span class="sk-box"></span>${L(90, 'd')}${L(70)}${L(50)}${L(80)}<span class="sk-pill ${['g', 'w', 'n', 'g', 'b'][k]}"></span></div>`).join('')}</div></div>` },
   { ic: 'causas', t: 'Recursos Corte', d: 'Las causas en tabla de la semana y quién alega.', sk: () => `<div class="sk-card">${L(36, 'h')}<div class="sk-week">${[[1, 0], [0], [1, 1], [1], [0]].map(d => `<div>${L(50, 'd')}${d.map(x => x ? `<span class="sk-ev">${L(80, 'd')}${L(60)}<span class="sk-pill ${['w', 'g'][d.indexOf(x) % 2]}"></span></span>` : '').join('')}</div>`).join('')}</div></div>` },
   { ic: 'ausencias', t: 'Ausencias', d: 'Quién está fuera hoy y en las próximas semanas.', sk: () => `<div class="sk-card">${L(28, 'h')}<div class="sk-cal">${[...Array(15)].map((_, k) => `<span class="${[2, 3, 4].includes(k) ? 'b' : [8, 9].includes(k) ? 'v' : k === 12 ? 't' : ''}"></span>`).join('')}</div>${skRow(50, 'b')}${skRow(44, 'v')}</div>` },
@@ -3322,7 +3322,7 @@ function testDialog(absId) {
     ${isSup() && !ab ? `<div class="field"><label for="t-who2">Persona</label><select class="input" id="t-who2" name="who">${TEAM.map(t => `<option value="${t.id}" ${t.id === who ? 'selected' : ''}>${t.name}</option>`).join('')}</select><small>Como supervisión puedes publicarlo por alguien de tu equipo.</small></div>` : `<input type="hidden" name="who" value="${who}"><p class="readonly">De: ${P(who).name}</p>`}
     <div class="two"><div class="field"><label for="t-from">Inicio</label><input class="input" type="date" id="t-from" name="from" required value="${ab ? ab.from : add(TODAY, 7)}"></div><div class="field"><label for="t-to">Fin</label><input class="input" type="date" id="t-to" name="to" required value="${ab ? ab.to : add(TODAY, 11)}"></div></div>
     <div class="field"><label for="t-text">Texto del correo de testamento</label><textarea class="input" id="t-text" name="text" rows="9" required placeholder="Quién cubre cada causa y audiencia, pendientes urgentes, clientes y a quién escribir.">${ex ? esc(ex.text) : ''}</textarea></div>
-    <div class="notice info">Quedará visible para todo el equipo en Ausencias y en Mi día; cada persona marca que lo leyó.</div>
+    <div class="notice info">Quedará visible para todo el equipo en Ausencias y en Inicio; cada persona marca que lo leyó.</div>
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Publicar testamento</button></footer></form>`);
 }
 function nextWeekHours(id) {
@@ -3878,7 +3878,7 @@ async function cargar() {
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
     dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
-    dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,origen,hecha_en,registrado_por,urgencia,anunciada,creado_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
+    dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,origen,hecha_en,registrado_por,urgencia,anunciada,creado_en,cupos,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
     dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,tipo,caratula_editada,fallo,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado,recibido_en,resultado_alegato,registrado_por,registrado_en)&vigente=is.true&order=id')]);
 
@@ -4004,11 +4004,11 @@ const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cl
   recibido_en: t.ack ? (t.ackAt || TODAY) : null });
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
 // Actividad futura registrada en la página (no viene del Word ni cuenta para la meta)
-const futFila = (a, sig) => ({ id: a.id, enc: true, cat: a.categoria.clave, date: a.fecha || '', dateTxt: '', urg: a.urgencia || null, client: a.contraparte || 'NA', desc: a.titulo,
-  resp: a.asignado_id ? sig(a.asignado_id) : null, abierta: !a.asignado_id, anunciada: !!a.anunciada, creador: a.registrado_por ? pid(a.registrado_por) : null,
-  sumados: (a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id)).filter(Boolean),
-  who: [a.asignado_id ? sig(a.asignado_id) : null, ...(a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id))].filter(Boolean),
-  status: 'pendiente', origin: 'futura', asg: null, by: null, recent: false, when: a.creado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.creado_en)) : '', acks: [] });
+const futFila = (a, sig) => { const resps = (a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id)).filter(Boolean);
+  return { id: a.id, enc: true, cat: a.categoria.clave, date: a.fecha || '', dateTxt: '', urg: a.urgencia || null, client: a.contraparte || 'NA', desc: a.titulo,
+    resps, resp: resps.join(', '), cupos: a.cupos || null, abierta: !!a.cupos && resps.length < a.cupos, anunciada: !!a.anunciada, creador: a.registrado_por ? pid(a.registrado_por) : null,
+    who: resps, status: 'pendiente', origin: 'futura', asg: null, by: null, recent: false,
+    when: a.creado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.creado_en)) : '', acks: [] }; };
 const cFila = a => { const t = TEAM.find(x => x.code === a.asg); return JSON.stringify({ asg: a.asg || null, ack: !!(t && (a.acks || []).includes(t.id)) }); };
 const evTarea = e => S.tasks.find(t => t.origin === 'bbdd' && t.ev === e.id);
 const evFila = e => { const t = evTarea(e); return JSON.stringify({ estado: e.state || null, modalidad: e.mode || null, cubre_id: t && t.who !== e.who ? dbid(t.who) : null, recibido_en: t && t.ack ? (t.ackAt || TODAY) : null }); };
@@ -4601,27 +4601,86 @@ async function guardarPaso9() {
   await syncNotif(); await syncRecordatorios(); await syncAlegatos(); await syncDisp(); await syncUsuarios(); await syncCfg();
 }
 
+/* ----- Inicio: notas personales (post-it). Solo las ve su dueña o dueño ----- */
+S.notas = [];
+{ const _c = cargar; cargar = async function () { await _c(); try { S.notas = await db('notas_personales?select=id,texto,color,actualizado_en&order=creado_en'); } catch (_) { S.notas = null; } }; }
+(() => { const st = document.createElement('style');
+  st.textContent = `.notas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nota{position:relative;border-radius:10px;padding:10px 10px 8px;min-height:110px;display:grid;grid-template-rows:1fr auto;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.nota textarea{border:0;background:transparent;resize:none;font:inherit;font-size:13px;line-height:1.45;color:var(--ink,#222);outline:none;min-height:80px;width:100%;padding:0}
+.nota footer{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:rgba(0,0,0,.45)}
+.nota footer button{border:0;background:none;cursor:pointer;color:rgba(0,0,0,.45);font-size:13px;padding:2px 4px;border-radius:6px}
+.nota footer button:hover{background:rgba(0,0,0,.06);color:rgba(0,0,0,.7)}
+.nota.amarillo{background:#FFF4C2}.nota.verde{background:#DFF5E3}.nota.azul{background:#DCEBFF}.nota.rosa{background:#FBE0EC}
+.nota .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);padding:0}
+@media (max-width:1300px){.notas{grid-template-columns:minmax(0,1fr)}}`;
+  document.head.appendChild(st); })();
+const NCOL = ['amarillo', 'verde', 'azul', 'rosa'];
+const notasCard = () => `<div class="card" id="notas-card"><h2>Mis notas <span class="muted" style="font-weight:400;font-size:12px">· solo tú las ves</span>${S.notas ? '<button class="link" data-notanew>+ Nota</button>' : ''}</h2>
+  ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar. <button class="link" data-notanew>Crear nota</button></div>'
+  : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
+    <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Borrar nota" aria-label="Borrar nota">✕</button></footer></div>`).join('')}</div>`}</div>`;
+{ const _pi = pageInicio;
+  pageInicio = function () { const h = _pi(), k = h.lastIndexOf('\n      </div>\n    </div>'); return k < 0 ? h : h.slice(0, k) + '\n        ' + notasCard() + h.slice(k); }; }
+const NOTA_T = {};
+document.addEventListener('input', e => {
+  const t = e.target.closest('[data-notatx]'); if (!t) return;
+  const id = +t.dataset.notatx, n = (S.notas || []).find(x => x.id === id); if (!n) return;
+  n.texto = t.value; clearTimeout(NOTA_T[id]);
+  NOTA_T[id] = setTimeout(() => db(`notas_personales?id=eq.${id}`, { method: 'PATCH', prefer: 'return=minimal', body: { texto: n.texto } }).catch(err => toast('No se pudo guardar la nota: ' + err.message)), 700);
+});
+document.addEventListener('click', async e => {
+  const nw = e.target.closest('[data-notanew]'), cl = e.target.closest('[data-notacol]'), dl = e.target.closest('[data-notadel]');
+  if (!nw && !cl && !dl) return;
+  try {
+    if (nw) {
+      const color = NCOL[(S.notas || []).length % NCOL.length];
+      const [row] = await db('notas_personales', { method: 'POST', prefer: 'return=representation', body: { texto: '', color } });
+      S.notas.push(row); render(); const t = document.querySelector(`[data-notatx="${row.id}"]`); if (t) t.focus();
+    } else if (cl) {
+      const n = S.notas.find(x => x.id === +cl.dataset.notacol); n.color = NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length];
+      render(); await db(`notas_personales?id=eq.${n.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { color: n.color } });
+    } else {
+      const id = +dl.dataset.notadel; S.notas = S.notas.filter(x => x.id !== id); clearTimeout(NOTA_T[id]);
+      render(); await db(`notas_personales?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' }); toast('Nota borrada');
+    }
+  } catch (err) { console.error(err); toast('No se pudo: ' + err.message); }
+});
+
 /* ----- Plan comercial: registrar actividades futuras (cualquier persona del equipo) ----- */
 { const _pc = pageComercial;
   pageComercial = function () { return _pc().replace('<button class="btn primary" data-plcarga>', '<button class="btn" data-futnew>Actividad futura</button><button class="btn primary" data-plcarga>'); }; }
 (() => { const st = document.createElement('style');
   st.textContent = `.opt .pill::before{content:none!important;display:none!important}
 .fut-urg{flex-wrap:nowrap;gap:6px}.fut-urg .opt{flex:1;justify-content:center;padding:8px 6px}
-.fut-pick{position:relative}.fut-pick>button{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;width:100%}
-.fut-list{border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;margin-top:6px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:grid;gap:2px;max-height:280px;overflow:auto}
-.fut-list button{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.fut-list button:hover,.fut-list button[aria-selected="true"]{background:var(--sunk,#f3f3f1)}
-.fut-list small{display:block;color:var(--ink-3,#888);font-size:12px}`;
+.fut-pick>button{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;width:100%}
+.fut-list{border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;margin-top:6px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:grid;gap:2px;max-height:300px;overflow:auto}
+.fut-list label{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+.fut-list label:hover{background:var(--sunk,#f3f3f1)}.fut-list label:has(input:checked){background:var(--sunk,#f3f3f1)}
+.fut-list input{accent-color:#2B5FD9;width:16px;height:16px;margin:0}
+.fut-list .sep{border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+.fut-list small{display:block;color:var(--ink-3,#888);font-size:12px}
+.fut-avs{display:flex;gap:3px}`;
   document.head.appendChild(st); })();
 const puedeFut = a => a && a.enc && (a.creador === ME.yo || can('plan', ME.yo));
-const futQuien = v => v === 'YO' ? ['YO', 'Yo', 'Me ofrezco a hacerla'] : v === '' ? ['?', 'Quien pueda', 'Queda abierta: la toma quien pueda'] : (t => [t.code.slice(0, 2), t.name, ''])(TEAM.find(t => t.code === v));
+const futNombres = cs => { if (cs.length === TEAM.length) return 'todo el equipo'; const n = cs.map(c => c === P(me()).code ? 'Yo' : codeName(c)); return n.length <= 2 ? n.join(' y ') : n.slice(0, 2).join(', ') + ` y ${n.length - 2} más`; };
+function futResumen(f) {
+  const ab = f.querySelector('[data-fq="ABIERTA"]').checked, cs = [...f.querySelectorAll('[data-fq-p]:checked')].map(x => x.value);
+  const b = f.querySelector('[data-futpick]'), todos = cs.length === TEAM.length;
+  b.querySelector('.fut-avs').innerHTML = ab ? '<span class="av sm">?</span>' : cs.slice(0, 3).map(c => `<span class="av sm">${c === P(me()).code ? 'YO' : esc(c.slice(0, 2))}</span>`).join('');
+  b.querySelector('.fut-txt').textContent = ab ? 'Quien pueda' : !cs.length ? 'Elige quién la hace' : todos ? 'Todo el equipo' : futNombres(cs);
+  f.querySelector('[data-fq="TODOS"]').checked = todos;
+  f.querySelector('#fu-cup').hidden = !ab;
+}
 function futDialog(a) {
-  const yo = P(me()).code, x = a || { cat: S.cCat !== 'todos' ? S.cCat : 'cap', desc: '', client: '', date: '', urg: 'media', resp: yo, anunciada: true };
-  const pri = x.date && x.urg ? 'ambas' : x.urg ? 'urgencia' : 'fecha', q = x.abierta ? '' : x.resp === yo ? 'YO' : (x.resp || 'YO');
-  const opc = ['YO', '', ...TEAM.filter(t => t.id !== me()).map(t => t.code)];
+  const yo = P(me()).code, x = a || { cat: S.cCat !== 'todos' ? S.cCat : 'cap', desc: '', client: '', date: '', urg: 'media', resps: [yo], cupos: null };
+  const pri = !a ? 'fecha' : x.date && x.urg ? 'ambas' : x.urg ? 'urgencia' : 'fecha', ab = !!x.cupos, sel = new Set(ab ? [] : x.resps);
   const urgOpts = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([k, l]) => `<label class="opt"><input type="radio" name="urg" value="${k}" ${(x.urg || 'media') === k ? 'checked' : ''}><span class="pill ${URG[k][1]}" style="padding:0 7px">${l}</span></label>`).join('');
-  const item = v => { const [i, n, sub] = futQuien(v); return `<button type="button" role="option" data-futq="${v}" aria-selected="${v === q}"><span class="av sm">${esc(i)}</span><span>${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span></button>`; };
-  const [qi, qn] = futQuien(q);
+  const it = (attr, val, ini, n, sub, on, cls = '') => `<label class="${cls}"><input type="checkbox" ${attr} value="${val}" ${on ? 'checked' : ''}><span class="av sm">${esc(ini)}</span><span><b style="font-weight:500">${esc(n)}</b>${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  const gente = [TEAM.find(t => t.id === me()), ...TEAM.filter(t => t.id !== me())].filter(Boolean);
+  const lista = it('data-fq="ABIERTA"', '', '?', 'Quien pueda', 'Queda abierta: la toman quienes puedan, hasta llenar los cupos', ab)
+    + it('data-fq="TODOS"', '', 'TO', 'Todo el equipo', 'A cada persona le queda como pendiente', !ab && sel.size === TEAM.length, 'sep')
+    + gente.map(t => it('data-fq-p', t.code, t.id === me() ? 'YO' : t.code.slice(0, 2), t.id === me() ? 'Yo' : t.name, t.id === me() ? 'Me ofrezco a hacerla' : '', sel.has(t.code))).join('');
   openDlg(`<form class="dlg" id="f-fut" data-id="${a ? a.id : ''}"><header><h2>${a ? 'Cambiar actividad futura' : 'Registrar actividad futura'}</h2>${closeBtn}</header>
     <div class="field"><label for="fu-cat">Categoría</label><select class="input" id="fu-cat" name="cat" ${a ? 'disabled' : ''}>${PILLARS.map(([p], i) => `<optgroup label="${p}">${CATS.filter(c => c.pil === i).map(c => `<option value="${c.k}" ${x.cat === c.k ? 'selected' : ''}>${c.name}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="field"><label for="fu-desc">Qué actividad</label><input class="input" id="fu-desc" name="desc" required value="${esc(x.desc)}" placeholder="Ej. Desayuno con gerencia legal"></div>
@@ -4629,31 +4688,38 @@ function futDialog(a) {
     <fieldset class="field"><legend>Prioridad</legend><div class="opts">${[['fecha', 'Solo fecha'], ['urgencia', 'Solo urgencia'], ['ambas', 'Fecha y urgencia']].map(([k, l]) => `<label class="opt"><input type="radio" name="pri" value="${k}" ${pri === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
     <div class="two"><div class="field" id="fu-fdue"><label for="fu-date">Fecha</label><input class="input" type="date" id="fu-date" name="date" min="${TODAY}" value="${x.date || ''}"></div>
       <fieldset class="field" id="fu-furg"><legend>Urgencia</legend><div class="opts fut-urg">${urgOpts}</div></fieldset></div>
-    <div class="field fut-pick"><label id="fu-ql">¿Quién la hace?</label><input type="hidden" name="quien" value="${q}">
-      <button type="button" class="input" data-futpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fu-ql"><span class="av sm">${esc(qi)}</span><span style="flex:1">${esc(qn)}</span><span class="muted" aria-hidden="true">▾</span></button>
-      <div class="fut-list" role="listbox" hidden>${opc.map(item).join('')}</div>
-      <small class="muted">Si eliges a una persona, le queda como pendiente de tipo «Plan Comercial».</small></div>
+    <div class="field fut-pick"><label id="fu-ql">¿Quién la hace?</label>
+      <button type="button" class="input" data-futpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fu-ql"><span class="fut-avs"></span><span class="fut-txt" style="flex:1"></span><span class="muted" aria-hidden="true">▾</span></button>
+      <div class="fut-list" hidden>${lista}</div>
+      <small class="muted">Puedes marcar una, varias o todo el equipo: a cada una le queda como pendiente «Plan Comercial».</small></div>
+    <div class="field" id="fu-cup" hidden><label for="fu-cupos">¿Cuántas personas pueden tomarla?</label><select class="input" id="fu-cupos" name="cupos">${Array.from({ length: Math.max(10, TEAM.length) }, (_, i) => i + 1).map(n => `<option value="${n}" ${(x.cupos || 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     ${a ? '' : `<fieldset class="field"><legend>¿Anunciar al equipo?</legend><div class="opts"><label class="opt"><input type="radio" name="pub" value="si" checked>Sí, avisar a todos</label><label class="opt"><input type="radio" name="pub" value="no">No</label></div>
-      <small class="muted">Si la anuncias, a todos les llega una notificación y pueden sumarse.</small></fieldset>`}
+      <small class="muted">Solo para que el equipo sepa de la actividad.</small></fieldset>`}
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">${a ? 'Guardar cambios' : 'Registrar'}</button></footer></form>`);
-  futSync(document.getElementById('f-fut'));
+  const f = document.getElementById('f-fut'); futSync(f); futResumen(f);
 }
 function futSync(f) { const pri = (f.querySelector('[name="pri"]:checked') || {}).value || 'fecha'; f.querySelector('#fu-fdue').hidden = pri === 'urgencia'; f.querySelector('#fu-furg').hidden = pri === 'fecha'; }
-document.addEventListener('change', e => { const f = e.target.form; if (f && f.id === 'f-fut' && e.target.name === 'pri') futSync(f); });
+document.addEventListener('change', e => {
+  const f = e.target.form; if (!f || f.id !== 'f-fut') return;
+  if (e.target.name === 'pri') return futSync(f);
+  const t = e.target;
+  if (t.matches('[data-fq="ABIERTA"]') && t.checked) f.querySelectorAll('[data-fq-p],[data-fq="TODOS"]').forEach(x => { x.checked = false; });
+  else if (t.matches('[data-fq="TODOS"]')) { f.querySelectorAll('[data-fq-p]').forEach(x => { x.checked = t.checked; }); if (t.checked) f.querySelector('[data-fq="ABIERTA"]').checked = false; }
+  else if (t.matches('[data-fq-p]') && t.checked) f.querySelector('[data-fq="ABIERTA"]').checked = false;
+  if (t.closest('.fut-list')) futResumen(f);
+});
 function futDetail(a) {
-  const c = CAT(a.cat), yo = P(me()).code, mia = a.resp === yo, sumado = a.sumados.includes(yo);
-  const quien = a.abierta ? '<b style="color:var(--crit)">Nadie todavía</b>' : esc(codeName(a.resp)) + (a.creador && P(a.creador).code === a.resp ? ' (se ofreció)' : '');
+  const c = CAT(a.cat), yo = P(me()).code, mia = a.resps.includes(yo);
+  const quien = !a.resps.length ? '<b style="color:var(--crit)">Nadie todavía</b>' : a.resps.map(x => esc(codeName(x))).join(', ');
   const cuando = (a.date ? cap(longDate(a.date)) + (a.date < TODAY ? ' · <b style="color:var(--crit)">atrasada</b>' : '') : 'Sin fecha') + (a.urg ? ` · urgencia ${URG[a.urg][0].toLowerCase()}` : '');
-  const nota = a.abierta ? 'Si puedes hacerla, tómala: quedas a cargo, te queda como pendiente y se le avisa a quien la registró.'
-    : mia ? 'Cuando la hagas, márcala como hecha (o complétala en tus Pendientes) y anótala en el Word del plan comercial en iManage.'
-    : 'Si quieres participar, súmate: quedas como participante y se le avisa a quien la hace.';
+  const nota = a.abierta && !mia ? 'Si puedes hacerla, tómala: quedas a cargo, te queda como pendiente y se le avisa a quien la registró.'
+    : 'Cuando se haga, márquenla como hecha (o complétenla en Pendientes): se cierra para todos. Después se anota en el Word del plan comercial en iManage.';
   const bts = [puedeFut(a) ? `<button type="button" class="btn no" data-futcancel="${a.id}" style="margin-right:auto">Cancelar actividad</button><button type="button" class="btn" data-futedit="${a.id}">Cambiar</button>` : '',
-    a.abierta ? `<button type="button" class="btn primary" data-futtomar="${a.id}">La tomo</button>` : '',
-    !a.abierta && !mia ? `<button type="button" class="btn ${mia || puedeFut(a) ? '' : 'primary'}" data-futsumar="${a.id}">${sumado ? 'Ya no me sumo' : 'Me sumo'}</button>` : '',
-    !a.abierta && (mia || puedeFut(a)) ? `<button type="button" class="btn primary" data-futhecha="${a.id}">Marcar como hecha</button>` : ''].join('');
-  openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span> <span class="muted" style="font-size:13px">· Actividad futura${a.abierta ? ' · abierta' : ''}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
+    a.abierta && !mia ? `<button type="button" class="btn primary" data-futtomar="${a.id}">La tomo</button>` : '',
+    a.resps.length && (mia || puedeFut(a)) ? `<button type="button" class="btn primary" data-futhecha="${a.id}">Marcar como hecha</button>` : ''].join('');
+  openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span> <span class="muted" style="font-size:13px">· Actividad futura${a.cupos ? ' · quien pueda' : ''}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
     <p>${esc(a.desc)}</p>
-    <dl class="detail"><dt>Cuándo</dt><dd>${cuando}</dd><dt>La hace</dt><dd>${quien}</dd>${a.sumados.length ? `<dt>Se sumaron</dt><dd>${a.sumados.map(x => esc(codeName(x))).join(', ')}</dd>` : ''}
+    <dl class="detail"><dt>Cuándo</dt><dd>${cuando}</dd><dt>${a.resps.length > 1 ? 'La hacen' : 'La hace'}</dt><dd>${quien}</dd>${a.cupos ? `<dt>Cupos</dt><dd>${a.resps.length} de ${a.cupos} tomados</dd>` : ''}
       <dt>Registró</dt><dd>${a.creador ? esc(P(a.creador).name) : ''}${a.when ? ' · ' + esc(a.when) : ''}</dd></dl>
     <div class="notice info">${nota} Estas actividades no suman a la meta hasta que se anoten en el Word.</div>
     <footer>${bts || '<button type="button" class="btn primary" data-close>Cerrar</button>'}</footer></div>`);
@@ -4668,56 +4734,44 @@ document.addEventListener('submit', async e => {
   const pri = (f.querySelector('[name="pri"]:checked') || {}).value || 'fecha', fecha = pri === 'urgencia' ? null : (v('date') || null), urg = pri === 'fecha' ? null : (f.querySelector('[name="urg"]:checked') || {}).value || null;
   if (pri !== 'urgencia' && !fecha) return toast('Indica la fecha');
   if (fecha && fecha < TODAY) return toast('La fecha debe ser hoy o más adelante');
-  const q = v('quien'), yo = P(me()).code, sigla = q === 'YO' ? yo : q, t = sigla && TEAM.find(x => x.code === sigla);
-  const desc = v('desc'), cli = v('client'), cuando = fecha ? dmy(fecha) : 'sin fecha', anunciar = !a && (f.querySelector('[name="pub"]:checked') || {}).value === 'si';
+  const ab = f.querySelector('[data-fq="ABIERTA"]').checked, siglas = ab ? [] : [...f.querySelectorAll('[data-fq-p]:checked')].map(x => x.value), cupos = ab ? +v('cupos') || 1 : null;
+  if (!ab && !siglas.length) return toast('Elige quién la hace');
+  const yo = P(me()).code, nom = P(me()).name, desc = v('desc'), cli = v('client'), cuando = fecha ? dmy(fecha) : 'sin fecha', anunciar = !a && (f.querySelector('[name="pub"]:checked') || {}).value === 'si';
+  const nuevos = siglas.filter(c => c !== yo && !(a && a.resps.includes(c))).map(c => TEAM.find(t => t.code === c)).filter(Boolean);
   const bt = f.querySelector('.btn.primary'); bt.disabled = true;
   try {
-    if (a) {
-      await db('rpc/editar_actividad_futura', { method: 'POST', body: { actividad: id, descripcion: desc, cliente: cli, fecha, urgencia: urg, sigla: sigla || '' } });
-      if (t && sigla !== a.resp && t.id !== me()) notify(t.id, `${P(me()).name} te encargó una actividad del plan comercial: ${desc} (${cuando}). Quedó en tus Pendientes.`, 'pendientes');
-    } else {
-      await db('rpc/registrar_actividad_futura', { method: 'POST', body: { cat: v('cat'), descripcion: desc, cliente: cli, fecha, urgencia: urg, sigla: sigla || '', anunciar } });
-      if (t && t.id !== me()) notify(t.id, `${P(me()).name} te encargó una actividad del plan comercial: ${desc} (${cuando}). Quedó en tus Pendientes.`, 'pendientes');
-      if (anunciar) {
-        const qu = !sigla ? `propone «${desc}» (${cuando}) y busca quien pueda hacerla. ¿La tomas?` : sigla === yo ? `hará «${desc}» (${cuando}). ¿Te sumas?` : `encargó a ${t ? t.name : sigla} «${desc}» (${cuando}). ¿Te sumas?`;
-        futAviso(`${P(me()).name} ${qu}`, t ? [t.id] : []);
-      }
-    }
+    if (a) await db('rpc/editar_actividad_futura', { method: 'POST', body: { actividad: id, descripcion: desc, cliente: cli, fecha, urgencia: urg, siglas, cupos } });
+    else await db('rpc/registrar_actividad_futura', { method: 'POST', body: { cat: v('cat'), descripcion: desc, cliente: cli, fecha, urgencia: urg, siglas, cupos, anunciar } });
+    nuevos.forEach(t => notify(t.id, `${nom} te encargó una actividad del plan comercial: ${desc} (${cuando}). Quedó en tus Pendientes.`, 'pendientes'));
+    if (!a && ab) futAviso(`${nom} busca ${cupos === 1 ? 'a alguien' : cupos + ' personas'} para «${desc}» (${cuando}). Si puedes, tómala en Plan comercial.`);
+    else if (anunciar) futAviso(`Actividad futura del plan comercial: «${desc}» (${cuando}), a cargo de ${futNombres(siglas)}.`, nuevos.map(t => t.id));
     dlg.close(); await futRefresca();
-    toast(a ? 'Actividad actualizada' : !sigla ? 'Actividad registrada: queda abierta' : sigla === yo ? 'Actividad registrada: te quedó en Pendientes' : `Actividad encargada a ${t ? t.name : sigla}`);
+    toast(a ? 'Actividad actualizada' : ab ? 'Actividad registrada: queda abierta' : siglas.length === 1 && siglas[0] === yo ? 'Actividad registrada: te quedó en Pendientes' : `Actividad encargada a ${futNombres(siglas)}`);
   } catch (err) { console.error(err); toast('No se pudo guardar: ' + err.message); bt.disabled = false; }
 }, true);
 document.addEventListener('click', async e => {
-  const pk = e.target.closest('[data-futpick]'), op = e.target.closest('[data-futq]');
+  const pk = e.target.closest('[data-futpick]');
   if (pk) { const l = pk.parentElement.querySelector('.fut-list'); l.hidden = !l.hidden; pk.setAttribute('aria-expanded', String(!l.hidden)); return; }
-  if (op) { const w = op.closest('.fut-pick'), v = op.dataset.futq, [i, n] = futQuien(v); w.querySelector('[name="quien"]').value = v;
-    const b = w.querySelector('[data-futpick]'); b.children[0].textContent = i; b.children[1].textContent = n; b.setAttribute('aria-expanded', 'false');
-    w.querySelectorAll('[data-futq]').forEach(x => x.setAttribute('aria-selected', String(x === op))); w.querySelector('.fut-list').hidden = true; return; }
   if (!e.target.closest('.fut-pick')) document.querySelectorAll('.fut-list').forEach(l => { l.hidden = true; });
   if (e.target.closest('[data-futnew]')) return futDialog();
   const ed = e.target.closest('[data-futedit]'); if (ed) return futDialog(S.cacts.find(x => x.id === +ed.dataset.futedit));
-  const b = e.target.closest('[data-futhecha],[data-futcancel],[data-futtomar],[data-futsumar]'); if (!b) return;
-  const k = ['futhecha', 'futcancel', 'futtomar', 'futsumar'].find(x => b.dataset[x]), a = S.cacts.find(x => x.id === +b.dataset[k]); if (!a) return;
-  const yo = P(me()).code, nom = P(me()).name, dueno = a.resp && TEAM.find(t => t.code === a.resp);
+  const b = e.target.closest('[data-futhecha],[data-futcancel],[data-futtomar]'); if (!b) return;
+  const k = ['futhecha', 'futcancel', 'futtomar'].find(x => b.dataset[x]), a = S.cacts.find(x => x.id === +b.dataset[k]); if (!a) return;
+  const nom = P(me()).name, otros = a.resps.map(c => TEAM.find(t => t.code === c)).filter(t => t && t.id !== me());
   b.disabled = true;
   try {
     if (k === 'futhecha') {
       await db('rpc/actividad_futura_hecha', { method: 'POST', body: { actividad: a.id } });
-      if (a.creador) notify(a.creador, `${nom} hizo «${a.desc}». Falta anotarla en el Word del plan comercial.`, 'comercial');
+      [a.creador, ...otros.map(t => t.id)].filter((x, i, l) => x && x !== me() && l.indexOf(x) === i).forEach(id => notify(id, `${nom} marcó como hecha «${a.desc}». Falta anotarla en el Word del plan comercial.`, 'comercial'));
       dlg.close(); await futRefresca(); toast('Hecha. Recuerda anotarla en el Word del plan comercial');
     } else if (k === 'futcancel') {
       await db('rpc/cancelar_actividad_futura', { method: 'POST', body: { actividad: a.id } });
-      [dueno && dueno.id, ...a.sumados.map(c => (TEAM.find(t => t.code === c) || {}).id)].filter(Boolean).forEach(id => notify(id, `${nom} canceló la actividad «${a.desc}»`, 'comercial'));
+      otros.forEach(t => notify(t.id, `${nom} canceló la actividad «${a.desc}»`, 'comercial'));
       dlg.close(); await futRefresca(); toast('Actividad cancelada');
-    } else if (k === 'futtomar') {
+    } else {
       await db('rpc/tomar_actividad', { method: 'POST', body: { actividad: a.id } });
       if (a.creador) notify(a.creador, `${nom} tomó «${a.desc}»`, 'comercial');
       dlg.close(); await futRefresca(); toast('La tomaste: te quedó en Pendientes');
-    } else {
-      const sumar = !a.sumados.includes(yo);
-      await db('rpc/sumarme_actividad', { method: 'POST', body: { actividad: a.id, sumar } });
-      if (dueno) notify(dueno.id, `${nom} ${sumar ? 'se sumó a' : 'ya no participa en'} «${a.desc}»`, 'comercial');
-      dlg.close(); await futRefresca(); toast(sumar ? 'Te sumaste a la actividad' : 'Ya no participas');
     }
   } catch (err) { console.error(err); toast('No se pudo: ' + err.message); await futRefresca(); }
 });
