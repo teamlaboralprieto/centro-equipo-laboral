@@ -3865,6 +3865,8 @@ const pid = n => n == null ? null : 'p' + n;          // id de persona en la pá
 const dbid = id => id ? +String(id).slice(1) : null;   // id de persona en la base
 const TIPO_EV = { P: 'prep', J: 'juicio', U: 'unica', C: 'contestacion' };
 const COD_EV = Object.fromEntries(Object.entries(TIPO_EV).map(([k, v]) => [v, k]));
+let SNAP_REC = new Map(), SNAP_RES = new Map();
+const recFila = a => JSON.stringify({ tipo: a.type && a.type !== 'Por definir' ? a.type : null, caratula: a.car && a.car !== a.car0 ? a.car : null, fallo: a.result || null });
 let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map(), SNAP_C = new Map(), PEN_SIN = [];
 // Carátula como viene en el archivo de salas: «PEREZ / SODEXO CHILE» → «Perez con Sodexo Chile»
 const tit = t => String(t || '').toLowerCase().replace(/(^|[\s(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y|E|Con) /g, m => m.toLowerCase());
@@ -3878,7 +3880,7 @@ async function cargar() {
     dbTodo('pendientes?select=*&order=id'),
     dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
-    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado,recibido_en)&vigente=is.true&order=id')]);
+    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,tipo,caratula_editada,fallo,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado,recibido_en,resultado_alegato,registrado_por,registrado_en)&vigente=is.true&order=id')]);
 
   // Fecha de la última carga de cada archivo
   const cargas = await db('cargas?select=tipo,en,persona_id&error=is.null&order=en.desc&limit=50');
@@ -3946,13 +3948,16 @@ async function cargar() {
     const client = (k && k.cliente && k.cliente.nombre) || (pc ? pc[1] : '');
     const car = k && (k.demandante || k.demandado) ? [k.demandante, client || k.demandado].filter(Boolean).join(' con ') : pc ? pc.join(' con ') : r.caratula ? tit(r.caratula) : 'RIT ' + (r.rit || r.rol);
     const st = !v ? 'pendiente' : (v.estado || (enTabla ? 'por_anunciar' : 'alegada'));
-    const a = AP('Por definir', car, r.juzgado || '', r.rol, r.rit || '', (r.corte && r.corte.nombre) || '', v && v.sala || '', v && v.numero || null, client, v ? v.fecha : null, st, v ? pid(v.alega_id) : null, hist);
+    const a = AP(r.tipo || 'Por definir', r.caratula_editada || car, r.juzgado || '', r.rol, r.rit || '', (r.corte && r.corte.nombre) || '', v && v.sala || '', v && v.numero || null, client, v ? v.fecha : null, st, v ? pid(v.alega_id) : null, hist);
     a.dbid = r.id; a.vid = v ? v.id : null; a.relator = v && v.relator || ''; a.ack = !!(v && v.recibido_en);
+    a.car0 = car; a.result = r.fallo || undefined;
+    if (v && v.resultado_alegato) Object.assign(a, { alegResult: v.resultado_alegato, regBy: pid(v.registrado_por), regAt: v.registrado_en ? fh(v.registrado_en) : '' });
     if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado';
     return a;
   });
-  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id, ack: !!a.ack })));
+  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id, ack: !!a.ack, done: a.status === 'alegada' })));
   SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
+  SNAP_REC = new Map(S.appeals.map(a => [a.dbid, recFila(a)])); SNAP_RES = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, a.alegResult || null]));
 
   // Plan comercial (solo para ver; viene del Word). El encargado del plan asigna las pendientes.
   const sig = id => { const p = per.find(x => x.id === id); return p ? p.sigla : ''; };
@@ -4029,6 +4034,17 @@ async function guardarAhora() {
     if (SNAP_V.get(a.vid) === f) continue;
     await db('vistas_recurso?id=eq.' + a.vid, { method: 'PATCH', prefer: 'return=minimal', body: JSON.parse(f) });
     SNAP_V.set(a.vid, f);
+  }
+  // Recursos Corte: resultado del alegato (quien alega) y tipo, carátula y fallo
+  for (const a of S.appeals) {
+    if (a.vid && a.alegResult && SNAP_RES.get(a.vid) !== a.alegResult && (a.who === ME.yo || can('aleg', ME.yo))) {
+      await db('rpc/registrar_alegato', { method: 'POST', body: { vista: a.vid, resultado: a.alegResult } }); SNAP_RES.set(a.vid, a.alegResult);
+      if (can('aleg', ME.yo)) SNAP_V.set(a.vid, vFila(a));
+    }
+    const f = recFila(a);
+    if (a.dbid && SNAP_REC.get(a.dbid) !== f && (can('aleg', ME.yo) || a.who === ME.yo)) {
+      const x = JSON.parse(f); await db('rpc/guardar_recurso', { method: 'POST', body: { recurso: a.dbid, tipo: x.tipo, caratula: x.caratula, fallo: x.fallo } }); SNAP_REC.set(a.dbid, f);
+    }
   }
   // Plan comercial: asignaciones (encargado del plan) y «Recibido» (la persona asignada)
   for (const a of S.cacts) {
