@@ -2277,9 +2277,9 @@ const A = (cat, date, client, desc, who, status = 'realizada') => ({ id: actSeq+
 S.cacts = [];
 // Rol de cada persona dentro del plan (sección «Encargados» del documento; MO se interpreta como MOB)
 const PLAN_ROLES = {};
-const dmy = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const dmy = d => !d ? 'Sin fecha' : `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const actChk = a => a.status === 'realizada' ? `<button type="button" class="check on" data-cact="${a.id}" aria-label="Realizada: ver ${esc(a.desc)}">${ic('check')}</button>` : `<button type="button" class="check" data-cact="${a.id}" aria-label="Pendiente: ver ${esc(a.desc)}">${ic('check')}</button>`;
-const actSt = a => a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
+const actSt = a => a.enc ? (a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta: busca quien la haga', 'warn'] : [`La hace ${a.resp}`, 'slate']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
 // Encargado de cada categoría (según los encargados del documento; el resto, los encargados del plan)
 const CAT_LEAD = { nws: 'CSS', rnk: 'CRB / VFM' };
 const catLead = k => CAT_LEAD[k] || 'CRB / BRG';
@@ -2416,8 +2416,8 @@ function pageInicio() {
 
 /* ===== Pendientes ===== */
 const GROUPS = [['venc', 'Vencidos', 'crit'], ['hoy', 'Hoy', 'warn'], ['semana', 'Esta semana', ''], ['luego', 'Más adelante', ''], ['sinfecha', 'Sin fecha', '']];
-const KIND_L = { evento: 'Evento judicial', gestion: 'Gestión de evento', asesoria: 'Asesoría' };
-const kindOf = t => t.origin === 'bbdd' || t.origin === 'alegato' ? 'evento' : t.type === 'judicial' ? 'gestion' : 'asesoria';
+const KIND_L = { evento: 'Evento judicial', gestion: 'Gestión de evento', asesoria: 'Asesoría', comercial: 'Plan Comercial' };
+const kindOf = t => t.origin === 'bbdd' || t.origin === 'alegato' ? 'evento' : t.type === 'judicial' ? 'gestion' : t.type === 'comercial' ? 'comercial' : 'asesoria';
 const fromOf = t => t.origin === 'bbdd' ? ['Base de Datos', 'blue'] : t.by ? [first(t.by), 'violet'] : ['Propio', ''];
 function dueCell(t) {
   const b = bucket(t);
@@ -2430,7 +2430,7 @@ function dueCell(t) {
 function typePill(t) {
   const k = kindOf(t);
   if (k === 'evento') { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e ? `<span class="pill ${evC(e)}">${EVK[e.type]}</span>` : '<span class="pill violet">Alegato</span>'; }
-  return `<span class="pill ${k === 'gestion' ? 'indigo' : 'sand'}">${KIND_L[k]}</span>`;
+  return `<span class="pill ${k === 'gestion' ? 'indigo' : k === 'comercial' ? 'teal' : 'sand'}">${KIND_L[k]}</span>`;
 }
 const urgCell = t => t.urg ? `<span class="pill ${URG[t.urg][1]}">${URG[t.urg][0]}</span>` : '';
 function taskRow(t, showWho) {
@@ -2451,10 +2451,10 @@ function pagePendientes() {
   const shown = S.ptab === 'todos' ? pool : pool.filter(t => kindOf(t) === S.ptab);
   const groups = GROUPS.map(([k, label, c]) => { const items = shown.filter(t => listGroup(t) === k).sort((p, q) => (p.ord ?? 1e9) - (q.ord ?? 1e9) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q)); return items.length ? `<div class="gsub ${c}" role="row">${label}<span class="num">${items.filter(t => !t.done).length}</span></div>${items.map(t => taskRow(t, team)).join('')}` : ''; }).join('');
   const done = shown.filter(t => t.done && !doneToday(t));
-  const note = { todos: 'Eventos judiciales, gestiones asociadas a eventos y asesorías, juntos y ordenados por fecha.', evento: 'Audiencias, contestaciones, plazos y alegatos. Llegan solos desde la base de plazos o desde la asignación de alegatos; su tiempo es un valor fijo.', gestion: 'Trabajo propio o asignado asociado a un evento judicial (contestación, audiencia o plazo), que puede ser de otra persona. Cada gestión lleva urgencia.', asesoria: 'Consultas de clientes y encargos internos, con fecha, urgencia o ambas.' }[S.ptab];
+  const note = { todos: 'Eventos judiciales, gestiones asociadas a eventos y asesorías, juntos y ordenados por fecha.', evento: 'Audiencias, contestaciones, plazos y alegatos. Llegan solos desde la base de plazos o desde la asignación de alegatos; su tiempo es un valor fijo.', gestion: 'Trabajo propio o asignado asociado a un evento judicial (contestación, audiencia o plazo), que puede ser de otra persona. Cada gestión lleva urgencia.', asesoria: 'Consultas de clientes y encargos internos, con fecha, urgencia o ambas.', comercial: 'Actividades futuras del plan comercial que te encargaron, tomaste o te ofreciste a hacer. Al completarlas, recuerda anotarlas en el Word del plan.' }[S.ptab];
   return `<div class="phead"><div><h1>${team ? 'Pendientes de los asociados' : 'Pendientes'}</h1><p class="meta">${live.length} activos · ${fmtH(live.reduce((s, t) => s + t.hours, 0))} en total</p></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
-    <section class="panel"><div class="panel-bar">${tabs('ptab', Object.entries({ todos: 'Todos', evento: 'Eventos judiciales', gestion: 'Gestiones de eventos', asesoria: 'Asesorías' }).map(([k, l]) => [k, l, pool.filter(t => !t.done && (k === 'todos' || kindOf(t) === k)).length]))}
+    <section class="panel"><div class="panel-bar">${tabs('ptab', Object.entries({ todos: 'Todos', evento: 'Eventos judiciales', gestion: 'Gestiones de eventos', asesoria: 'Asesorías', comercial: 'Plan Comercial' }).map(([k, l]) => [k, l, pool.filter(t => !t.done && (k === 'todos' || kindOf(t) === k)).length]))}
       <div class="tools">${isSup() ? `<div class="seg" role="group" aria-label="Qué pendientes ver"><button data-view="mios" aria-pressed="${!team}">Míos</button><button data-view="equipo" aria-pressed="${team}">Asociados</button></div>` : ''}</div></div>
     ${groups ? `<div class="rows ptable" role="table" aria-label="Pendientes">${groups}</div>` : '<div class="empty">No hay pendientes de este tipo.</div>'}</section>
     ${done.length ? `<details class="fold"><summary>Completados (${done.length})</summary><div class="rows">${done.map(t => taskRow(t, team)).join('')}</div></details>` : ''}`;
@@ -3878,7 +3878,7 @@ async function cargar() {
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
     dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
-    dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
+    dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,origen,hecha_en,registrado_por,urgencia,anunciada,creado_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
     dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,tipo,caratula_editada,fallo,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado,recibido_en,resultado_alegato,registrado_por,registrado_en)&vigente=is.true&order=id')]);
 
@@ -3966,7 +3966,7 @@ async function cargar() {
   STRATEGY.text = ''; STRATEGY.goals = String((planes[0] && planes[0].estrategia) || '').split('\n').map(x => x.trim()).filter(Boolean);
   Object.keys(PLAN_ROLES).forEach(k => delete PLAN_ROLES[k]);
   encs.filter(e => e.anio === anio).forEach(e => { const k = sig(e.persona_id); if (k) (PLAN_ROLES[k] ||= { roles: [], desc: '' }).roles.push(e.tema); });
-  S.cacts = acts.filter(a => a.categoria && CAT(a.categoria.clave)).map(a => ({
+  S.cacts = acts.filter(a => a.categoria && CAT(a.categoria.clave) && !(a.origen === 'pagina' && a.hecha_en)).map(a => a.origen === 'pagina' ? futFila(a, sig) : ({
     id: a.id, cat: a.categoria.clave, date: a.fecha, dateTxt: a.fecha_texto || '', client: a.contraparte || 'NA', desc: a.titulo,
     who: (a.participantes || []).map(x => x.persona_id ? sig(x.persona_id) : x.nombre_externo).filter(Boolean),
     status: a.estado === 'realizada' ? 'realizada' : 'pendiente', origin: a.asignado_id ? 'asignada' : 'word',
@@ -4003,6 +4003,12 @@ const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cl
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null,
   recibido_en: t.ack ? (t.ackAt || TODAY) : null });
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
+// Actividad futura registrada en la página (no viene del Word ni cuenta para la meta)
+const futFila = (a, sig) => ({ id: a.id, enc: true, cat: a.categoria.clave, date: a.fecha || '', dateTxt: '', urg: a.urgencia || null, client: a.contraparte || 'NA', desc: a.titulo,
+  resp: a.asignado_id ? sig(a.asignado_id) : null, abierta: !a.asignado_id, anunciada: !!a.anunciada, creador: a.registrado_por ? pid(a.registrado_por) : null,
+  sumados: (a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id)).filter(Boolean),
+  who: [a.asignado_id ? sig(a.asignado_id) : null, ...(a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id))].filter(Boolean),
+  status: 'pendiente', origin: 'futura', asg: null, by: null, recent: false, when: a.creado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.creado_en)) : '', acks: [] });
 const cFila = a => { const t = TEAM.find(x => x.code === a.asg); return JSON.stringify({ asg: a.asg || null, ack: !!(t && (a.acks || []).includes(t.id)) }); };
 const evTarea = e => S.tasks.find(t => t.origin === 'bbdd' && t.ev === e.id);
 const evFila = e => { const t = evTarea(e); return JSON.stringify({ estado: e.state || null, modalidad: e.mode || null, cubre_id: t && t.who !== e.who ? dbid(t.who) : null, recibido_en: t && t.ack ? (t.ackAt || TODAY) : null }); };
@@ -4595,6 +4601,127 @@ async function guardarPaso9() {
   await syncNotif(); await syncRecordatorios(); await syncAlegatos(); await syncDisp(); await syncUsuarios(); await syncCfg();
 }
 
+/* ----- Plan comercial: registrar actividades futuras (cualquier persona del equipo) ----- */
+{ const _pc = pageComercial;
+  pageComercial = function () { return _pc().replace('<button class="btn primary" data-plcarga>', '<button class="btn" data-futnew>Actividad futura</button><button class="btn primary" data-plcarga>'); }; }
+(() => { const st = document.createElement('style');
+  st.textContent = `.opt .pill::before{content:none!important;display:none!important}
+.fut-urg{flex-wrap:nowrap;gap:6px}.fut-urg .opt{flex:1;justify-content:center;padding:8px 6px}
+.fut-pick{position:relative}.fut-pick>button{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;width:100%}
+.fut-list{border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;margin-top:6px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:grid;gap:2px;max-height:280px;overflow:auto}
+.fut-list button{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.fut-list button:hover,.fut-list button[aria-selected="true"]{background:var(--sunk,#f3f3f1)}
+.fut-list small{display:block;color:var(--ink-3,#888);font-size:12px}`;
+  document.head.appendChild(st); })();
+const puedeFut = a => a && a.enc && (a.creador === ME.yo || can('plan', ME.yo));
+const futQuien = v => v === 'YO' ? ['YO', 'Yo', 'Me ofrezco a hacerla'] : v === '' ? ['?', 'Quien pueda', 'Queda abierta: la toma quien pueda'] : (t => [t.code.slice(0, 2), t.name, ''])(TEAM.find(t => t.code === v));
+function futDialog(a) {
+  const yo = P(me()).code, x = a || { cat: S.cCat !== 'todos' ? S.cCat : 'cap', desc: '', client: '', date: '', urg: 'media', resp: yo, anunciada: true };
+  const pri = x.date && x.urg ? 'ambas' : x.urg ? 'urgencia' : 'fecha', q = x.abierta ? '' : x.resp === yo ? 'YO' : (x.resp || 'YO');
+  const opc = ['YO', '', ...TEAM.filter(t => t.id !== me()).map(t => t.code)];
+  const urgOpts = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([k, l]) => `<label class="opt"><input type="radio" name="urg" value="${k}" ${(x.urg || 'media') === k ? 'checked' : ''}><span class="pill ${URG[k][1]}" style="padding:0 7px">${l}</span></label>`).join('');
+  const item = v => { const [i, n, sub] = futQuien(v); return `<button type="button" role="option" data-futq="${v}" aria-selected="${v === q}"><span class="av sm">${esc(i)}</span><span>${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span></button>`; };
+  const [qi, qn] = futQuien(q);
+  openDlg(`<form class="dlg" id="f-fut" data-id="${a ? a.id : ''}"><header><h2>${a ? 'Cambiar actividad futura' : 'Registrar actividad futura'}</h2>${closeBtn}</header>
+    <div class="field"><label for="fu-cat">Categoría</label><select class="input" id="fu-cat" name="cat" ${a ? 'disabled' : ''}>${PILLARS.map(([p], i) => `<optgroup label="${p}">${CATS.filter(c => c.pil === i).map(c => `<option value="${c.k}" ${x.cat === c.k ? 'selected' : ''}>${c.name}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="field"><label for="fu-desc">Qué actividad</label><input class="input" id="fu-desc" name="desc" required value="${esc(x.desc)}" placeholder="Ej. Desayuno con gerencia legal"></div>
+    <div class="field"><label for="fu-cli">Cliente</label><input class="input" id="fu-cli" name="client" value="${esc(x.client === 'NA' ? '' : x.client)}" list="fu-clis" placeholder="Cliente, institución o «Todos» si es masivo"><datalist id="fu-clis">${[...new Set(S.cacts.map(y => y.client))].filter(c => c && c !== 'NA').sort().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+    <fieldset class="field"><legend>Prioridad</legend><div class="opts">${[['fecha', 'Solo fecha'], ['urgencia', 'Solo urgencia'], ['ambas', 'Fecha y urgencia']].map(([k, l]) => `<label class="opt"><input type="radio" name="pri" value="${k}" ${pri === k ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
+    <div class="two"><div class="field" id="fu-fdue"><label for="fu-date">Fecha</label><input class="input" type="date" id="fu-date" name="date" min="${TODAY}" value="${x.date || ''}"></div>
+      <fieldset class="field" id="fu-furg"><legend>Urgencia</legend><div class="opts fut-urg">${urgOpts}</div></fieldset></div>
+    <div class="field fut-pick"><label id="fu-ql">¿Quién la hace?</label><input type="hidden" name="quien" value="${q}">
+      <button type="button" class="input" data-futpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fu-ql"><span class="av sm">${esc(qi)}</span><span style="flex:1">${esc(qn)}</span><span class="muted" aria-hidden="true">▾</span></button>
+      <div class="fut-list" role="listbox" hidden>${opc.map(item).join('')}</div>
+      <small class="muted">Si eliges a una persona, le queda como pendiente de tipo «Plan Comercial».</small></div>
+    ${a ? '' : `<fieldset class="field"><legend>¿Anunciar al equipo?</legend><div class="opts"><label class="opt"><input type="radio" name="pub" value="si" checked>Sí, avisar a todos</label><label class="opt"><input type="radio" name="pub" value="no">No</label></div>
+      <small class="muted">Si la anuncias, a todos les llega una notificación y pueden sumarse.</small></fieldset>`}
+    <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">${a ? 'Guardar cambios' : 'Registrar'}</button></footer></form>`);
+  futSync(document.getElementById('f-fut'));
+}
+function futSync(f) { const pri = (f.querySelector('[name="pri"]:checked') || {}).value || 'fecha'; f.querySelector('#fu-fdue').hidden = pri === 'urgencia'; f.querySelector('#fu-furg').hidden = pri === 'fecha'; }
+document.addEventListener('change', e => { const f = e.target.form; if (f && f.id === 'f-fut' && e.target.name === 'pri') futSync(f); });
+function futDetail(a) {
+  const c = CAT(a.cat), yo = P(me()).code, mia = a.resp === yo, sumado = a.sumados.includes(yo);
+  const quien = a.abierta ? '<b style="color:var(--crit)">Nadie todavía</b>' : esc(codeName(a.resp)) + (a.creador && P(a.creador).code === a.resp ? ' (se ofreció)' : '');
+  const cuando = (a.date ? cap(longDate(a.date)) + (a.date < TODAY ? ' · <b style="color:var(--crit)">atrasada</b>' : '') : 'Sin fecha') + (a.urg ? ` · urgencia ${URG[a.urg][0].toLowerCase()}` : '');
+  const nota = a.abierta ? 'Si puedes hacerla, tómala: quedas a cargo, te queda como pendiente y se le avisa a quien la registró.'
+    : mia ? 'Cuando la hagas, márcala como hecha (o complétala en tus Pendientes) y anótala en el Word del plan comercial en iManage.'
+    : 'Si quieres participar, súmate: quedas como participante y se le avisa a quien la hace.';
+  const bts = [puedeFut(a) ? `<button type="button" class="btn no" data-futcancel="${a.id}" style="margin-right:auto">Cancelar actividad</button><button type="button" class="btn" data-futedit="${a.id}">Cambiar</button>` : '',
+    a.abierta ? `<button type="button" class="btn primary" data-futtomar="${a.id}">La tomo</button>` : '',
+    !a.abierta && !mia ? `<button type="button" class="btn ${mia || puedeFut(a) ? '' : 'primary'}" data-futsumar="${a.id}">${sumado ? 'Ya no me sumo' : 'Me sumo'}</button>` : '',
+    !a.abierta && (mia || puedeFut(a)) ? `<button type="button" class="btn primary" data-futhecha="${a.id}">Marcar como hecha</button>` : ''].join('');
+  openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span> <span class="muted" style="font-size:13px">· Actividad futura${a.abierta ? ' · abierta' : ''}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
+    <p>${esc(a.desc)}</p>
+    <dl class="detail"><dt>Cuándo</dt><dd>${cuando}</dd><dt>La hace</dt><dd>${quien}</dd>${a.sumados.length ? `<dt>Se sumaron</dt><dd>${a.sumados.map(x => esc(codeName(x))).join(', ')}</dd>` : ''}
+      <dt>Registró</dt><dd>${a.creador ? esc(P(a.creador).name) : ''}${a.when ? ' · ' + esc(a.when) : ''}</dd></dl>
+    <div class="notice info">${nota} Estas actividades no suman a la meta hasta que se anoten en el Word.</div>
+    <footer>${bts || '<button type="button" class="btn primary" data-close>Cerrar</button>'}</footer></div>`);
+}
+{ const _ad = actDetail; actDetail = function (a) { return a && a.enc ? futDetail(a) : _ad(a); }; }
+const futRefresca = async () => { await cargar(); render(); };
+const futAviso = (txt, menos = []) => TEAM.filter(t => t.id !== me() && !menos.includes(t.id)).forEach(t => notify(t.id, txt, 'comercial'));
+document.addEventListener('submit', async e => {
+  const f = e.target; if (f.id !== 'f-fut') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const v = n => (f.elements[n] ? String(f.elements[n].value).trim() : ''), id = +f.dataset.id || null, a = id && S.cacts.find(x => x.id === id);
+  const pri = (f.querySelector('[name="pri"]:checked') || {}).value || 'fecha', fecha = pri === 'urgencia' ? null : (v('date') || null), urg = pri === 'fecha' ? null : (f.querySelector('[name="urg"]:checked') || {}).value || null;
+  if (pri !== 'urgencia' && !fecha) return toast('Indica la fecha');
+  if (fecha && fecha < TODAY) return toast('La fecha debe ser hoy o más adelante');
+  const q = v('quien'), yo = P(me()).code, sigla = q === 'YO' ? yo : q, t = sigla && TEAM.find(x => x.code === sigla);
+  const desc = v('desc'), cli = v('client'), cuando = fecha ? dmy(fecha) : 'sin fecha', anunciar = !a && (f.querySelector('[name="pub"]:checked') || {}).value === 'si';
+  const bt = f.querySelector('.btn.primary'); bt.disabled = true;
+  try {
+    if (a) {
+      await db('rpc/editar_actividad_futura', { method: 'POST', body: { actividad: id, descripcion: desc, cliente: cli, fecha, urgencia: urg, sigla: sigla || '' } });
+      if (t && sigla !== a.resp && t.id !== me()) notify(t.id, `${P(me()).name} te encargó una actividad del plan comercial: ${desc} (${cuando}). Quedó en tus Pendientes.`, 'pendientes');
+    } else {
+      await db('rpc/registrar_actividad_futura', { method: 'POST', body: { cat: v('cat'), descripcion: desc, cliente: cli, fecha, urgencia: urg, sigla: sigla || '', anunciar } });
+      if (t && t.id !== me()) notify(t.id, `${P(me()).name} te encargó una actividad del plan comercial: ${desc} (${cuando}). Quedó en tus Pendientes.`, 'pendientes');
+      if (anunciar) {
+        const qu = !sigla ? `propone «${desc}» (${cuando}) y busca quien pueda hacerla. ¿La tomas?` : sigla === yo ? `hará «${desc}» (${cuando}). ¿Te sumas?` : `encargó a ${t ? t.name : sigla} «${desc}» (${cuando}). ¿Te sumas?`;
+        futAviso(`${P(me()).name} ${qu}`, t ? [t.id] : []);
+      }
+    }
+    dlg.close(); await futRefresca();
+    toast(a ? 'Actividad actualizada' : !sigla ? 'Actividad registrada: queda abierta' : sigla === yo ? 'Actividad registrada: te quedó en Pendientes' : `Actividad encargada a ${t ? t.name : sigla}`);
+  } catch (err) { console.error(err); toast('No se pudo guardar: ' + err.message); bt.disabled = false; }
+}, true);
+document.addEventListener('click', async e => {
+  const pk = e.target.closest('[data-futpick]'), op = e.target.closest('[data-futq]');
+  if (pk) { const l = pk.parentElement.querySelector('.fut-list'); l.hidden = !l.hidden; pk.setAttribute('aria-expanded', String(!l.hidden)); return; }
+  if (op) { const w = op.closest('.fut-pick'), v = op.dataset.futq, [i, n] = futQuien(v); w.querySelector('[name="quien"]').value = v;
+    const b = w.querySelector('[data-futpick]'); b.children[0].textContent = i; b.children[1].textContent = n; b.setAttribute('aria-expanded', 'false');
+    w.querySelectorAll('[data-futq]').forEach(x => x.setAttribute('aria-selected', String(x === op))); w.querySelector('.fut-list').hidden = true; return; }
+  if (!e.target.closest('.fut-pick')) document.querySelectorAll('.fut-list').forEach(l => { l.hidden = true; });
+  if (e.target.closest('[data-futnew]')) return futDialog();
+  const ed = e.target.closest('[data-futedit]'); if (ed) return futDialog(S.cacts.find(x => x.id === +ed.dataset.futedit));
+  const b = e.target.closest('[data-futhecha],[data-futcancel],[data-futtomar],[data-futsumar]'); if (!b) return;
+  const k = ['futhecha', 'futcancel', 'futtomar', 'futsumar'].find(x => b.dataset[x]), a = S.cacts.find(x => x.id === +b.dataset[k]); if (!a) return;
+  const yo = P(me()).code, nom = P(me()).name, dueno = a.resp && TEAM.find(t => t.code === a.resp);
+  b.disabled = true;
+  try {
+    if (k === 'futhecha') {
+      await db('rpc/actividad_futura_hecha', { method: 'POST', body: { actividad: a.id } });
+      if (a.creador) notify(a.creador, `${nom} hizo «${a.desc}». Falta anotarla en el Word del plan comercial.`, 'comercial');
+      dlg.close(); await futRefresca(); toast('Hecha. Recuerda anotarla en el Word del plan comercial');
+    } else if (k === 'futcancel') {
+      await db('rpc/cancelar_actividad_futura', { method: 'POST', body: { actividad: a.id } });
+      [dueno && dueno.id, ...a.sumados.map(c => (TEAM.find(t => t.code === c) || {}).id)].filter(Boolean).forEach(id => notify(id, `${nom} canceló la actividad «${a.desc}»`, 'comercial'));
+      dlg.close(); await futRefresca(); toast('Actividad cancelada');
+    } else if (k === 'futtomar') {
+      await db('rpc/tomar_actividad', { method: 'POST', body: { actividad: a.id } });
+      if (a.creador) notify(a.creador, `${nom} tomó «${a.desc}»`, 'comercial');
+      dlg.close(); await futRefresca(); toast('La tomaste: te quedó en Pendientes');
+    } else {
+      const sumar = !a.sumados.includes(yo);
+      await db('rpc/sumarme_actividad', { method: 'POST', body: { actividad: a.id, sumar } });
+      if (dueno) notify(dueno.id, `${nom} ${sumar ? 'se sumó a' : 'ya no participa en'} «${a.desc}»`, 'comercial');
+      dlg.close(); await futRefresca(); toast(sumar ? 'Te sumaste a la actividad' : 'Ya no participas');
+    }
+  } catch (err) { console.error(err); toast('No se pudo: ' + err.message); await futRefresca(); }
+});
+
 /* ----- Plan comercial: diseño (Resumen A y Reglas por pilar) ----- */
 (() => {
   const st = document.createElement('style');
@@ -4608,13 +4735,14 @@ async function guardarPaso9() {
 cResumen = function () {
   const done = S.cacts.filter(a => a.status === 'realizada');
   const latest = [...done].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 5);
-  const next = S.cacts.filter(a => a.status === 'pendiente').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const next = S.cacts.filter(a => a.status === 'pendiente' && (!a.date || a.date >= TODAY)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).slice(0, 5);
+  const atras = S.cacts.filter(a => a.status === 'pendiente' && a.date && a.date < TODAY).length;
   const overall = Math.round([0, 1, 2].reduce((s, i) => s + pilPct(i) * PILLARS[i][1] / 100, 0));
   const cumpl = `<div class="card"><h2>Cumplimiento 2026</h2><div class="cc-mid" style="gap:20px">${ringSeg([0, 1, 2].map(i => ({ v: pilPct(i) * PILLARS[i][1] / 100, color: PIL_FILL[i], label: PILLARS[i][0] })), overall)}
       <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Pondera ${w}%</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div></div>`;
   const mes = `<div class="card"><h2>Actividades por mes</h2>${monthChart()}</div>`;
   const pil = i => `<section class="card pilsec"><h2><span>${PILLARS[i][0]} <span class="pill">Pondera ${PILLARS[i][1]}%</span></span><span class="pill ${PIL_C[i]}">${pilPct(i)}%</span></h2><div class="pm-rows">${CATS.filter(c => c.pil === i).map(catRow).join('')}</div></section>`;
-  const prox = `<div class="card"><h2>Próximas actividades <button class="link" data-cst="pendiente">Ver todas</button></h2><div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>`;
+  const prox = `<div class="card"><h2>Próximas actividades <span style="display:flex;gap:12px;align-items:center;margin-left:auto">${atras ? `<button class="link" data-cst="pendiente" style="color:var(--crit)">${atras} atrasada${atras > 1 ? 's' : ''}</button>` : ''}<button class="link" data-cst="pendiente">Ver todas</button></span></h2><div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>`;
   const ult = `<div class="card"><h2>Últimos movimientos <button class="link" data-cst="realizada">Ver todos</button></h2><div class="colrows">${latest.map(actLi).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div>`;
   return `<div class="pc-2">${cumpl}${mes}</div>${[0, 1, 2].map(pil).join('')}<div class="pc-2">${prox}${ult}</div>`;
 };
