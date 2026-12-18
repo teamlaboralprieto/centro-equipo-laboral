@@ -3865,7 +3865,7 @@ const pid = n => n == null ? null : 'p' + n;          // id de persona en la pá
 const dbid = id => id ? +String(id).slice(1) : null;   // id de persona en la base
 const TIPO_EV = { P: 'prep', J: 'juicio', U: 'unica', C: 'contestacion' };
 const COD_EV = Object.fromEntries(Object.entries(TIPO_EV).map(([k, v]) => [v, k]));
-let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map(), SNAP_C = new Map();
+let SNAP_T = new Map(), SNAP_E = new Map(), SNAP_V = new Map(), SNAP_C = new Map(), PEN_SIN = [];
 // Carátula como viene en el archivo de salas: «PEREZ / SODEXO CHILE» → «Perez con Sodexo Chile»
 const tit = t => String(t || '').toLowerCase().replace(/(^|[\s(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y|E|Con) /g, m => m.toLowerCase());
 const partesCar = c => { const p = String(c || '').trim().split(/\s*\/\s*|\s+CON\s+/i); return p.length >= 2 ? [tit(p[0]), tit(p.slice(1).join(' ').split(' - ')[0])] : null; };
@@ -3874,11 +3874,11 @@ async function cargar() {
   const [per, prm, tev, fer, cfg, tdoc, evs, pen, acts, cmeta, planes, encs, rec] = await Promise.all([
     dbTodo('personas?select=*&order=id'), dbTodo('permisos?select=*'), dbTodo('tipos_evento?select=*'),
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
-    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota)&vigente=is.true&order=fecha,hora'),
+    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
     dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
-    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado)&vigente=is.true&order=id')]);
+    dbTodo('recursos?select=id,rol,rit,juzgado,caratula,resultado,corte:tribunales(nombre),causa:causas(demandante,demandado,cliente:clientes(nombre)),vistas:vistas_recurso(id,fecha,sala,numero,relator,alega_id,estado,recibido_en)&vigente=is.true&order=id')]);
 
   // Fecha de la última carga de cada archivo
   const cargas = await db('cargas?select=tipo,en,persona_id&error=is.null&order=en.desc&limit=50');
@@ -3901,6 +3901,7 @@ async function cargar() {
   S.feriados = fer.map(x => ({ d: x.fecha, n: x.nombre }));
   const c = Object.fromEntries(cfg.map(x => [x.clave, x.valor]));
   S.cfg = { alta: +(c.carga_alta ?? 85), media: +(c.carga_media ?? 50), venc: +(c.vencidos_alta ?? 3) };
+  if (c.horas_alegato != null) VALOR.alegato = +c.horas_alegato;
   Object.keys(DOCTYPES).forEach(k => { DOCTYPES[k] = tdoc.filter(x => x.clase === k).map(x => x.nombre); });
 
   // Plazos y audiencias
@@ -3910,7 +3911,8 @@ async function cargar() {
     return { id: e.id, date: e.fecha, time: e.hora ? e.hora.slice(0, 5) : '', type: TIPO_EV[e.tipo] || 'x' + e.tipo,
       car: [k.demandante, k.demandado].filter(Boolean).join(' con ') || 'Sin carátula', rit: k.rit || '', court: (k.tribunal && k.tribunal.nombre) || '',
       who: pid(e.responsable_id), lead: pid(e.responsable_causa_id), client: (k.cliente && k.cliente.nombre) || k.demandado || 'Sin cliente',
-      hours: horas[e.tipo] ?? 1, state: (e.seg && e.seg.estado) || null, mode: (e.seg && e.seg.modalidad) || null };
+      hours: horas[e.tipo] ?? 1, state: (e.seg && e.seg.estado) || null, mode: (e.seg && e.seg.modalidad) || null,
+      cover: e.seg && e.seg.cubre_id ? pid(e.seg.cubre_id) : null, coverBy: e.seg && e.seg.actualizado_por ? pid(e.seg.actualizado_por) : null, ackAt: (e.seg && e.seg.recibido_en) || null };
   }));
   SNAP_E = new Map(EVENTS.map(e => [e.id, evFila(e)]));
 
@@ -3918,11 +3920,18 @@ async function cargar() {
   const evRit = new Map(EVENTS.map(e => [e.id, e.rit]));
   S.tasks = [
     ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { rit: e.rit, ev: e.id, done: evDone(e) })),
-    ...pen.map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase,
+    ...pen.filter(p => p.responsable_id != null).map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase,
       due: p.vence, hours: +p.horas, origin: p.creado_por === p.responsable_id ? 'propio' : 'asignado', by: pid(p.creado_por),
       done: p.estado === 'hecho', prog: p.estado === 'en_curso', doneAt: p.hecho_en ? p.hecho_en.slice(0, 10) : null, urg: p.prioridad,
-      ev: p.evento_id, rit: p.evento_id ? evRit.get(p.evento_id) : undefined, detail: p.detalle || '', at: p.creado_en.slice(0, 10) })),
+      ev: p.evento_id, rit: p.evento_id ? evRit.get(p.evento_id) : undefined, detail: p.detalle || '', at: p.creado_en.slice(0, 10),
+      ack: !!p.recibido_en, ackAt: p.recibido_en || null })),
   ];
+  PEN_SIN = pen.filter(p => p.responsable_id == null);
+  // Plazos reasignados: los cubre otra persona
+  S.tasks.forEach(t => { const e = t.origin === 'bbdd' && EVENTS.find(x => x.id === t.ev); if (!e) return;
+    if (e.cover && e.cover !== e.who) Object.assign(t, { who: e.cover, by: e.coverBy, recent: true, at: TODAY });
+    if (e.ackAt) Object.assign(t, { ack: true, ackAt: e.ackAt }); });
+  SNAP_E = new Map(EVENTS.map(e => [e.id, evFila(e)]));
   SNAP_T = new Map(S.tasks.filter(t => t.dbid).map(t => [t.dbid, JSON.stringify(tFila(t))]));
 
   // Causas en tabla (Recursos Corte): «En tabla» son solo las de «Fijadas en la semana» (resultado EN TABLA);
@@ -3938,11 +3947,11 @@ async function cargar() {
     const car = k && (k.demandante || k.demandado) ? [k.demandante, client || k.demandado].filter(Boolean).join(' con ') : pc ? pc.join(' con ') : r.caratula ? tit(r.caratula) : 'RIT ' + (r.rit || r.rol);
     const st = !v ? 'pendiente' : (v.estado || (enTabla ? 'por_anunciar' : 'alegada'));
     const a = AP('Por definir', car, r.juzgado || '', r.rol, r.rit || '', (r.corte && r.corte.nombre) || '', v && v.sala || '', v && v.numero || null, client, v ? v.fecha : null, st, v ? pid(v.alega_id) : null, hist);
-    a.dbid = r.id; a.vid = v ? v.id : null; a.relator = v && v.relator || '';
+    a.dbid = r.id; a.vid = v ? v.id : null; a.relator = v && v.relator || ''; a.ack = !!(v && v.recibido_en);
     if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado';
     return a;
   });
-  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id })));
+  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id, ack: !!a.ack })));
   SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
 
   // Plan comercial (solo para ver; viene del Word). El encargado del plan asigna las pendientes.
@@ -3959,6 +3968,10 @@ async function cargar() {
     asg: a.asignado_id ? sig(a.asignado_id) : null, by: a.asignado_por ? sig(a.asignado_por) : null, recent: !!a.asignado_id,
     when: a.asignado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.asignado_en)) : '', acks: a.recibido_en && a.asignado_id ? [pid(a.asignado_id)] : [] }));
   SNAP_C = new Map(S.cacts.map(a => [a.id, cFila(a)]));
+
+  const yoDb = (per.find(p => p.correo.toLowerCase() === String(SES.user && SES.user.email || '').toLowerCase()) || {}).id;
+  await cargarPaso9(per, yoDb);
+  snapCfg();
 }
 
 async function entrar() {
@@ -3968,8 +3981,8 @@ async function entrar() {
     const yo = TEAM.find(t => t.mail === String(SES.user && SES.user.email || '').toLowerCase());
     if (!yo) return salir('Tu correo no está en la lista del equipo. Pide a quien administra usuarios que te agregue.');
     ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.filter = 'todos';
-    S.alegAvail[yo.id] ||= [0, 0, 0, 0, 0];
-    S.alegNow[yo.id] ||= [0, 0, 0, 0, 0];
+    [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
+    db('rpc/marcar_ingreso', { method: 'POST', body: {} }).catch(() => {});
     S.page = (location.hash.slice(1) && location.hash.slice(1) !== 'ingreso') ? location.hash.slice(1) : 'inicio';
     if (location.hash.slice(1) !== S.page) location.hash = S.page;
   } catch (err) {
@@ -3982,10 +3995,12 @@ async function entrar() {
 /* ----- Guardado: cada cambio en pantalla se compara con lo último guardado ----- */
 const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type,
   vence: t.due || null, horas: +t.hours || 1, prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
-  estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null });
+  estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null,
+  recibido_en: t.ack ? (t.ackAt || TODAY) : null });
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
 const cFila = a => { const t = TEAM.find(x => x.code === a.asg); return JSON.stringify({ asg: a.asg || null, ack: !!(t && (a.acks || []).includes(t.id)) }); };
-const evFila = e => JSON.stringify({ estado: e.state || null, modalidad: e.mode || null });
+const evTarea = e => S.tasks.find(t => t.origin === 'bbdd' && t.ev === e.id);
+const evFila = e => { const t = evTarea(e); return JSON.stringify({ estado: e.state || null, modalidad: e.mode || null, cubre_id: t && t.who !== e.who ? dbid(t.who) : null, recibido_en: t && t.ack ? (t.ackAt || TODAY) : null }); };
 const PROPIOS = new Set(['propio', 'asignado']);
 let cola = Promise.resolve(), pendienteGuardar = false;
 
@@ -3993,7 +4008,7 @@ function guardar() {
   if (pendienteGuardar) return; pendienteGuardar = true;
   cola = cola.then(() => { pendienteGuardar = false; return guardarAhora(); }).catch(err => {
     console.error(err);
-    toast('No se pudo guardar el último cambio. Se volverán a cargar los datos.');
+    toast(`No se pudo guardar el último cambio${err && err.message ? ' (' + err.message + ')' : ''}. Se volverán a cargar los datos para que veas lo que quedó guardado.`);
     return entrar();
   });
 }
@@ -4004,7 +4019,7 @@ async function guardarAhora() {
     const f = evFila(e);
     if (SNAP_E.get(e.id) === f) continue;
     await db('seguimiento_evento?on_conflict=evento_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      body: { evento_id: e.id, estado: e.state || null, modalidad: e.mode || null, actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } });
+      body: { evento_id: e.id, ...JSON.parse(f), actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } });
     SNAP_E.set(e.id, f);
   }
   // Causas en tabla: quién alega, sala, lugar, relator y estado (solo quien distribuye alegatos)
@@ -4043,6 +4058,7 @@ async function guardarAhora() {
     await db('pendientes?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
     SNAP_T.delete(id);
   }
+  await guardarPaso9();
 }
 
 /* ----- Cargar el Excel de juicios desde la página (permiso «carga») ----- */
@@ -4291,6 +4307,278 @@ document.addEventListener('click', e => {
   }
 });
 
+/* ===== Paso 9: secciones que ahora se guardan en la base =====
+   Igual que los pendientes: cada cambio en pantalla se compara con lo último guardado y solo se envía la diferencia. */
+const fh = ts => { const d = new Date(ts); return iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const J = x => JSON.stringify(x);
+Object.assign(PERM_S, { carga: 'Excel juicios', carga_salas: 'Causas en tabla' });
+const COLS = [];
+const coleccion = c => { c.snap = new Map(); COLS.push(c); return c; };
+async function syncCol(c) {
+  const vivos = new Set();
+  for (const o of c.list()) {
+    if (o.dbid && c.puede && !c.puede(o)) { vivos.add(o.dbid); continue; }
+    const j = J(c.fila(o));
+    if (!o.dbid) {
+      if (c.puede && !c.puede(o)) continue;
+      const [row] = await db(c.tabla, { method: 'POST', prefer: 'return=representation', body: JSON.parse(j) });
+      o.dbid = row.id; c.snap.set(row.id, j);
+    } else if (c.snap.get(o.dbid) !== j) {
+      await db(`${c.tabla}?id=eq.${o.dbid}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.parse(j) });
+      c.snap.set(o.dbid, j);
+    }
+    vivos.add(o.dbid);
+  }
+  for (const id of [...c.snap.keys()]) if (!vivos.has(id)) {
+    await db(`${c.tabla}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    c.snap.delete(id);
+  }
+}
+const snapCol = c => { c.snap = new Map(c.list().filter(o => o.dbid).map(o => [o.dbid, J(c.fila(o))])); };
+
+// Marcas por persona (leído, favorito): conjunto de filas que tiene «yo»
+async function syncMarcas(m) {
+  const ahora = new Set(m.ids());
+  for (const id of ahora) if (!m.snap.has(id)) { await db(m.tabla, { method: 'POST', prefer: 'return=minimal,resolution=ignore-duplicates', body: { [m.col]: id, persona_id: dbid(ME.yo) } }); m.snap.add(id); }
+  if (m.borra) for (const id of [...m.snap]) if (!ahora.has(id)) { await db(`${m.tabla}?${m.col}=eq.${id}&persona_id=eq.${dbid(ME.yo)}`, { method: 'DELETE', prefer: 'return=minimal' }); m.snap.delete(id); }
+}
+
+/* ----- Ausencias ----- */
+const AUS = coleccion({ tabla: 'ausencias', list: () => S.abs,
+  puede: o => o.who === me() || isSup() || can('abs'),
+  fila: o => ({ persona_id: dbid(o.who), tipo: o.type, desde: o.from, hasta: o.to, estado: o.req === 'pendiente' ? 'por_aprobar' : (o.req || 'registrada'), nota: o.note || null, extra: { part: o.part || '', place: o.place || '' } }) });
+const ausDe = r => ({ id: ++seq, dbid: r.id, who: pid(r.persona_id), type: r.tipo, from: r.desde, to: r.hasta, part: (r.extra || {}).part || '', place: (r.extra || {}).place || '', note: r.nota || '',
+  req: r.estado === 'por_aprobar' ? 'pendiente' : r.estado === 'registrada' ? undefined : r.estado });
+/* ----- Testamentos de vacaciones ----- */
+const TES = coleccion({ tabla: 'testamentos', list: () => S.tests,
+  puede: o => o.who === me() || o.by === me() || isSup(),
+  fila: o => ({ persona_id: dbid(o.who), autor_id: dbid(o.by), desde: o.from, hasta: o.to, texto: o.text }) });
+const LEC_T = { tabla: 'lecturas_testamento', col: 'testamento_id', snap: new Set(), ids: () => S.tests.filter(x => x.dbid && (x.reads || []).includes(ME.yo)).map(x => x.dbid) };
+/* ----- Muro de avisos ----- */
+const urlOk = u => !u ? null : /^https:\/\//i.test(u) ? u : 'https://' + u.replace(/^http:\/\//i, '');
+const MURO = coleccion({ tabla: 'avisos', list: () => S.wall,
+  puede: o => o.who === me() || isSup(),
+  fila: o => ({ autor_id: dbid(o.who), texto: o.text, enlace_nombre: o.link ? o.link.name : null, enlace_url: o.link ? urlOk(o.link.url) : null, fijado: !!o.pinned, hasta: o.until || null }) });
+const LEC_A = { tabla: 'lecturas_aviso', col: 'aviso_id', snap: new Set(), ids: () => S.wall.filter(x => x.dbid && (x.reads || []).includes(ME.yo)).map(x => x.dbid) };
+/* ----- Documentos y favoritos ----- */
+const DOCS = coleccion({ tabla: 'documentos', list: () => S.docs,
+  fila: o => ({ titulo: o.title, clase: o.kind, formato: (String(o.file || '').match(/\.(docx|pdf|xlsx|pptx|msg)$/i) || [])[1] || null, enlace: o.link || '', autor_id: dbid(o.by), fecha: o.date, usos: +o.uses || 0, fijado: !!o.star,
+    extra: { doctype: o.doctype || '', proc: o.proc || '', rit: o.rit || '', court: o.court || '', client: o.client || '', file: o.file || '' } }) });
+const FAVS = { tabla: 'favoritos', col: 'documento_id', borra: true, snap: new Set(), ids: () => (S.favs[ME.yo] || []).map(id => (S.docs.find(d => d.id === id) || {}).dbid).filter(Boolean) };
+/* ----- Por encargar (pendientes sin responsable) ----- */
+const PORENC = coleccion({ tabla: 'pendientes', list: () => S.toDel,
+  puede: o => isSup() || o.by === me(),
+  fila: o => ({ titulo: o.title, cliente: o.client && o.client !== 'Sin cliente' ? o.client : null, clase: o.wk === 'ges' ? 'gestion' : 'judicial', vence: o.due || null, horas: +o.hours || 1,
+    responsable_id: null, creado_por: dbid(o.by), extra: { wk: o.wk || '', src: o.src || '' } }) });
+
+/* ----- Notificaciones: las que envío salen en orden; las mías se marcan leídas ----- */
+const SALIDA = [];
+let NOTIF_MAX = 0, SNAP_N = new Map();
+{ const _notify = notify;
+  notify = function (who, t, go, extra = {}) { _notify(who, t, go, extra); if (who && who !== me()) SALIDA.push({ who, t, go, extra }); }; }
+const notifDe = r => ({ dbid: r.id, t: r.texto, s: stamp(fh(r.creado_en)), go: r.ir_a || 'inicio', unread: !r.leida, ...(r.extra && r.extra.msg ? { msg: r.extra.msg } : {}),
+  ...(r.extra && r.extra.doc ? { doc: (S.docs.find(d => d.dbid === r.extra.doc) || {}).id } : {}) });
+async function syncNotif() {
+  while (SALIDA.length) {
+    const n = SALIDA[0], doc = n.extra.doc ? (S.docs.find(d => d.id === n.extra.doc) || {}).dbid : null;
+    await db('notificaciones', { method: 'POST', prefer: 'return=minimal', body: { persona_id: dbid(n.who), texto: n.t, ir_a: n.go || null, creado_por: dbid(ME.yo), extra: { ...(n.extra.msg ? { msg: n.extra.msg } : {}), ...(doc ? { doc } : {}) } } });
+    SALIDA.shift();
+  }
+  for (const n of NF(ME.yo)) if (n.dbid && !n.unread && SNAP_N.get(n.dbid)) {
+    await db('notificaciones?id=eq.' + n.dbid, { method: 'PATCH', prefer: 'return=minimal', body: { leida: true } }); SNAP_N.set(n.dbid, false);
+  }
+}
+// Cada minuto revisa si llegaron notificaciones nuevas
+setInterval(async () => {
+  if (!ME.yo || CARGANDO || document.hidden) return;
+  try {
+    const rows = await db(`notificaciones?select=*&persona_id=eq.${dbid(ME.yo)}&id=gt.${NOTIF_MAX}&order=id`);
+    if (!rows.length) return;
+    rows.forEach(r => { NF(ME.yo).unshift(notifDe(r)); SNAP_N.set(r.id, !r.leida); NOTIF_MAX = Math.max(NOTIF_MAX, r.id); });
+    renderTop(); toast(rows.length === 1 ? rows[0].texto : `Tienes ${rows.length} notificaciones nuevas`);
+  } catch (_) {}
+}, 60000);
+
+/* ----- Recordatorios de pendientes ----- */
+let SNAP_R = new Map();
+async function syncRecordatorios() {
+  for (const t of S.tasks) if (t.dbid && (t.reminds || []).length > (SNAP_R.get(t.dbid) || 0)) {
+    await db('recordatorios', { method: 'POST', prefer: 'return=minimal', body: { pendiente_id: t.dbid, enviado_por: dbid(ME.yo) } });
+    SNAP_R.set(t.dbid, (SNAP_R.get(t.dbid) || 0) + 1);
+  }
+}
+/* ----- «Recibido» de quien alega ----- */
+let SNAP_AL = new Set();
+async function syncAlegatos() {
+  for (const a of S.appeals) if (a.vid && a.ack && a.who === ME.yo && !SNAP_AL.has(a.vid)) { await db('rpc/recibir_alegato', { method: 'POST', body: { vista: a.vid } }); SNAP_AL.add(a.vid); }
+}
+/* ----- Disponibilidad para alegar (próxima semana) ----- */
+let SNAP_DISP = '';
+const semana = lunes => [0, 1, 2, 3, 4].map(i => add(lunes, i));
+async function syncDisp() {
+  const mia = S.alegAvail[ME.yo]; if (!mia || J(mia) === SNAP_DISP) return;
+  await db('disponibilidad_alegatos?on_conflict=persona_id,fecha', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+    body: semana(NEXT_MON).map((d, i) => ({ persona_id: dbid(ME.yo), fecha: d, disponible: !!mia[i] })) });
+  SNAP_DISP = J(mia);
+}
+/* ----- Usuarios: perfiles, permisos e invitaciones ----- */
+let SNAP_U = new Map();
+const usrFila = id => J({ perfil: S.prof[id], permisos: Object.keys(S.perm[id] || {}).filter(k => S.perm[id][k]).sort() });
+async function syncUsuarios() {
+  if (!isAdmin()) return;
+  for (const t of TEAM) {
+    const f = usrFila(t.id), antes = SNAP_U.get(t.id);
+    if (!antes || antes === f) continue;
+    const o = JSON.parse(antes), n = JSON.parse(f);
+    if (o.perfil !== n.perfil) await db('personas?id=eq.' + dbid(t.id), { method: 'PATCH', prefer: 'return=minimal', body: { perfil: n.perfil } });
+    for (const k of n.permisos.filter(k => !o.permisos.includes(k))) await db('permisos', { method: 'POST', prefer: 'return=minimal,resolution=ignore-duplicates', body: { persona_id: dbid(t.id), permiso: k } });
+    for (const k of o.permisos.filter(k => !n.permisos.includes(k))) await db(`permisos?persona_id=eq.${dbid(t.id)}&permiso=eq.${k}`, { method: 'DELETE', prefer: 'return=minimal' });
+    SNAP_U.set(t.id, f);
+  }
+}
+// Invitación real: crea a la persona en el equipo y le envía el correo de acceso (función «invitar» de Supabase)
+async function enviarInvitacion(correo) {
+  const r = await fetch(SB_URL + '/functions/v1/invitar', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await tok(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ correo, volver: /^https?:$/.test(location.protocol) ? location.origin + location.pathname : undefined }) }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok) throw new Error(j.error || 'La función de invitación aún no está activa en Supabase.');
+}
+const PERFIL_DE = l => Object.keys(PROF).find(k => PROF[k] === l) || 'asociado';
+document.addEventListener('submit', async e => {
+  const f = e.target; if (f.id !== 'f-invite') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const v = n => (f.elements[n] ? f.elements[n].value.trim() : '');
+  const mail = v('mail').toLowerCase(), sigla = v('sigla').toUpperCase();
+  if (!/^[^@\s]+@prieto\.cl$/.test(mail)) return toast('Usa un correo del estudio, terminado en @prieto.cl');
+  if (!/^[A-ZÑ]{2,4}$/.test(sigla)) return toast('Escribe la sigla: de 2 a 4 letras, por ejemplo MOB');
+  if ([...TEAM, ...STAFF].some(t => t.code === sigla)) return toast('Esa sigla ya la usa otra persona');
+  if ([...TEAM, ...STAFF].some(t => t.mail === mail)) return toast('Ese correo ya está en el equipo');
+  const bt = f.querySelector('.btn.primary'); bt.disabled = true;
+  try {
+    const [row] = await db('personas', { method: 'POST', prefer: 'return=representation', body: { sigla, nombre: v('name'), correo: mail, perfil: PERFIL_DE(v('role')), invitado_en: new Date().toISOString(), invitado_por: dbid(ME.yo) } });
+    const p = { id: pid(row.id), code: row.sigla, name: row.nombre, role: PROF[row.perfil], sup: row.perfil === 'sup', mail };
+    TEAM.push(p); S.prof[p.id] = row.perfil; S.perm[p.id] = {}; S.notifs[p.id] = []; S.favs[p.id] = []; SNAP_U.set(p.id, usrFila(p.id));
+    S.invites.unshift({ id: ++seq, dbid: row.id, name: row.nombre, mail, role: PROF[row.perfil], date: TODAY });
+    render();
+    try { await enviarInvitacion(mail); toast(`Invitación enviada a ${row.nombre} (${mail})`); }
+    catch (err) { openDlg(`<div class="dlg dlg-sm" aria-labelledby="iv-t"><header><h2 id="iv-t">Falta enviar el correo</h2>${closeBtn}</header>
+      <p>${esc(row.nombre)} ya quedó en el equipo, pero el correo de invitación no salió (${esc(err.message)}).</p>
+      <p class="muted">Envíalo desde Supabase › Authentication › Users › Invite user, con el correo <b>${esc(mail)}</b>. Después podrá entrar con su correo como todos.</p>
+      <footer><button type="button" class="btn primary" data-close>Entendido</button></footer></div>`); }
+  } catch (err) { console.error(err); toast(/duplicate|unique/i.test(err.message) ? 'Esa sigla o ese correo ya existen' : 'No se pudo crear la invitación: ' + err.message); }
+  finally { bt.disabled = false; }
+}, true);
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-ireend]'), c = e.target.closest('[data-icancel]');
+  if (r) { e.stopImmediatePropagation(); const x = S.invites.find(q => q.id === +r.dataset.ireend);
+    enviarInvitacion(x.mail).then(() => toast(`Invitación reenviada a ${x.name}`), err => toast('No se pudo reenviar (' + err.message + '). Envíala desde Supabase › Authentication › Users › Invite user.')); }
+  if (c) { e.stopImmediatePropagation(); const x = S.invites.find(q => q.id === +c.dataset.icancel);
+    askConfirm('¿Anular la invitación?', `${x.name} quedará fuera del equipo y no podrá entrar.`, 'Anular', async () => {
+      try { await db('personas?id=eq.' + x.dbid, { method: 'PATCH', prefer: 'return=minimal', body: { activo: false } });
+        S.invites = S.invites.filter(q => q !== x); const i = TEAM.findIndex(t => t.id === pid(x.dbid)); if (i >= 0) STAFF.push(...TEAM.splice(i, 1));
+        render(); toast(`Invitación a ${x.name} anulada`); } catch (err) { toast('No se pudo anular: ' + err.message); } }); }
+}, true);
+// Formulario de invitación con la sigla
+{ const _usr = pageUsuarios;
+  pageUsuarios = () => _usr().replace('<div class="field"><label for="i-role">Perfil</label>', '<div class="two"><div class="field"><label for="i-sigla">Sigla</label><input class="input" id="i-sigla" name="sigla" required maxlength="4" placeholder="Ej. MOB" style="text-transform:uppercase"></div><div class="field"><label for="i-role">Perfil</label>')
+    .replace(/(<select class="input" id="i-role"[\s\S]*?<\/select><\/div>)/, '$1</div>'); }
+
+/* ----- Configuración (supervisores) ----- */
+let SNAP_CFG = '', SNAP_H = '', SNAP_FER = new Set(), SNAP_DT = new Set();
+const horasMapa = () => J(Object.fromEntries(horasTipo().map(([k, h]) => [k, h])));
+const dtSet = () => new Set(Object.entries(DOCTYPES).flatMap(([k, l]) => l.map(n => k + '|' + n)));
+function snapCfg() {
+  SNAP_CFG = J({ ...S.cfg, aleg: VALOR.alegato }); SNAP_H = horasMapa();
+  SNAP_FER = new Set(S.feriados.map(f => f.d)); SNAP_DT = dtSet();
+}
+async function syncCfg() {
+  if (!isSup()) return;
+  const c = J({ ...S.cfg, aleg: VALOR.alegato });
+  if (c !== SNAP_CFG) {
+    await db('configuracion?on_conflict=clave', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: [['carga_alta', S.cfg.alta], ['carga_media', S.cfg.media], ['vencidos_alta', S.cfg.venc], ['horas_alegato', VALOR.alegato]].map(([clave, valor]) => ({ clave, valor })) });
+    SNAP_CFG = c;
+  }
+  const h = horasMapa();
+  if (h !== SNAP_H) {
+    const o = JSON.parse(SNAP_H || '{}'), n = JSON.parse(h);
+    for (const k of Object.keys(n)) if (o[k] !== undefined && o[k] !== n[k])
+      await db('tipos_evento?codigo=eq.' + encodeURIComponent(COD_EV[k] || k.replace(/^x/, '')), { method: 'PATCH', prefer: 'return=minimal', body: { horas: n[k] } });
+    SNAP_H = h;
+  }
+  for (const f of S.feriados) if (!SNAP_FER.has(f.d)) { await db('feriados', { method: 'POST', prefer: 'return=minimal', body: { fecha: f.d, nombre: f.n } }); SNAP_FER.add(f.d); }
+  for (const d of [...SNAP_FER]) if (!S.feriados.some(f => f.d === d)) { await db('feriados?fecha=eq.' + d, { method: 'DELETE', prefer: 'return=minimal' }); SNAP_FER.delete(d); }
+  const dt = dtSet();
+  for (const x of dt) if (!SNAP_DT.has(x)) { const [k, n] = x.split(/\|(.*)/); await db('tipos_documento', { method: 'POST', prefer: 'return=minimal', body: { clase: k, nombre: n, orden: DOCTYPES[k].indexOf(n) + 1 } }); SNAP_DT.add(x); }
+  for (const x of [...SNAP_DT]) if (!dt.has(x)) { const [k, n] = x.split(/\|(.*)/); await db(`tipos_documento?clase=eq.${k}&nombre=eq.${encodeURIComponent(n)}`, { method: 'DELETE', prefer: 'return=minimal' }); SNAP_DT.delete(x); }
+}
+
+/* ----- Historial: se arma desde la tabla que la base llena sola ----- */
+const HIST_T = { pendientes: 'un pendiente', ausencias: 'una ausencia', testamentos: 'un testamento', avisos: 'un aviso del muro', documentos: 'un documento', personas: 'una persona',
+  permisos: 'un permiso', feriados: 'un feriado', configuracion: 'la configuración', tipos_evento: 'las horas de un tipo de plazo', tipos_documento: 'un tipo de documento',
+  seguimiento_evento: 'el estado de un plazo', vistas_recurso: 'una causa en tabla', disponibilidad_alegatos: 'su disponibilidad para alegar', clientes: 'un cliente' };
+function textoHist(r) {
+  const a = r.despues || r.antes || {}, verbo = { INSERT: 'Agregó', UPDATE: 'Cambió', DELETE: 'Borró' }[r.accion];
+  const nom = id => { const p = P(pid(id)); return p.name !== 'Sistema' ? p.name : ''; };
+  if (r.tabla === 'permisos') return `${r.accion === 'DELETE' ? 'Quitó' : 'Dio'} el permiso «${(PERMS.find(x => x[0] === a.permiso) || [0, a.permiso])[1]}» a ${nom(a.persona_id)}`;
+  if (r.tabla === 'personas' && r.accion === 'UPDATE' && r.antes && r.despues && r.antes.perfil !== r.despues.perfil) return `Cambió el perfil de ${a.nombre} a ${PROF[a.perfil]}`;
+  if (r.tabla === 'personas' && r.accion === 'INSERT') return `Invitó a ${a.nombre} (${a.correo})`;
+  if (r.tabla === 'ausencias' && r.accion === 'UPDATE' && r.antes && r.despues && r.antes.estado !== r.despues.estado) return `${r.despues.estado === 'aprobada' ? 'Aprobó' : r.despues.estado === 'rechazada' ? 'Rechazó' : 'Cambió'} ${ABS[a.tipo] ? ABS[a.tipo].toLowerCase() : 'una ausencia'} de ${nom(a.persona_id)} (${a.desde} al ${a.hasta})`;
+  const det = a.titulo || a.texto || a.nombre || (a.desde ? `${a.desde} al ${a.hasta}` : '') || a.fecha || a.clave || '';
+  return `${verbo} ${HIST_T[r.tabla] || r.tabla}${det ? ` (${String(det).slice(0, 80)})` : ''}`;
+}
+
+/* ----- Carga inicial de todo lo anterior (se llama al final de cargar) ----- */
+async function cargarPaso9(per, yoDb) {
+  const [aus, tes, ltes, avi, lavi, docs, favs, nots, recs, disp, hist] = await Promise.all([
+    dbTodo('ausencias?select=*&order=desde'), dbTodo('testamentos?select=*&order=desde'), dbTodo('lecturas_testamento?select=*'),
+    dbTodo('avisos?select=*&order=creado_en'), dbTodo('lecturas_aviso?select=*'), dbTodo('documentos?select=*&order=creado_en.desc'),
+    dbTodo('favoritos?select=*'), dbTodo('notificaciones?select=*&order=id.desc'), dbTodo('recordatorios?select=pendiente_id,en&order=en'),
+    dbTodo(`disponibilidad_alegatos?select=*&fecha=gte.${monday(TODAY)}&fecha=lte.${add(NEXT_MON, 4)}`),
+    db('historial?select=*&order=en.desc&limit=300')]);
+  S.abs = aus.map(ausDe); snapCol(AUS);
+  S.tests = tes.map(r => ({ id: ++seq, dbid: r.id, who: pid(r.persona_id), by: pid(r.autor_id), from: r.desde, to: r.hasta, text: r.texto,
+    reads: ltes.filter(x => x.testamento_id === r.id).map(x => pid(x.persona_id)) })); snapCol(TES);
+  S.wall = avi.map(r => { const d = fh(r.creado_en).split(' ');
+    return { id: ++seq, dbid: r.id, who: pid(r.autor_id), text: r.texto, date: d[0], time: d[1], until: r.hasta, pinned: r.fijado,
+      link: r.enlace_url ? { name: r.enlace_nombre || r.enlace_url.replace(/^https?:\/\//, '').slice(0, 48), url: r.enlace_url } : null,
+      reads: lavi.filter(x => x.aviso_id === r.id).map(x => pid(x.persona_id)) }; }); snapCol(MURO);
+  S.docs = docs.map(r => { const x = r.extra || {};
+    return DOC({ dbid: r.id, kind: r.clase, doctype: x.doctype || '', proc: x.proc || '', rit: x.rit || '', court: x.court || '', client: x.client || '', title: r.titulo,
+      by: pid(r.autor_id), date: r.fecha, file: x.file || (r.titulo + (r.formato ? '.' + r.formato : '')), link: r.enlace, star: r.fijado, uses: r.usos }); }); snapCol(DOCS);
+  TEAM.forEach(t => { S.favs[t.id] = []; });
+  favs.forEach(f => { const d = S.docs.find(x => x.dbid === f.documento_id); if (d) (S.favs[pid(f.persona_id)] ||= []).push(d.id); });
+  // Pendientes sin responsable: «Por encargar»
+  S.toDel = PEN_SIN.map(p => ({ id: ++seq, dbid: p.id, by: pid(p.creado_por), title: p.titulo, client: p.cliente || 'Sin cliente', wk: (p.extra || {}).wk || (p.clase === 'gestion' ? 'ges' : 'pla'),
+    due: p.vence, hours: +p.horas, src: (p.extra || {}).src || '' })); snapCol(PORENC);
+  // Notificaciones propias
+  TEAM.forEach(t => { S.notifs[t.id] = []; });
+  S.notifs[pid(yoDb)] = nots.filter(r => r.persona_id === yoDb).map(notifDe);
+  SNAP_N = new Map(nots.map(r => [r.id, !r.leida])); NOTIF_MAX = nots.reduce((m, r) => Math.max(m, r.id), 0);
+  // Recordatorios y «Recibido»
+  const porPen = {}; recs.forEach(r => (porPen[r.pendiente_id] ||= []).push(r.en.slice(0, 10)));
+  S.tasks.forEach(t => { if (t.dbid && porPen[t.dbid]) { t.reminds = [...new Set(porPen[t.dbid])]; t.reminded = t.reminds[t.reminds.length - 1]; } });
+  SNAP_R = new Map(Object.entries(porPen).map(([k, v]) => [+k, v.length]));
+  SNAP_AL = new Set(S.appeals.filter(a => a.ack && a.vid).map(a => a.vid));
+  // Disponibilidad para alegar
+  S.alegAvail = {}; S.alegNow = {};
+  const sem = (lunes, dst) => { const dias = semana(lunes);
+    disp.forEach(r => { const i = dias.indexOf(r.fecha); if (i < 0) return; const k = pid(r.persona_id); (dst[k] ||= [0, 0, 0, 0, 0])[i] = r.disponible ? 1 : 0; }); };
+  sem(monday(TODAY), S.alegNow); sem(NEXT_MON, S.alegAvail);
+  SNAP_DISP = S.alegAvail[pid(yoDb)] ? J(S.alegAvail[pid(yoDb)]) : '';
+  // Usuarios e invitaciones pendientes
+  SNAP_U = new Map(TEAM.map(t => [t.id, usrFila(t.id)]));
+  S.invites = per.filter(p => p.activo && p.invitado_en && !p.ultimo_ingreso).map(p => ({ id: ++seq, dbid: p.id, name: p.nombre, mail: p.correo, role: PROF[p.perfil], date: p.invitado_en.slice(0, 10) }));
+  // Historial
+  S.log = hist.map(r => ({ when: fh(r.en), who: r.persona_id ? pid(r.persona_id) : 'sys', text: textoHist(r) }));
+  [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
+}
+async function guardarPaso9() {
+  await syncCol(AUS); await syncCol(TES); await syncCol(MURO); await syncCol(DOCS); await syncCol(PORENC);
+  await syncMarcas(LEC_T); await syncMarcas(LEC_A); await syncMarcas(FAVS);
+  await syncNotif(); await syncRecordatorios(); await syncAlegatos(); await syncDisp(); await syncUsuarios(); await syncCfg();
+}
+
 /* ----- Inicio ----- */
 // Si se llega desde el enlace del correo, Supabase deja la sesión en la dirección (#access_token=…)
 (() => {
@@ -4310,4 +4598,4 @@ if (SES) entrar(); else { S.page = 'ingreso'; render(); if (S.loginErr) { const 
 
 </script>
 
-</body></html>
+</body></html>
