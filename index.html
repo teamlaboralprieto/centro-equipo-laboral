@@ -4595,6 +4595,41 @@ async function guardarPaso9() {
   await syncNotif(); await syncRecordatorios(); await syncAlegatos(); await syncDisp(); await syncUsuarios(); await syncCfg();
 }
 
+/* ----- Plan comercial: diseño (Resumen A y Reglas por pilar) ----- */
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `.pc-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.pc-2>.card{margin:0;height:100%;box-sizing:border-box}
+.pc-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
+.rpil{text-align:left;cursor:pointer;display:grid;gap:8px;align-content:start;padding:16px 18px;font:inherit;color:inherit;margin:0}
+@media (max-width:1100px){.pc-2,.pc-3{grid-template-columns:minmax(0,1fr)}}`;
+  document.head.appendChild(st);
+})();
+cResumen = function () {
+  const done = S.cacts.filter(a => a.status === 'realizada');
+  const latest = [...done].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 5);
+  const next = S.cacts.filter(a => a.status === 'pendiente').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const overall = Math.round([0, 1, 2].reduce((s, i) => s + pilPct(i) * PILLARS[i][1] / 100, 0));
+  const cumpl = `<div class="card"><h2>Cumplimiento 2026</h2><div class="cc-mid" style="gap:20px">${ringSeg([0, 1, 2].map(i => ({ v: pilPct(i) * PILLARS[i][1] / 100, color: PIL_FILL[i], label: PILLARS[i][0] })), overall)}
+      <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Pondera ${w}%</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div></div>`;
+  const mes = `<div class="card"><h2>Actividades por mes</h2>${monthChart()}</div>`;
+  const pil = i => `<section class="card pilsec"><h2><span>${PILLARS[i][0]} <span class="pill">Pondera ${PILLARS[i][1]}%</span></span><span class="pill ${PIL_C[i]}">${pilPct(i)}%</span></h2><div class="pm-rows">${CATS.filter(c => c.pil === i).map(catRow).join('')}</div></section>`;
+  const prox = `<div class="card"><h2>Próximas actividades <button class="link" data-cst="pendiente">Ver todas</button></h2><div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>`;
+  const ult = `<div class="card"><h2>Últimos movimientos <button class="link" data-cst="realizada">Ver todos</button></h2><div class="colrows">${latest.map(actLi).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div>`;
+  return `<div class="pc-2">${cumpl}${mes}</div>${[0, 1, 2].map(pil).join('')}<div class="pc-2">${prox}${ult}</div>`;
+};
+cRules = function () {
+  const sel = [0, 1, 2].includes(S.rPil) ? S.rPil : 0;
+  const tile = i => `<button type="button" class="card rpil" data-rpil="${i}" aria-pressed="${i === sel}" style="--rp:${PIL_FILL[i]}">
+      <span style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:14px">${PILLARS[i][0]}</b><span class="pill ${PIL_C[i]}" style="flex-shrink:0;white-space:nowrap">${PILLARS[i][1]}%</span></span>
+      <small class="muted" style="white-space:normal">${CATS.filter(c => c.pil === i).map(c => c.name + ' (meta ' + c.meta + ')').join(' · ')}</small></button>`;
+  return `<div class="card" style="padding:12px 18px"><p class="muted" style="font-size:13px;margin:0">Las actividades se anotan en el Word de iManage y se suben con «Cargar plan comercial». ¿Dudas? Pregunta a ${planLeads().join(' / ')}.</p></div>
+    <div class="pc-3" role="group" aria-label="Pilar">${[0, 1, 2].map(tile).join('')}</div>
+    <section class="card pilcard"><h2><span>${PILLARS[sel][0]} <span class="pill">Pondera ${PILLARS[sel][1]}%</span></span></h2><div class="cgrid">${CATS.filter(c => c.pil === sel).map(ruleCard).join('')}</div></section>
+    <div class="card"><h2>Encargados dentro del equipo</h2><div class="enc-grid">${ENCARGADOS.map(([t, w]) => `<div class="enc"><span class="inis">${w.split(' / ').map(x => `<span class="av sm" title="${esc(codeName(x))}">${codeName(x) === x ? x.slice(0, 2) : ini(codeName(x))}</span>`).join('')}</span><span><b>${t}</b><small>${w.split(' / ').map(codeName).join(' / ')}</small></span></div>`).join('')}</div></div>`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-rpil]'); if (b) { S.rPil = +b.dataset.rpil; render(); } });
+
 /* ----- Inicio ----- */
 // Si se llega desde el enlace del correo, Supabase deja la sesión en la dirección (#access_token=…)
 (() => {
