@@ -4974,6 +4974,143 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     render(); focusIn(ev); });
 })();
 
+/* ----- Documentos por tipo: a la izquierda los tipos, a la derecha el listado con filtros por cliente y tipo de juicio ----- */
+(() => {
+  // Secciones y orden. Los tipos de cada una vienen de la tabla tipos_documento
+  Object.keys(KINDS).forEach(k => delete KINDS[k]);
+  Object.assign(KINDS, { judicial: 'Judicial', asesoria: 'Asesoría', informe: 'Informes', administrativo: 'Administrativo' });
+  DOCTYPES.administrativo = [];
+  const KTAG = { asesoria: 'sand', judicial: 'indigo', informe: 'slate', administrativo: 'teal' };
+  S.dType = 'todos'; S.dCli = 'todos'; S.dJui = 'todos';
+  let CLIENTES = [];
+  { const _c = cargar; cargar = async function () { await _c(); try { CLIENTES = (await dbTodo('clientes?select=nombre&order=nombre')).map(x => x.nombre); } catch (_) { CLIENTES = []; } }; }
+  // Clientes de la base de juicios más los que ya se escribieron en algún documento
+  const clientes = () => { const m = new Map(); [...CLIENTES, ...S.docs.map(d => d.client)].filter(Boolean).forEach(c => { if (!m.has(fold(c))) m.set(fold(c), c); }); return [...m.values()].sort((a, b) => a.localeCompare(b)); };
+
+  const key = d => d.kind + '|' + d.doctype;
+  const sinTipo = d => !(DOCTYPES[d.kind] || []).includes(d.doctype);
+  const enTipo = (d, t) => t === 'todos' || (t === 'favs' ? (S.favs[me()] || []).includes(d.id) : t === 'sin' ? sinTipo(d) : key(d) === t);
+  const texto = d => fold([d.title, d.doctype, d.proc, d.client, d.rit, d.court, KINDS[d.kind], P(d.by).name, P(d.by).code].join(' '));
+  const buscados = () => { const w = docWords(); return S.docs.filter(d => { const t = texto(d); return w.every(x => t.includes(x)); }); };
+  const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : t.slice(t.indexOf('|') + 1);
+  const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; };
+  const pinta = () => { const b = document.getElementById('doc-body'); if (b) b.innerHTML = docBody(); };
+
+  const fila = (d, words, conTipo) => {
+    const fav = (S.favs[me()] || []).includes(d.id);
+    const sub = [conTipo ? (sinTipo(d) ? 'Sin clasificar' + (d.doctype ? ' (' + d.doctype + ')' : '') : d.doctype) : '', d.rit, d.proc, d.star ? 'Fijado para todos' : ''].filter(Boolean).join(' · ') || EXT(d.file);
+    return `<div class="dtp-row" data-doc="${d.id}" tabindex="0" role="button" aria-label="Ver ficha de ${esc(d.title)}">
+      <span class="tx" title="${esc(d.title)}"><b>${hl(d.title, words)}</b><small>${hl(sub, words)}</small></span>
+      <span class="cl" title="${esc(d.client)}">${d.client ? hl(d.client, words) : '—'}</span><span class="g">${hl(P(d.by).name, words)}</span><span class="g">${d.date.slice(8, 10)}/${d.date.slice(5, 7)}/${d.date.slice(0, 4)}</span>
+      <span class="ac"><button class="btn iconbtn favbtn ${fav ? 'on' : ''}" data-docfav="${d.id}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de mis favoritos' : 'Agregar a mis favoritos'}"><i class="ico ${fav ? 'heart-f' : 'heart'}"></i></button><a class="btn sm" href="${esc(d.link || '#')}" target="_blank" rel="noopener" data-docopen="${d.id}" aria-label="Abrir ${esc(d.title)} en iManage">Abrir</a></span></div>`;
+  };
+
+  docBody = function () {
+    const words = docWords(), base = buscados(), n = t => base.filter(d => enTipo(d, t)).length;
+    if (S.dType === 'sin' && !S.docs.some(sinTipo)) S.dType = 'todos';
+    const grupos = [['', ['todos', 'favs', ...(S.docs.some(sinTipo) ? ['sin'] : [])]], ...Object.entries(KINDS).map(([k, l]) => [l, DOCTYPES[k].map(t => k + '|' + t)])].filter(g => g[1].length);
+    const T = S.dType, enT = base.filter(d => enTipo(d, T)), conTipo = ['todos', 'favs', 'sin'].includes(T);
+    const okC = d => S.dCli === 'todos' || (S.dCli === '' ? !d.client : fold(d.client) === fold(S.dCli)), okJ = d => S.dJui === 'todos' || d.proc === S.dJui;
+    // Cada filtro cuenta lo que queda con el otro ya puesto
+    const cm = new Map(); enT.filter(okJ).forEach(d => { const k = fold(d.client); const x = cm.get(k) || [d.client, 0]; x[1]++; cm.set(k, x); });
+    if (S.dCli !== 'todos' && !cm.has(fold(S.dCli))) cm.set(fold(S.dCli), [S.dCli, 0]);
+    const cl = [...cm.values()].sort((a, b) => !a[0] - !b[0] || a[0].localeCompare(b[0]));
+    const jui = T.startsWith('judicial|') ? PROCS.filter(p => S.dJui === p || enT.some(d => d.proc === p)) : [];
+    const enTit = d => words.length && words.every(w => fold(d.title).includes(w)) ? 1 : 0;
+    const list = enT.filter(d => okC(d) && okJ(d)).sort((a, b) => enTit(b) - enTit(a) || b.star - a.star || b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+    const filtra = S.dCli !== 'todos' || S.dJui !== 'todos';
+    const hayC = S.dCli !== 'todos' || cl.some(c => c[0]);
+    return `<div class="dtp"><aside aria-label="Tipos de documento">${grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => { const k = n(t); return `<button type="button" class="dtp-i ${k ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}"><span>${esc(nomTipo(t))}</span><small>${k}</small></button>`; }).join('')}`).join('')}</aside>
+      <div class="dtp-m"><select class="input dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))} (${n(t)})</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>
+      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
+      ${enT.length && (hayC || jui.length) ? `<div class="dtp-f">${hayC ? `<label for="dtp-cli">Cliente</label><select class="input sm" id="dtp-cli"><option value="todos">Todos los clientes</option>${cl.map(([c, k]) => `<option value="${esc(c)}" ${S.dCli !== 'todos' && fold(S.dCli) === fold(c) ? 'selected' : ''}>${esc(c || 'Sin cliente')} (${k})</option>`).join('')}</select>` : ''}
+        ${jui.length ? `<span class="lb">Tipo de juicio</span><span class="dtp-j">${['todos', ...jui].map(p => `<button type="button" class="chip" data-djui="${p}" aria-pressed="${S.dJui === p}">${p === 'todos' ? 'Todos' : `${p} ${enT.filter(d => okC(d) && d.proc === p).length}`}</button>`).join('')}</span>` : ''}
+        ${filtra ? '<button type="button" class="link" data-dlimpia>Limpiar filtros</button>' : ''}</div>` : ''}
+      ${T === 'sin' ? '<div class="notice info dtp-n">Estos documentos tienen un tipo que ya no existe. Abre su ficha y usa «Editar» para elegir el nuevo.</div>' : ''}
+      ${list.length ? `<div class="dtp-row hd" aria-hidden="true"><span>Nombre</span><span>Cliente</span><span>Autor</span><span>Fecha</span><span></span></div>${list.map(d => fila(d, words, conTipo)).join('')}`
+        : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? ' en este tipo. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : 'Aún no hay documentos de este tipo.'}</div>`}</div></div>`;
+  };
+  pageDocumentos = function () {
+    return `<div class="phead"><div><h1>Documentos</h1></div><div class="tools"><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
+      <section class="panel"><div class="panel-sub"><div class="search" style="max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar en todos los tipos: nombre, cliente, RIT o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div></div>
+      <div id="doc-body">${docBody()}</div></section>`;
+  };
+
+  /* Registrar y editar: el mismo formulario. El tipo define la sección y qué datos se piden */
+  const form = d => {
+    const T = d ? key(d) : S.dType.includes('|') ? S.dType : '', cs = clientes(), ext = d ? (String(d.file).match(/\.(docx|pdf|xlsx|pptx|msg)$/i) || [0, 'docx'])[1].toLowerCase() : 'docx';
+    openDlg(`<form class="dlg" id="f-docx" data-id="${d ? d.id : ''}"><header><h2>${d ? 'Editar documento' : 'Registrar documento'}</h2>${closeBtn}</header>
+      ${d ? '' : '<div class="notice info">El archivo se queda en iManage. Aquí se guarda su ficha y el enlace para abrirlo.</div>'}
+      <div class="field"><label for="x-link">Enlace de iManage</label><input class="input" type="url" id="x-link" name="link" required value="${d ? esc(d.link || '') : ''}" placeholder="https://cloudimanage.com/work/link/d/ACTIVE!…"><small>En iManage: clic derecho en el documento › Copiar enlace.</small></div>
+      <div class="two"><div class="field"><label for="x-title">Nombre</label><input class="input" id="x-title" name="title" required value="${d ? esc(d.title) : ''}" placeholder="Ej. Pérez c/ Retail Sur"></div><div class="field"><label for="x-fmt">Formato</label><select class="input" id="x-fmt" name="fmt">${['docx', 'pdf', 'xlsx', 'pptx', 'msg'].map(x => `<option value="${x}" ${x === ext ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select></div></div>
+      <div class="field"><label for="x-tipo">Tipo de documento</label><select class="input" id="x-tipo" name="tipo" required><option value="">Elige un tipo</option>${Object.entries(KINDS).filter(([k]) => DOCTYPES[k].length).map(([k, l]) => `<optgroup label="${l}">${DOCTYPES[k].map(t => `<option value="${esc(k + '|' + t)}" ${k + '|' + t === T ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="field" id="x-ucli"><label for="x-cli">Cliente</label><input class="input" id="x-cli" name="client" list="x-clis" value="${d ? esc(d.client) : ''}" placeholder="Escribe y elige de la lista" autocomplete="off"><datalist id="x-clis">${cs.map(c => `<option value="${esc(c)}">`).join('')}</datalist><small>Si no está en la lista, escribe el nombre completo y queda agregado.</small></div>
+      <div class="two" id="x-ujud" style="align-items:start"><div class="field"><label for="x-proc">Tipo de juicio</label><select class="input" id="x-proc" name="proc">${PROCS.map(p => `<option ${d && d.proc === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div><div class="field"><label for="x-rit">Causa (opcional)</label><input class="input" id="x-rit" name="rit" list="x-causas" value="${d && d.rit ? esc(d.rit + (d.court ? ' · ' + d.court : '')) : ''}" placeholder="Escribe el RIT y elige" autocomplete="off"><datalist id="x-causas">${causasList().map(c => `<option value="${esc(c)}">`).join('')}</datalist><small>RIT y tribunal, de la Base de Datos.</small></div></div>
+      ${d ? '' : `<p class="readonly">Autor: ${P(me()).name} · Fecha: hoy</p>
+      <label class="switch" for="x-star"><span><b style="font-weight:600;font-size:13px">Fijar para todos</b><br><small class="muted">Aparece primero en su tipo.</small></span><input type="checkbox" id="x-star" name="star"></label>
+      <label class="switch" for="x-notify"><span><b style="font-weight:600;font-size:13px">Avisar al equipo</b><br><small class="muted">Opcional: llega un aviso de documento nuevo a todos.</small></span><input type="checkbox" id="x-notify" name="notify"></label>`}
+      <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">${d ? 'Guardar' : 'Registrar'}</button></footer></form>`);
+    ajusta();
+  };
+  const ajusta = () => { const t = document.getElementById('x-tipo'); if (!t) return; const k = t.value.split('|')[0];
+    document.getElementById('x-ujud').hidden = k !== 'judicial'; document.getElementById('x-ucli').hidden = k === 'administrativo'; document.getElementById('x-cli').required = !!k && k !== 'administrativo'; };
+  docUpload = () => form(null);
+  docReplace = d => form(d);
+  { const _d = docDetail; docDetail = function (d) { _d(d); const b = dlg.querySelector('[data-docrep]'); if (b) b.textContent = 'Editar';
+      dlg.querySelectorAll('dl.detail dt').forEach(x => { if (x.textContent === 'Materia del juicio') x.textContent = 'Tipo de juicio'; if (x.textContent === 'Cliente' && !d.client) { x.nextElementSibling.remove(); x.remove(); } }); }; }
+
+  document.addEventListener('submit', e => {
+    const f = e.target; if (f.id !== 'f-docx') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const v = n => f.elements[n].value.trim(), d = f.dataset.id ? S.docs.find(x => x.id === +f.dataset.id) : null;
+    const t = v('tipo'), kind = t.split('|')[0], doctype = t.slice(t.indexOf('|') + 1), rit = kind === 'judicial' ? v('rit') : '';
+    if (!IMLINK.test(v('link'))) return toast(IMLINK_MSG);
+    const igual = d && d.rit && rit === d.rit + (d.court ? ' · ' + d.court : '');
+    if (rit && !igual && !causasList().includes(rit)) return toast('Elige la causa de la lista: RIT y tribunal');
+    const c = kind === 'administrativo' ? '' : v('client'), client = clientes().find(x => fold(x) === fold(c)) || c;
+    const datos = { kind, doctype, client, title: v('title'), link: v('link'), file: `${slug(v('title'))}.${v('fmt')}`, proc: kind === 'judicial' ? v('proc') : '', rit: rit.split(' · ')[0], court: rit.split(' · ').slice(1).join(' · ') };
+    if (d) { Object.assign(d, datos); dlg.close(); render(); return toast('Documento actualizado'); }
+    const nuevo = DOC({ ...datos, by: me(), date: TODAY, star: f.elements.star.checked }); S.docs.unshift(nuevo);
+    const avisa = f.elements.notify.checked;
+    if (avisa) TEAM.forEach(x => notify(x.id, `${P(me()).name} registró un documento nuevo: «${nuevo.title}»`, 'documentos', { doc: nuevo.id }));
+    dlg.close(); S.dType = t; S.docQ = ''; limpia(); render(); toast(`Documento registrado en ${doctype}${avisa ? ' y avisado al equipo' : ''}`);
+  }, true);
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-dtipo]'), j = e.target.closest('[data-djui]'), l = e.target.closest('[data-dlimpia]');
+    if (t) { S.dType = t.dataset.dtipo; limpia(); return pinta(); }
+    if (j) { S.dJui = j.dataset.djui; return pinta(); }
+    if (l) { limpia(); return pinta(); }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'dtp-cli') { S.dCli = e.target.value; pinta(); }
+    if (e.target.id === 'dtp-sel') { S.dType = e.target.value; limpia(); pinta(); }
+    if (e.target.id === 'x-tipo') ajusta();
+  });
+  // Al empezar a escribir se busca en todos los tipos; después se puede acotar con un clic en la izquierda
+  document.addEventListener('input', e => { if (e.target.id === 'doc-q' && !S.docQ.trim() && e.target.value.trim()) { S.dType = 'todos'; limpia(); } }, true);
+
+  const st = document.createElement('style');
+  st.textContent = `.dtp{display:grid;grid-template-columns:236px minmax(0,1fr);border-top:1px solid var(--line)}
+.dtp aside{border-right:1px solid var(--line);padding:10px 10px 16px;display:grid;align-content:start}
+.dtp-s{font-size:12px;font-weight:600;color:var(--g-gray,#6E6E73);padding:14px 10px 5px}
+.dtp-i{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:7px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:13px;line-height:1.35;text-align:left;color:var(--ink);cursor:pointer}
+.dtp-i small{color:var(--g-gray,#6E6E73);font-size:12.5px}.dtp-i.zero{color:var(--g-gray,#6E6E73)}
+.dtp-i:hover{background:var(--hover,#F4F4F5)}.dtp-i[aria-pressed="true"]{background:#F0F0F2;font-weight:600;color:var(--ink)}
+.dtp-m{min-width:0}.dtp-sel{display:none}.dtp .g{color:var(--g-gray,#6E6E73)}
+.dtp-h{display:flex;align-items:baseline;gap:8px;padding:18px 20px 12px;font-size:13px}.dtp-h h2{font-size:16px;margin:0}
+.dtp-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 20px 14px;font-size:12.5px;color:var(--g-gray,#6E6E73)}
+.dtp-f select{width:auto;max-width:240px}.dtp-f .lb{margin-left:8px}.dtp-j{display:flex;flex-wrap:wrap;gap:6px}.dtp-n{margin:0 20px 14px}
+.dtp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.42fr) 76px 84px 104px;gap:12px;align-items:center;height:56px;padding:0 20px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.dtp-row:not(.hd):hover{background:var(--hover,#F4F4F5)}.dtp-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dtp-row .tx b,.dtp-row .tx small{display:block;overflow:hidden;text-overflow:ellipsis}.dtp-row .tx b{font-weight:600}.dtp-row .tx small{font-size:12px;color:var(--g-gray,#6E6E73)}
+.dtp-row .ac{display:flex;gap:8px;justify-content:flex-end;overflow:visible}
+.dtp-row.hd{height:34px;font-size:12px;color:var(--g-gray,#6E6E73);background:#FAFAFB;cursor:default}
+.dtcols{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1000px){.dtp{grid-template-columns:minmax(0,1fr)}.dtp aside{display:none}.dtp select.dtp-sel{display:block;margin:14px 20px 0;width:calc(100% - 40px)!important}.dtcols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.dtp-row{grid-template-columns:minmax(0,1fr) auto}.dtp-row>.cl,.dtp-row>.g,.dtp-row.hd{display:none}.dtp-f .lb{margin-left:0}}`;
+  document.head.appendChild(st);
+})();
+
 /* ----- Inicio ----- */
 // Si se llega desde el enlace del correo, Supabase deja la sesión en la dirección (#access_token=…)
 (() => {
