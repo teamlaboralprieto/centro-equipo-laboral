@@ -4993,7 +4993,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const texto = d => fold([d.title, d.doctype, d.proc, d.client, KINDS[d.kind], P(d.by).name, P(d.by).code].join(' '));
   const buscados = () => { const w = docWords(); return S.docs.filter(d => { const t = texto(d); return w.every(x => t.includes(x)); }); };
   const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : t.slice(t.indexOf('|') + 1);
-  const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; };
+  const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; S.dCliOpen = false; };
   const pinta = () => { const b = document.getElementById('doc-body'); if (b) b.innerHTML = docBody(); };
 
   const fila = (d, words, conTipo) => {
@@ -5004,6 +5004,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       <span class="cl" title="${esc(d.client)}">${d.client ? hl(d.client, words) : '—'}</span><span class="g">${hl(P(d.by).name, words)}</span><span class="g">${d.date.slice(8, 10)}/${d.date.slice(5, 7)}/${d.date.slice(0, 4)}</span>
       <span class="ac"><button class="btn iconbtn favbtn ${fav ? 'on' : ''}" data-docfav="${d.id}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de mis favoritos' : 'Agregar a mis favoritos'}"><i class="ico ${fav ? 'heart-f' : 'heart'}"></i></button><a class="btn sm" href="${esc(d.link || '#')}" target="_blank" rel="noopener" data-docopen="${d.id}" aria-label="Abrir ${esc(d.title)} en iManage">Abrir</a></span></div>`;
   };
+
+  // Título de la columna Cliente: abre la lista de clientes de ese tipo, con buscador
+  const cab = (cl, total) => { const it = (v, l, k) => `<button type="button" data-dcli="${esc(v)}" data-n="${esc(fold(l))}" aria-pressed="${S.dCli === v || (v !== 'todos' && S.dCli !== 'todos' && fold(S.dCli) === fold(v))}"><span>${esc(l)}</span><small>${k}</small></button>`;
+    return `<span class="dtp-c"><button type="button" class="dtp-cb ${S.dCli !== 'todos' ? 'on' : ''}" data-dclib aria-expanded="${!!S.dCliOpen}" aria-haspopup="true" title="Filtrar por cliente">Cliente<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      ${S.dCliOpen ? `<div class="dtp-menu" role="group" aria-label="Filtrar por cliente"><input class="input" id="dtp-cq" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off"><div>${it('todos', 'Todos los clientes', total)}${cl.map(([c, k]) => it(c, c || 'Sin cliente', k)).join('')}</div></div>` : ''}</span>`; };
 
   docBody = function () {
     const words = docWords(), base = buscados(), n = t => base.filter(d => enTipo(d, t)).length;
@@ -5022,12 +5027,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const hayC = S.dCli !== 'todos' || cl.some(c => c[0]);
     return `<div class="dtp"><aside aria-label="Tipos de documento">${grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => { const k = n(t); return `<button type="button" class="dtp-i ${k ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}"><span>${esc(nomTipo(t))}</span><small>${k}</small></button>`; }).join('')}`).join('')}</aside>
       <div class="dtp-m"><select class="input dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))} (${n(t)})</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>
-      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
-      ${enT.length && (hayC || jui.length) ? `<div class="dtp-f">${hayC ? `<label for="dtp-cli">Cliente</label><select class="input sm" id="dtp-cli"><option value="todos">Todos los clientes</option>${cl.map(([c, k]) => `<option value="${esc(c)}" ${S.dCli !== 'todos' && fold(S.dCli) === fold(c) ? 'selected' : ''}>${esc(c || 'Sin cliente')} (${k})</option>`).join('')}</select>` : ''}
-        ${jui.length ? `<span class="lb">Tipo de juicio</span><span class="dtp-j">${['todos', ...jui].map(p => `<button type="button" class="chip" data-djui="${p}" aria-pressed="${S.dJui === p}">${p === 'todos' ? 'Todos' : `${p} ${enT.filter(d => okC(d) && d.proc === p).length}`}</button>`).join('')}</span>` : ''}
-        ${filtra ? '<button type="button" class="link" data-dlimpia>Limpiar filtros</button>' : ''}</div>` : ''}
+      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${S.dCli !== 'todos' ? `<button type="button" class="chip" data-dcli="todos" aria-pressed="true" aria-label="Quitar el filtro de cliente">${esc(S.dCli || 'Sin cliente')} ✕</button>` : ''}${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
+      ${jui.length ? `<div class="dtp-f"><span>Tipo de juicio</span><span class="dtp-j">${['todos', ...jui].map(p => `<button type="button" class="chip" data-djui="${p}" aria-pressed="${S.dJui === p}">${p === 'todos' ? 'Todos' : `${p} ${enT.filter(d => okC(d) && d.proc === p).length}`}</button>`).join('')}</span></div>` : ''}
       ${T === 'sin' ? '<div class="notice info dtp-n">Estos documentos tienen un tipo que ya no existe. Abre su ficha y usa «Editar» para elegir el nuevo.</div>' : ''}
-      ${list.length ? `<div class="dtp-row hd" aria-hidden="true"><span>Nombre</span><span>Cliente</span><span>Autor</span><span>Fecha</span><span></span></div>${list.map(d => fila(d, words, conTipo)).join('')}`
+      ${list.length || hayC ? `<div class="dtp-row hd"><span>Nombre</span>${hayC ? cab(cl, enT.filter(okJ).length) : '<span>Cliente</span>'}<span>Autor</span><span>Fecha</span><span></span></div>` : ''}
+      ${list.length ? `${list.map(d => fila(d, words, conTipo)).join('')}`
         : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? ' en este tipo. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : 'Aún no hay documentos de este tipo.'}</div>`}</div></div>`;
   };
   pageDocumentos = function () {
@@ -5074,16 +5078,21 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     dlg.close(); S.dType = t; S.docQ = ''; limpia(); render(); toast(`Documento registrado en ${doctype}${avisa ? ' y avisado al equipo' : ''}`);
   }, true);
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-dtipo]'), j = e.target.closest('[data-djui]'), l = e.target.closest('[data-dlimpia]');
+    const t = e.target.closest('[data-dtipo]'), j = e.target.closest('[data-djui]'), c = e.target.closest('[data-dcli]'), a = e.target.closest('[data-dclib]');
     if (t) { S.dType = t.dataset.dtipo; limpia(); return pinta(); }
     if (j) { S.dJui = j.dataset.djui; return pinta(); }
-    if (l) { limpia(); return pinta(); }
+    if (c) { S.dCli = c.dataset.dcli; S.dCliOpen = false; pinta(); return document.querySelector('[data-dclib]')?.focus(); }
+    if (a) { S.dCliOpen = !S.dCliOpen; pinta(); return (document.getElementById('dtp-cq') || document.querySelector('[data-dclib]'))?.focus(); }
+    if (S.dCliOpen && !e.target.closest('.dtp-menu')) { S.dCliOpen = false; pinta(); }
   });
   document.addEventListener('change', e => {
-    if (e.target.id === 'dtp-cli') { S.dCli = e.target.value; pinta(); }
     if (e.target.id === 'dtp-sel') { S.dType = e.target.value; limpia(); pinta(); }
     if (e.target.id === 'x-tipo') ajusta();
   });
+  document.addEventListener('input', e => { if (e.target.id === 'dtp-cq') document.querySelectorAll('.dtp-menu [data-dcli]').forEach(x => { x.hidden = !x.dataset.n.includes(fold(e.target.value.trim())); }); });
+  document.addEventListener('keydown', e => { if (!S.dCliOpen || !e.target.closest('.dtp-c')) return;
+    if (e.key === 'Escape') { S.dCliOpen = false; pinta(); document.querySelector('[data-dclib]')?.focus(); }
+    if (e.key === 'Enter' && e.target.id === 'dtp-cq') { e.preventDefault(); document.querySelector('.dtp-menu [data-dcli]:not([hidden])')?.click(); } });
   // Al empezar a escribir se busca en todos los tipos; después se puede acotar con un clic en la izquierda
   document.addEventListener('input', e => { if (e.target.id === 'doc-q' && !S.docQ.trim() && e.target.value.trim()) { S.dType = 'todos'; limpia(); } }, true);
 
@@ -5097,15 +5106,21 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .dtp-m{min-width:0}.dtp-sel{display:none}.dtp .g{color:var(--g-gray,#6E6E73)}
 .dtp-h{display:flex;align-items:baseline;gap:8px;padding:18px 20px 12px;font-size:13px}.dtp-h h2{font-size:16px;margin:0}
 .dtp-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 20px 14px;font-size:12.5px;color:var(--g-gray,#6E6E73)}
-.dtp-f select{width:auto;max-width:240px}.dtp-f .lb{margin-left:8px}.dtp-j{display:flex;flex-wrap:wrap;gap:6px}.dtp-n{margin:0 20px 14px}
+.dtp-j{display:flex;flex-wrap:wrap;gap:6px}.dtp-n{margin:0 20px 14px}
 .dtp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.42fr) 76px 84px 104px;gap:12px;align-items:center;height:56px;padding:0 20px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 .dtp-row:not(.hd):hover{background:var(--hover,#F4F4F5)}.dtp-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dtp-row .tx b,.dtp-row .tx small{display:block;overflow:hidden;text-overflow:ellipsis}.dtp-row .tx b{font-weight:600}.dtp-row .tx small{font-size:12px;color:var(--g-gray,#6E6E73)}
 .dtp-row .ac{display:flex;gap:8px;justify-content:flex-end;overflow:visible}
 .dtp-row.hd{height:34px;font-size:12px;color:var(--g-gray,#6E6E73);background:#FAFAFB;cursor:default}
+.dtp-row>.dtp-c{position:relative;overflow:visible}
+.dtp-cb{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:4px 8px;margin-left:-8px;border-radius:6px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}.dtp-cb:hover{background:#EDEDF0}.dtp-cb.on{color:var(--accent)}
+.dtp-menu{position:absolute;z-index:20;top:calc(100% + 6px);left:-10px;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:8px}
+.dtp-menu .input{width:100%;height:36px;margin-bottom:6px}.dtp-menu>div{max-height:264px;overflow-y:auto;display:grid}
+.dtp-menu button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:13px;text-align:left;color:var(--ink);cursor:pointer}.dtp-menu button[hidden]{display:none}
+.dtp-menu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dtp-menu button small{color:var(--g-gray,#6E6E73);font-size:12px}.dtp-menu button:hover{background:var(--hover,#F4F4F5)}.dtp-menu button[aria-pressed="true"]{background:#F0F0F2;font-weight:600}
 .dtcols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1000px){.dtp{grid-template-columns:minmax(0,1fr)}.dtp aside{display:none}.dtp select.dtp-sel{display:block;margin:14px 20px 0;width:calc(100% - 40px)!important}.dtcols{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:700px){.dtp-row{grid-template-columns:minmax(0,1fr) auto}.dtp-row>.cl,.dtp-row>.g,.dtp-row.hd{display:none}.dtp-f .lb{margin-left:0}}`;
+@media (max-width:700px){.dtp-row{grid-template-columns:minmax(0,1fr) auto}.dtp-row>.cl,.dtp-row>.g,.dtp-row.hd>span:not(.dtp-c){display:none}}`;
   document.head.appendChild(st);
 })();
 
