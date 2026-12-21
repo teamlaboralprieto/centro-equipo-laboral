@@ -4990,7 +4990,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const key = d => d.kind + '|' + d.doctype;
   const sinTipo = d => !(DOCTYPES[d.kind] || []).includes(d.doctype);
   const enTipo = (d, t) => t === 'todos' || (t === 'favs' ? (S.favs[me()] || []).includes(d.id) : t === 'sin' ? sinTipo(d) : key(d) === t);
-  const texto = d => fold([d.title, d.doctype, d.proc, d.client, d.rit, d.court, KINDS[d.kind], P(d.by).name, P(d.by).code].join(' '));
+  const texto = d => fold([d.title, d.doctype, d.proc, d.client, KINDS[d.kind], P(d.by).name, P(d.by).code].join(' '));
   const buscados = () => { const w = docWords(); return S.docs.filter(d => { const t = texto(d); return w.every(x => t.includes(x)); }); };
   const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : t.slice(t.indexOf('|') + 1);
   const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; };
@@ -4998,7 +4998,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
   const fila = (d, words, conTipo) => {
     const fav = (S.favs[me()] || []).includes(d.id);
-    const sub = [conTipo ? (sinTipo(d) ? 'Sin clasificar' + (d.doctype ? ' (' + d.doctype + ')' : '') : d.doctype) : '', d.rit, d.proc, d.star ? 'Fijado para todos' : ''].filter(Boolean).join(' · ') || EXT(d.file);
+    const sub = [conTipo ? (sinTipo(d) ? 'Sin clasificar' + (d.doctype ? ' (' + d.doctype + ')' : '') : d.doctype) : '', d.proc, d.star ? 'Fijado para todos' : ''].filter(Boolean).join(' · ') || EXT(d.file);
     return `<div class="dtp-row" data-doc="${d.id}" tabindex="0" role="button" aria-label="Ver ficha de ${esc(d.title)}">
       <span class="tx" title="${esc(d.title)}"><b>${hl(d.title, words)}</b><small>${hl(sub, words)}</small></span>
       <span class="cl" title="${esc(d.client)}">${d.client ? hl(d.client, words) : '—'}</span><span class="g">${hl(P(d.by).name, words)}</span><span class="g">${d.date.slice(8, 10)}/${d.date.slice(5, 7)}/${d.date.slice(0, 4)}</span>
@@ -5032,7 +5032,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   };
   pageDocumentos = function () {
     return `<div class="phead"><div><h1>Documentos</h1></div><div class="tools"><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
-      <section class="panel"><div class="panel-sub"><div class="search" style="max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar en todos los tipos: nombre, cliente, RIT o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div></div>
+      <section class="panel"><div class="panel-sub"><div class="search" style="max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar en todos los tipos: nombre, cliente o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div></div>
       <div id="doc-body">${docBody()}</div></section>`;
   };
 
@@ -5045,7 +5045,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       <div class="two"><div class="field"><label for="x-title">Nombre</label><input class="input" id="x-title" name="title" required value="${d ? esc(d.title) : ''}" placeholder="Ej. Pérez c/ Retail Sur"></div><div class="field"><label for="x-fmt">Formato</label><select class="input" id="x-fmt" name="fmt">${['docx', 'pdf', 'xlsx', 'pptx', 'msg'].map(x => `<option value="${x}" ${x === ext ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select></div></div>
       <div class="field"><label for="x-tipo">Tipo de documento</label><select class="input" id="x-tipo" name="tipo" required><option value="">Elige un tipo</option>${Object.entries(KINDS).filter(([k]) => DOCTYPES[k].length).map(([k, l]) => `<optgroup label="${l}">${DOCTYPES[k].map(t => `<option value="${esc(k + '|' + t)}" ${k + '|' + t === T ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
       <div class="field" id="x-ucli"><label for="x-cli">Cliente</label><input class="input" id="x-cli" name="client" list="x-clis" value="${d ? esc(d.client) : ''}" placeholder="Escribe y elige de la lista" autocomplete="off"><datalist id="x-clis">${cs.map(c => `<option value="${esc(c)}">`).join('')}</datalist><small>Si no está en la lista, escribe el nombre completo y queda agregado.</small></div>
-      <div class="two" id="x-ujud" style="align-items:start"><div class="field"><label for="x-proc">Tipo de juicio</label><select class="input" id="x-proc" name="proc">${PROCS.map(p => `<option ${d && d.proc === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div><div class="field"><label for="x-rit">Causa (opcional)</label><input class="input" id="x-rit" name="rit" list="x-causas" value="${d && d.rit ? esc(d.rit + (d.court ? ' · ' + d.court : '')) : ''}" placeholder="Escribe el RIT y elige" autocomplete="off"><datalist id="x-causas">${causasList().map(c => `<option value="${esc(c)}">`).join('')}</datalist><small>RIT y tribunal, de la Base de Datos.</small></div></div>
+      <div id="x-ujud"><div class="field"><label for="x-proc">Tipo de juicio</label><select class="input" id="x-proc" name="proc">${PROCS.map(p => `<option ${d && d.proc === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
       ${d ? '' : `<p class="readonly">Autor: ${P(me()).name} · Fecha: hoy</p>
       <label class="switch" for="x-star"><span><b style="font-weight:600;font-size:13px">Fijar para todos</b><br><small class="muted">Aparece primero en su tipo.</small></span><input type="checkbox" id="x-star" name="star"></label>
       <label class="switch" for="x-notify"><span><b style="font-weight:600;font-size:13px">Avisar al equipo</b><br><small class="muted">Opcional: llega un aviso de documento nuevo a todos.</small></span><input type="checkbox" id="x-notify" name="notify"></label>`}
@@ -5057,18 +5057,16 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   docUpload = () => form(null);
   docReplace = d => form(d);
   { const _d = docDetail; docDetail = function (d) { _d(d); const b = dlg.querySelector('[data-docrep]'); if (b) b.textContent = 'Editar';
-      dlg.querySelectorAll('dl.detail dt').forEach(x => { if (x.textContent === 'Materia del juicio') x.textContent = 'Tipo de juicio'; if (x.textContent === 'Cliente' && !d.client) { x.nextElementSibling.remove(); x.remove(); } }); }; }
+      dlg.querySelectorAll('dl.detail dt').forEach(x => { if (x.textContent === 'Materia del juicio') x.textContent = 'Tipo de juicio'; if (x.textContent === 'Causa' || (x.textContent === 'Cliente' && !d.client)) { x.nextElementSibling.remove(); x.remove(); } }); }; }
 
   document.addEventListener('submit', e => {
     const f = e.target; if (f.id !== 'f-docx') return;
     e.preventDefault(); e.stopImmediatePropagation();
     const v = n => f.elements[n].value.trim(), d = f.dataset.id ? S.docs.find(x => x.id === +f.dataset.id) : null;
-    const t = v('tipo'), kind = t.split('|')[0], doctype = t.slice(t.indexOf('|') + 1), rit = kind === 'judicial' ? v('rit') : '';
+    const t = v('tipo'), kind = t.split('|')[0], doctype = t.slice(t.indexOf('|') + 1);
     if (!IMLINK.test(v('link'))) return toast(IMLINK_MSG);
-    const igual = d && d.rit && rit === d.rit + (d.court ? ' · ' + d.court : '');
-    if (rit && !igual && !causasList().includes(rit)) return toast('Elige la causa de la lista: RIT y tribunal');
     const c = kind === 'administrativo' ? '' : v('client'), client = clientes().find(x => fold(x) === fold(c)) || c;
-    const datos = { kind, doctype, client, title: v('title'), link: v('link'), file: `${slug(v('title'))}.${v('fmt')}`, proc: kind === 'judicial' ? v('proc') : '', rit: rit.split(' · ')[0], court: rit.split(' · ').slice(1).join(' · ') };
+    const datos = { kind, doctype, client, title: v('title'), link: v('link'), file: `${slug(v('title'))}.${v('fmt')}`, proc: kind === 'judicial' ? v('proc') : '' };
     if (d) { Object.assign(d, datos); dlg.close(); render(); return toast('Documento actualizado'); }
     const nuevo = DOC({ ...datos, by: me(), date: TODAY, star: f.elements.star.checked }); S.docs.unshift(nuevo);
     const avisa = f.elements.notify.checked;
