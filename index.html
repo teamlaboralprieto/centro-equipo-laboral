@@ -3165,8 +3165,7 @@ function taskDialog(pre = {}) {
   openDlg(`<form class="dlg" id="f-task"><header><h2>${sup ? 'Nuevo pendiente o asignación' : 'Nuevo pendiente'}</h2>${closeBtn}</header>
     <fieldset class="field"><legend>Tipo</legend><div class="opts">
       <label class="opt"><input type="radio" name="type" value="asesoria" ${type === 'asesoria' ? 'checked' : ''}>Asesoría</label>
-      <label class="opt"><input type="radio" name="type" value="administrativo" ${type === 'administrativo' ? 'checked' : ''}>Administrativo</label>
-      <label class="opt"><input type="radio" name="type" value="judicial" ${type === 'judicial' ? 'checked' : ''}>Pendiente de un evento judicial</label></div></fieldset>
+      <label class="opt"><input type="radio" name="type" value="administrativo" ${type === 'administrativo' ? 'checked' : ''}>Administrativo</label></div></fieldset>
     <div class="field" id="f-causa" ${type === 'judicial' ? '' : 'hidden'}><label for="t-causa">Evento judicial asociado</label><select class="input" id="t-causa" name="causa">${mineE.length ? `<optgroup label="Mis eventos">${mineE.map(evOpt).join('')}</optgroup>` : ''}<optgroup label="Eventos de otras personas del equipo">${others.map(evOpt).join('')}</optgroup></select>
       <small>Elige la contestación, audiencia o plazo. El pendiente queda debajo de ese evento en Mis Pendientes.</small></div>
     <input type="hidden" name="del" value="${pre.del || ''}"><div class="field"><label for="t-title">Qué hay que hacer</label><input class="input" id="t-title" name="title" required placeholder="Ej. Preparar lista de testigos" value="${esc(pre.title || '')}"></div>
@@ -4000,7 +3999,7 @@ async function entrar() {
 
 /* ----- Guardado: cada cambio en pantalla se compara con lo último guardado ----- */
 const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type,
-  vence: t.due || null, horas: +t.hours || 1, prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
+  vence: t.due || null, horas: t.hours === 0 ? 0 : (+t.hours || 1), prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null,
   recibido_en: t.ack ? (t.ackAt || TODAY) : null });
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
@@ -4849,7 +4848,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 (() => {
   const css = document.createElement('style');
   css.textContent = `.evsub{display:grid;gap:0;padding:2px 16px 10px 54px;border-top:1px dashed var(--line);background:color-mix(in oklch,var(--sunk) 35%,var(--surface))}
-  .evsub-i{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;cursor:pointer}.evsub-i:hover .evsub-t{text-decoration:underline}
+  .evsub-i{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;cursor:pointer}.evsub-i [data-evsubed]{cursor:text}
+  .evsub-x{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;opacity:0}.evsub-i:hover .evsub-x,.evsub-x:focus{opacity:.8}
+  .evsub-new{display:flex;align-items:center;gap:10px;padding:4px 0}.evsub-new .box{width:18px;height:18px;border:1.5px dashed var(--line);border-radius:5px;flex:none}
+  .evsub-new input,.evsub-ed{flex:1;border:0;border-bottom:1px solid var(--accent);background:transparent;font:inherit;font-size:13px;padding:3px 0;outline:none;color:var(--ink)}
+  .evsub-hint{font-size:12px;color:var(--ink-3)}
+  .pillbtn{display:inline-flex;align-items:center;gap:4px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:1px 6px 1px 8px;font:500 12px/1.5 inherit;color:var(--ink-2);background:var(--surface);vertical-align:1px;margin-left:4px}
+  .pillbtn:hover{background:var(--sunk);color:var(--ink)}.pillbtn svg{width:11px;height:11px;transition:transform .15s}.pillbtn.open svg{transform:rotate(180deg)}
+  .pillbtn.ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 35%,var(--line))}.pillbtn.add{padding:1px 8px 1px 6px;color:var(--ink-3)}.pillbtn.add:hover{color:var(--accent)}
   .evsub-i .check{flex:none;width:18px;height:18px}.evsub-i .check svg{width:12px;height:12px}.evsub-i.dn .evsub-t{color:var(--ink-3);text-decoration:line-through}
   .evsub-t{flex:1;min-width:0}.evsub-d{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.evsub-d .crit{color:var(--crit)}
   .evsub-add{justify-self:start;display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}.evsub-add svg{width:14px;height:14px}
@@ -4880,20 +4886,31 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   // Pendientes de un evento (de la persona dueña de la fila)
   const kidsOf = (ev, who) => S.tasks.filter(k => kindOf(k) === 'gestion' && k.ev === ev && k.who === who);
   const kidDue = k => k.due ? (k.due < TODAY && !k.done ? `<span class="crit">Venció ${short(k.due)}</span>` : k.due === TODAY ? 'Hoy' : `${DIA[pd(k.due).getDay()]} ${short(k.due)}`) : '';
-  const kidHTML = k => `<div class="evsub-i ${k.done ? 'dn' : ''}" data-tedit="${k.id}" tabindex="0" role="button" aria-label="Abrir ${esc(k.title)}">
-      <button type="button" class="check ${k.done ? 'on' : ''}" data-toggle="${k.id}" aria-pressed="${k.done}" aria-label="${k.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(k.title)}">${ic('check')}</button>
-      <span class="evsub-t">${esc(k.title)}</span><span class="evsub-d">${!k.done && k.urg ? `<span class="pill ${URG[k.urg][1]}" style="padding:0 7px">${URG[k.urg][0]}</span>` : ''}${kidDue(k)}</span></div>`;
+  const kidHTML = k => { const mine = k.who === me();
+    return `<div class="evsub-i ${k.done ? 'dn' : ''}">
+      <button type="button" class="check ${k.done ? 'on' : ''}" data-toggle="${k.id}" aria-pressed="${k.done}" aria-label="${k.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(k.title)}" ${mine ? '' : 'disabled'}>${ic('check')}</button>
+      <span class="evsub-t" ${mine ? `data-evsubed="${k.id}" title="Clic para corregir"` : ''}>${esc(k.title)}</span>${mine ? `<button type="button" class="evsub-x" data-evsubdel="${k.id}" aria-label="Quitar ${esc(k.title)}" title="Quitar">×</button>` : ''}</div>`; };
+  const newRow = ev => `<div class="evsub-new"><span class="box"></span><input data-evsubin="${ev}" placeholder="Escribe y presiona Enter" aria-label="Agregar a la lista de este evento"><span class="evsub-hint">Enter para agregar · Esc para cerrar</span></div>`;
+  const EXP = new Set(JSON.parse(localStorage.getItem('pendAbiertos') || '[]')), guardaExp = () => localStorage.setItem('pendAbiertos', JSON.stringify([...EXP].slice(-200)));
+  const DOWN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
   const prog = kids => { if (!kids.length) return ''; const n = kids.filter(k => k.done).length; return ` <span class="pill ${n === kids.length ? 'ok' : 'neutral'}" title="Pendientes de este evento" style="font-weight:500">${n}/${kids.length} listos</span>`; };
   const sortK = (p, q) => (p.done - q.done) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q) || p.id - q.id;
   function fila(t, team, grp, kids) {
     let h = taskRow(t, team);
     if (grp) h = h.replace(/data-grp="[^"]*"/, `data-grp="${grp}"`);
     if (!kids) return h;
-    h = h.replace('</b>', prog(kids) + '</b>');
-    const add = t.who === me() ? `<button type="button" class="link evsub-add" data-evpnew="${t.ev}">${ic('plus')} Agregar pendiente a este evento</button>` : '';
-    return h + (kids.length || add ? `<div class="evsub">${kids.sort(sortK).map(kidHTML).join('')}${add}</div>` : '');
+    const key = t.ev + '|' + t.who, open = EXP.has(key) || S.evOpen === t.ev, n = kids.filter(k => k.done).length, mine = t.who === me();
+    if (!kids.length && !mine) return h;
+    const btn = kids.length ? `<button type="button" class="pillbtn ${open ? 'open' : ''} ${n === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" title="${open ? 'Ocultar' : 'Ver'} la lista de este evento">${n}/${kids.length} listos${DOWN}</button>`
+      : `<button type="button" class="pillbtn add" data-evpnew="${t.ev}" title="Agregar una lista de pendientes a este evento">${ic('plus')}Lista</button>`;
+    h = h.replace('</b>', ' ' + btn + '</b>');
+    if (!open) return h;
+    const add = t.who !== me() ? '' : S.evOpen === t.ev ? newRow(t.ev) : `<button type="button" class="link evsub-add" data-evpnew="${t.ev}">${ic('plus')} Agregar a la lista</button>`;
+    return h + (kids.length || add ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${add}</div>` : '');
   }
+  const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
   pagePendientes = function () {
+    limpiaKids();
     const team = isSup() && S.view === 'equipo';
     if (!PT.some(([k]) => k === S.ptab)) S.ptab = 'todos';
     if (!S.pord) S.pord = 'dia';
@@ -4901,7 +4918,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     // Un pendiente de evento va debajo de su evento si el evento está en la lista
     const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
     const isKid = t => kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who);
-    const top = pool.filter(t => !isKid(t)), live = pool.filter(t => !t.done);
+    const top = pool.filter(t => !isKid(t)), live = top.filter(t => !t.done);
     const shown = S.ptab === 'todos' ? top : top.filter(t => tabOf(t) === S.ptab);
     const G = S.pord === 'pri' ? porPri : porDia, map = new Map();
     shown.filter(t => !t.done || doneToday(t)).forEach(t => { const [o, k, l, c] = G(t); if (!map.has(k)) map.set(k, { o, l, c, its: [] }); map.get(k).its.push(t); });
@@ -4939,11 +4956,22 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     render(); toast('Pendiente agregado al evento');
     requestAnimationFrame(() => document.getElementById('evp-title')?.focus());
   };
+  const focusIn = ev => requestAnimationFrame(() => document.querySelector(`[data-evsubin="${ev}"]`)?.focus());
   document.addEventListener('click', e => {
-    const a = e.target.closest('[data-evpadd]'); if (a) return evAdd(+a.dataset.evpadd);
-    const n = e.target.closest('[data-evpnew]'); if (n) { e.stopPropagation(); return taskDialog({ type: 'judicial', ev: +n.dataset.evpnew }); }
+    const xp = e.target.closest('[data-evexp]'); if (xp) { e.stopPropagation(); const k = xp.dataset.evexp; if (EXP.has(k)) { EXP.delete(k); if (S.evOpen === +k.split('|')[0]) S.evOpen = null; } else EXP.add(k); guardaExp(); return render(); }
+    const n = e.target.closest('[data-evpnew]'); if (n) { e.stopPropagation(); S.evOpen = +n.dataset.evpnew; EXP.add(S.evOpen + '|' + me()); guardaExp(); render(); return focusIn(S.evOpen); }
+    const x = e.target.closest('[data-evsubdel]'); if (x) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +x.dataset.evsubdel); S.tasks = S.tasks.filter(q => q !== k); render(); if (S.evOpen) focusIn(S.evOpen); return toast(`«${k.title}» quitado de la lista`); }
+    const ed = e.target.closest('[data-evsubed]'); if (ed && !ed.querySelector('input')) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +ed.dataset.evsubed);
+      ed.innerHTML = `<input class="evsub-ed" value="${esc(k.title)}" aria-label="Corregir">`; const i = ed.firstChild; i.focus(); i.select();
+      const fin = ok => { if (i.dataset.fin) return; i.dataset.fin = 1; const v = i.value.trim(); if (ok && v && v !== k.title) k.title = v; render(); };
+      i.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true); } if (ev.key === 'Escape') fin(false); });
+      i.addEventListener('blur', () => fin(true)); return; }
   }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'evp-title') { e.preventDefault(); const b = document.querySelector('[data-evpadd]'); if (b) evAdd(+b.dataset.evpadd); } });
+  document.addEventListener('keydown', e => { const i = e.target.closest && e.target.closest('[data-evsubin]'); if (!i) return; const ev = +i.dataset.evsubin;
+    if (e.key === 'Escape') { S.evOpen = null; return render(); }
+    if (e.key !== 'Enter') return; e.preventDefault(); const title = i.value.trim(); if (!title) return;
+    const evt = EVENTS.find(x => x.id === ev); S.tasks.push(T(me(), title, evCar(evt), 'judicial', null, 0, 'propio', { urg: null, rit: evt.rit, ev }));
+    render(); focusIn(ev); });
 })();
 
 /* ----- Inicio ----- */
