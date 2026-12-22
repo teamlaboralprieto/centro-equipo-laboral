@@ -1918,10 +1918,13 @@ body:not(.auth) .top .brand { display: none; }
 .side .side-out { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; border: 0; border-top: 1px solid var(--g-line, var(--line)); border-radius: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--g-gray); cursor: pointer; text-align: left; }
 .side .side-out svg { width: 16px; height: 16px; flex: none; }
 .side .side-out:hover { color: var(--g-ink); }
-@media (max-width: 760px) { .side .side-brand, .side .side-out { display: none; } }
+@media (max-width: 760px) { .side .side-brand, .side .side-out:not(.side-key) { display: none; } .side .side-key { margin: 0 !important; border-top: 0 !important; white-space: nowrap; flex: none; } }
 /* Línea gris entre los grupos del menú; cerrar sesión queda al pie */
 .side .lbl { border-top: 1px solid var(--g-line, var(--line)); margin-top: 10px; padding-top: 14px !important; }
-.side .side-out { margin-top: auto !important; }
+.side .side-key { margin-top: auto !important; }
+.side .side-key + .side-out { margin-top: 0; border-top: 0; }
+.passw { position: relative; display: block; } .passw .input { width: 100%; padding-right: 76px; }
+.passw .link { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; }
 
 /* Campana dentro de la franja del título, al final de los botones de la pantalla */
 .phead { position: relative; z-index: 5; }
@@ -2365,6 +2368,7 @@ function renderNav() {
   // Nombre del sitio arriba y cerrar sesión al pie
   document.getElementById('nav').innerHTML = `<div class="side-brand"><span><b>Centro de coordinación</b><small>Equipo Laboral Prieto</small></span></div>`
     + PAGES.map(a).join('') + extra
+    + `<button type="button" class="side-out side-key" data-clave>${ic('lock')}Cambiar contraseña</button>`
     + `<button type="button" class="side-out" data-logout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Cerrar sesión</button>`;
 }
 
@@ -3110,20 +3114,39 @@ function pageIngreso() {
     <div class="side-brand"><span><b>Centro de coordinación</b><small>Equipo Laboral Prieto</small></span></div>
     <div class="hello"><h1>Toda la operación del equipo, ordenada y al día.</h1></div>
     <div class="card" style="padding:24px"><h2>Iniciar sesión</h2>
-      <form id="f-login" class="stack" style="gap:14px" novalidate>${S.loginMail ? `
-        <p class="muted">Enviamos un correo a <b>${esc(S.loginMail)}</b> (revisa también el correo no deseado). Abre su enlace en este mismo computador y navegador; o, si el correo trae un código, escríbelo aquí.</p>
-        <div class="field"><label for="li-code">Código</label><input class="input" id="li-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código del correo"></div>
-        <div id="li-msg" role="alert"></div><button class="btn primary" style="justify-content:center">Entrar</button>
-        <button type="button" class="link" data-set="loginMail:">Usar otro correo</button>` : `
+      <form id="f-login" class="stack" style="gap:14px" novalidate>
         <div class="field"><label for="li-mail">Correo del estudio</label><input class="input" id="li-mail" name="mail" type="email" placeholder="nombre@prieto.cl" autocomplete="username"></div>
-        <div id="li-msg" role="alert"></div><button class="btn primary" style="justify-content:center">Enviar correo de ingreso</button>`}
-        <div class="notice info">No hay contraseñas: te llega un correo a tu casilla @prieto.cl para entrar. <b>Solo tendrás que hacerlo de nuevo si cierras sesión</b> (o si entras desde otro computador o navegador). El acceso es solo por invitación; si aún no tienes cuenta, pide a quien administra usuarios que te invite.</div>
-</form>
+        ${campoClave('li-pass', 'pass', 'Contraseña', 'current-password')}
+        <div id="li-msg" role="alert"></div><button class="btn primary" style="justify-content:center">Entrar</button>
+        <div class="notice info"><b>¿Primera vez?</b> Usa la clave temporal que te entregaron; al entrar crearás la tuya. Si olvidaste tu contraseña, pide una clave temporal nueva a quien administra usuarios.</div>
+      </form>
     </div></div>
     <div class="showcase" aria-hidden="true"><div class="sk-track">${SHOW.map((x, i) => `<section class="sk-slide" data-sk="${i}">
       <div class="sk-cap"><span class="ico">${ic(x.ic)}</span><span><b>${x.t}</b><small>${x.d}</small></span></div><div class="sk">${x.sk()}</div></section>`).join('')}</div>
       <div class="dots">${SHOW.map((x, i) => `<span class="${i ? '' : 'on'}" data-dot="${i}"></span>`).join('')}</div>
     </div></div>`;
+}
+// Campo de contraseña con botón para verla
+const campoClave = (id, name, label, auto, hint = '') => `<div class="field"><label for="${id}">${label}</label><span class="passw"><input class="input" id="${id}" name="${name}" type="password" autocomplete="${auto}" maxlength="72"><button type="button" class="link" data-verclave="${id}" aria-label="Mostrar ${label.toLowerCase()}" aria-pressed="false">Mostrar</button></span>${hint ? `<small>${hint}</small>` : ''}</div>`;
+const CLAVE_MIN = 12, CLAVE_HINT = `Al menos ${CLAVE_MIN} caracteres. Sirve una frase de varias palabras. No uses la de otra cuenta.`;
+// Primer ingreso: la persona cambia la clave temporal por una propia antes de ver los datos
+function pageClave() {
+  return `<div class="authwrap" style="grid-template-columns:minmax(0,1fr);max-width:440px;margin-inline:auto"><form id="f-clave1" class="stack" style="gap:14px" novalidate>
+    <div><h2 style="font-size:20px;font-weight:600">Crea tu contraseña</h2><p class="muted" style="margin-top:6px">Es la que usarás desde ahora para entrar. Solo tú debes conocerla.</p></div>
+    <input type="text" name="user" autocomplete="username" value="${esc(SES && SES.user && SES.user.email || '')}" hidden>
+    ${campoClave('cl-nueva', 'nueva', 'Contraseña nueva', 'new-password', CLAVE_HINT)}
+    ${campoClave('cl-rep', 'rep', 'Repite la contraseña nueva', 'new-password')}
+    <div data-msg role="alert"></div><button class="btn primary" style="justify-content:center">Guardar y entrar</button>
+    <button type="button" class="link" data-logout>Cerrar sesión</button></form></div>`;
+}
+function claveDialog() {
+  openDlg(`<form class="dlg dlg-sm" id="f-clave" novalidate aria-labelledby="cl-t"><header><h2 id="cl-t">Cambiar contraseña</h2>${closeBtn}</header>
+    <input type="text" name="user" autocomplete="username" value="${esc(SES && SES.user && SES.user.email || '')}" hidden>
+    ${campoClave('cl-act', 'actual', 'Contraseña actual', 'current-password')}
+    ${campoClave('cl-nueva', 'nueva', 'Contraseña nueva', 'new-password', CLAVE_HINT)}
+    ${campoClave('cl-rep', 'rep', 'Repite la contraseña nueva', 'new-password')}
+    <div data-msg role="alert"></div>
+    <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Cambiar contraseña</button></footer></form>`);
 }
 // Adelanto del ingreso: diapositivas con la silueta de cada sección (líneas grises, sin datos)
 const L = (w, c = '') => `<i class="${c}" style="width:${w}%"></i>`;
@@ -3361,17 +3384,17 @@ function pageUsuarios() {
       <div class="chips">${who(k).map(t => `<span class="pill slate">${t.name}</span>`).join('') || '<span class="readonly">Sin personas</span>'}</div>
       <ol class="menu-order">${MENU[k].map(x => `<li>${x}</li>`).join('')}</ol></section>`).join('')}</div>`;
   const rows = TEAM.map(p => `<div class="colrow userrow lr" data-lr="user"><span class="person"><span class="av sm">${ini(p.name)}</span><span class="tx"><b>${p.name}</b><small>${p.role.split(' · ')[0]}</small></span></span>
-      <span class="c2 mono">${mailOf(p)}</span>
+      <span class="c2 mono">${mailOf(p)}<br><button type="button" class="link" style="font-size:12px" data-nuevaclave="${p.id}">Dar clave temporal</button></span>
       <span><select class="input sm" data-prof="${p.id}" aria-label="Perfil de ${p.name}">${Object.entries(PROF).map(([k, l]) => `<option value="${k}" ${S.prof[p.id] === k ? 'selected' : ''}>${l}</option>`).join('')}</select></span>
       <span class="permset">${PERMS.map(([k, l, h]) => `<label class="permchk" title="${l}: ${h}"><input type="checkbox" data-perm="${p.id}:${k}" ${can(k, p.id) ? 'checked' : ''} aria-label="${l}"><span>${PERM_S[k]}</span></label>`).join('')}</span></div>`).join('');
   return `<div class="phead"><div><h1>Usuarios y permisos</h1></div><div class="tools"><button class="btn" data-backup title="Cada lunes: guárdalo en OneDrive, carpeta «Respaldos Centro de coordinación»">Descargar respaldo</button></div></div>
     ${profCards}
     <section class="card"><h2>Personas del equipo</h2><div class="colrows">${rows}</div></section>
-    <div class="grid2"><div class="card"><h2>Invitar a una persona</h2>
+    <div class="grid2"><div class="card"><h2>Agregar a una persona</h2>
       <form id="f-invite" class="stack" style="gap:10px"><div class="two"><div class="field"><label for="i-name">Nombre completo</label><input class="input" id="i-name" name="name" required placeholder="Nombre y ambos apellidos"></div><div class="field"><label for="i-mail">Correo del estudio</label><input class="input" id="i-mail" name="mail" type="email" required placeholder="nombre@prieto.cl"></div></div>
         <div class="field"><label for="i-role">Perfil</label><select class="input" id="i-role" name="role">${Object.values(PROF).map(l => `<option ${l === 'Asociado' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="tools" style="justify-content:flex-end"><button class="btn primary">Enviar invitación</button></div></form></div>
-      <div class="card"><h2>Invitaciones pendientes <span class="pill">${S.invites.length}</span></h2><div class="list">${S.invites.map(x => `<div class="li"><span class="tx"><b>${esc(x.name)}</b><small>${esc(x.mail)} · ${x.role} · enviada el ${short(x.date)}</small></span><button class="link" data-ireend="${x.id}">Reenviar</button><button class="link" data-icancel="${x.id}" style="color:var(--crit)">Anular</button></div>`).join('') || '<div class="empty">No hay invitaciones pendientes.</div>'}</div></div></div>`;
+        <div class="tools" style="justify-content:flex-end"><button class="btn primary">Agregar al equipo</button></div></form></div>
+      <div class="card"><h2>Aún no han entrado <span class="pill">${S.invites.length}</span></h2><div class="list">${S.invites.map(x => `<div class="li"><span class="tx"><b>${esc(x.name)}</b><small>${esc(x.mail)} · ${x.role} · agregada el ${short(x.date)}</small></span><button class="link" data-ireend="${x.id}">Dar clave temporal</button><button class="link" data-icancel="${x.id}" style="color:var(--crit)">Quitar</button></div>`).join('') || '<div class="empty">Todas las personas agregadas ya entraron.</div>'}</div></div></div>`;
 }
 function pageHistorial() {
   const people = [...new Set(S.log.map(x => x.who))];
@@ -3422,14 +3445,15 @@ function backupXls() {
 
 /* ===== Render y eventos ===== */
 function render() {
-  const fns = { inicio: pageInicio, pendientes: pagePendientes, bbdd: () => { S.tribTab = 'plazos'; return pageTribunales(); }, causas: () => { S.tribTab = 'cortes'; return pageTribunales(); }, ausencias: () => { S.eqTab = 'ausencias'; return pageEquipo(); }, carga: () => { S.eqTab = 'carga'; return pageEquipo(); }, documentos: pageDocumentos, comercial: pageComercial, ingreso: pageIngreso, cargando: () => '<div class="authwrap"><p class="muted">Cargando datos del equipo…</p></div>', usuarios: pageUsuarios, historial: pageHistorial, config: pageConfig };
+  const fns = { inicio: pageInicio, pendientes: pagePendientes, bbdd: () => { S.tribTab = 'plazos'; return pageTribunales(); }, causas: () => { S.tribTab = 'cortes'; return pageTribunales(); }, ausencias: () => { S.eqTab = 'ausencias'; return pageEquipo(); }, carga: () => { S.eqTab = 'carga'; return pageEquipo(); }, documentos: pageDocumentos, comercial: pageComercial, ingreso: pageIngreso, clave: pageClave, cargando: () => '<div class="authwrap"><p class="muted">Cargando datos del equipo…</p></div>', usuarios: pageUsuarios, historial: pageHistorial, config: pageConfig };
   if (!fns[S.page]) S.page = 'inicio';
-  if (!ME.yo) S.page = CARGANDO ? 'cargando' : 'ingreso';
+  if (!ME.yo) S.page = CARGANDO ? 'cargando' : CLAVE_PEND ? 'clave' : 'ingreso';
+  else if (S.page === 'clave') S.page = 'inicio';
   if (S.page === 'carga' && !isSup()) S.page = 'ausencias';
   if (S.page === 'config' && !isSup()) S.page = 'inicio';
   if (S.page === 'usuarios' && !isAdmin()) S.page = 'inicio';
   if (S.page === 'historial' && !isAdmin() && !isSup()) S.page = 'inicio'; // lo ven supervisores y quien administra usuarios
-  document.body.classList.toggle('auth', S.page === 'ingreso' || S.page === 'cargando');
+  document.body.classList.toggle('auth', ['ingreso', 'cargando', 'clave'].includes(S.page));
   renderNav();
   document.querySelectorAll('[data-role]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.role === S.role)));
   document.getElementById('main').innerHTML = fns[S.page]();
@@ -3507,6 +3531,8 @@ document.addEventListener('click', e => {
   if (d.notif) { const n = NF(me())[+d.notif]; n.unread = false; S.notifOpen = false; go(n.go); if (n.doc) docDetail(S.docs.find(x => x.id === n.doc)); return; }
   if (d.role) return;
   if (d.logout !== undefined) return salir();
+  if (d.clave !== undefined) return claveDialog();
+  if (d.verclave) { const i = document.getElementById(d.verclave), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; t.textContent = ver ? 'Ocultar' : 'Mostrar'; t.setAttribute('aria-pressed', String(ver)); return i.focus(); }
 
   if (d.go) return go(d.go);
   if (d.set) { const i = d.set.indexOf(':'); S[d.set.slice(0, i)] = d.set.slice(i + 1); return render(); }
@@ -3648,6 +3674,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = n => f.elements[n].value.trim();
   if (f.id === 'f-login') return ingresar(f);
+  if (f.id === 'f-clave1' || f.id === 'f-clave') return cambiarClave(f);
   if (f.id === 'f-ap') {
     const a = S.appeals.find(x => x.id === +v('aid')), el = f.elements, pick = n => el[n] ? [...(el[n].length ? el[n] : [el[n]])].find(x => x.checked)?.value : null;
     if (el.car) { a.car = v('car') || a.car; a.type = v('type'); a.sala = v('sala'); a.relator = v('relator'); a.num = el.num.value ? +el.num.value : null; if ((el.who.value || null) !== (a.who || null)) assignAppeal(a, el.who.value); }
@@ -3793,12 +3820,12 @@ window.addEventListener('hashchange', () => { S.page = location.hash.slice(1); r
    esa clave no permite leer nada (lo bloquea la base). */
 const SB_URL = 'https://rxxncgasflxgutmfwspu.supabase.co';
 const SB_KEY = 'sb_publishable_1S5Q-f8ZAdsT16wA6BLk-Q_L0umN_D9';
-let SES = null, CARGANDO = false;
+let SES = null, CARGANDO = false, CLAVE_PEND = false, CLAVE_USADA = '';
 try { SES = JSON.parse(localStorage.getItem('sesionEquipo')); } catch (_) {}
 const guardaSes = x => { SES = x; try { x ? localStorage.setItem('sesionEquipo', JSON.stringify(x)) : localStorage.removeItem('sesionEquipo'); } catch (_) {} };
 
-async function sbAuth(path, body, tok) {
-  const r = await fetch(SB_URL + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body || {}) });
+async function sbAuth(path, body, tok, method = 'POST') {
+  const r = await fetch(SB_URL + '/auth/v1/' + path, { method, headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.msg || j.error_description || j.message || 'Error ' + r.status), { status: r.status, code: j.error_code || j.code || '' });
   return j;
@@ -3824,38 +3851,65 @@ async function dbTodo(path) {
   }
 }
 
-/* ----- Ingreso con código por correo ----- */
+/* ----- Ingreso con correo y contraseña ----- */
+const SIN_RED = 'No se pudo conectar. Revisa tu conexión a internet y vuelve a intentarlo.';
+const conClave = (email, password) => sbAuth('token?grant_type=password', { email, password });
 async function ingresar(f) {
   const box = document.getElementById('li-msg'), btn = f.querySelector('.btn.primary');
   const msg = h => { box.innerHTML = h ? `<div class="notice">${h}</div>` : ''; };
-  const val = n => (f.elements[n] ? f.elements[n].value.trim() : '');
-  btn.disabled = true;
+  const mail = f.elements.mail.value.trim().toLowerCase(), pass = f.elements.pass.value;
+  if (!/^[^@\s]+@prieto\.cl$/.test(mail)) return msg('Usa tu correo del estudio, terminado en @prieto.cl.');
+  if (!pass) return msg('Escribe tu contraseña.');
+  btn.disabled = true; msg('Entrando…');
   try {
-    if (!S.loginMail) {
-      const mail = val('mail').toLowerCase();
-      if (!/^[^@\s]+@prieto\.cl$/.test(mail)) return msg('Usa tu correo del estudio, terminado en @prieto.cl.');
-      msg('Enviando el código…');
-      const vuelta = /^https?:$/.test(location.protocol) ? '?redirect_to=' + encodeURIComponent(location.origin + location.pathname) : '';
-      await sbAuth('otp' + vuelta, { email: mail, create_user: false });
-      S.loginMail = mail; return render();
-    }
-    const code = val('code').replace(/\s/g, '');
-    if (!/^\d{6,8}$/.test(code)) return msg('Escribe el código de números que te llegó por correo.');
-    msg('Revisando el código…');
-    guardaSes(await sbAuth('verify', { type: 'email', email: S.loginMail, token: code }));
-    S.loginMail = '';
+    guardaSes(await conClave(mail, pass)); CLAVE_USADA = pass;
     await entrar();
   } catch (err) {
-    if (err.status === 429) return msg('Pediste muchos códigos seguidos. Espera unos minutos y vuelve a intentarlo.');
-    if (/signup|not found|not allowed/i.test(err.message + err.code)) return msg('Ese correo no tiene invitación. Pide a quien administra usuarios que te invite.');
-    if (/expired|invalid|otp/i.test(err.message + err.code)) return msg('El código no es correcto o ya venció. Revisa el último correo o pide otro con «Usar otro correo».');
-    msg('No se pudo conectar. Revisa tu conexión a internet y vuelve a intentarlo.'); console.error(err);
+    if (err.status === 429) return msg('Hubo muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.');
+    if (err.code === 'email_not_confirmed') return msg('Tu cuenta aún no está confirmada. Avisa a quien administra usuarios.');
+    if (err.status === 400) return msg('El correo o la contraseña no coinciden. Revisa mayúsculas y espacios.');
+    msg(SIN_RED); console.error(err);
+  } finally { btn.disabled = false; }
+}
+// La marca «clave_propia» queda en la cuenta al crear la contraseña. Es una guía de la pantalla, no un permiso:
+// quién puede leer o cambiar datos lo decide siempre la base.
+const tieneClave = () => !!(SES && SES.user && SES.user.user_metadata && SES.user.user_metadata.clave_propia);
+async function cambiarClave(f) {
+  const primera = f.id === 'f-clave1', el = f.elements, nueva = el.nueva.value, mail = String(SES && SES.user && SES.user.email || '').toLowerCase();
+  const box = f.querySelector('[data-msg]'), btn = f.querySelector('.btn.primary');
+  const msg = h => { box.innerHTML = h ? `<div class="notice">${h}</div>` : ''; };
+  let actual = primera ? CLAVE_USADA : el.actual.value;
+  if (!primera && !actual) return msg('Escribe tu contraseña actual.');
+  if (nueva.length < CLAVE_MIN) return msg(`La contraseña nueva debe tener al menos ${CLAVE_MIN} caracteres.`);
+  if (new TextEncoder().encode(nueva).length > 72) return msg('La contraseña nueva es demasiado larga. Usa una más corta.');
+  if (nueva.toLowerCase().includes(mail.split('@')[0])) return msg('La contraseña nueva no puede incluir tu correo.');
+  if (new Set(nueva.toLowerCase()).size < 5) return msg('La contraseña nueva repite muy pocos caracteres. Elige otra.');
+  if (nueva === actual) return msg('La contraseña nueva debe ser distinta de la actual.');
+  if (nueva !== el.rep.value) return msg('Las dos contraseñas nuevas no son iguales.');
+  btn.disabled = true; msg('Guardando…');
+  try {
+    // Comprueba la contraseña actual, así nadie la cambia desde un computador que quedó abierto
+    if (!primera) {
+      try { guardaSes(await conClave(mail, actual)); }
+      catch (err) { if (err.status === 400) return msg('La contraseña actual no es correcta.'); throw err; }
+    }
+    const user = await sbAuth('user', { password: nueva, data: { clave_propia: true }, ...(actual ? { current_password: actual } : {}) }, await tok(), 'PUT');
+    guardaSes({ ...SES, user }); CLAVE_USADA = '';
+    if (primera) { CLAVE_PEND = false; await entrar(); } else dlg.close();
+    toast(primera ? 'Tu contraseña quedó guardada' : 'Contraseña cambiada');
+  } catch (err) {
+    if (err.status === 429) return msg('Hubo muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.');
+    if (err.code === 'same_password') return msg('La contraseña nueva debe ser distinta de la actual.');
+    if (err.code === 'weak_password') return msg('Esa contraseña es fácil de adivinar. Elige una más larga o menos común.');
+    if (err.status === 401 || err.status === 403 || /reauth|current_password|session|refresh_token/i.test(err.code)) { dlg.close(); return salir('Por seguridad, vuelve a entrar y cambia la contraseña de nuevo.'); }
+    if (err.status) { console.error(err); return msg('No se pudo guardar la contraseña. Avisa a quien administra usuarios: ' + esc(err.message)); }
+    msg(SIN_RED); console.error(err);
   } finally { btn.disabled = false; }
 }
 
 async function salir(aviso) {
   const t = SES && SES.access_token;
-  guardaSes(null); ME.yo = null; S.loginMail = ''; S.authTab = 'entrar';
+  guardaSes(null); ME.yo = null; CLAVE_PEND = false; CLAVE_USADA = '';
   if (t) sbAuth('logout', {}, t).catch(() => {});
   go('ingreso'); if (aviso) toast(aviso);
 }
@@ -3982,6 +4036,12 @@ async function cargar() {
 async function entrar() {
   CARGANDO = true; ME.yo = null; render();
   try {
+    // Sin contraseña propia todavía: primero la crea. Se confirma con el servidor por si ya la cambió en otro equipo
+    if (!tieneClave()) {
+      const t = await tok(); guardaSes({ ...SES, user: await sbAuth('user', null, t, 'GET') });
+      if (!tieneClave()) { CLAVE_PEND = true; return; }
+    }
+    CLAVE_USADA = '';
     await cargar();
     const yo = TEAM.find(t => t.mail === String(SES.user && SES.user.email || '').toLowerCase());
     if (!yo) return salir('Tu correo no está en la lista del equipo. Pide a quien administra usuarios que te agregue.');
@@ -3992,7 +4052,7 @@ async function entrar() {
     if (location.hash.slice(1) !== S.page) location.hash = S.page;
   } catch (err) {
     console.error(err);
-    if (err.status === 401 || err.status === 400 || err.status === 403) return salir('Tu sesión venció. Vuelve a entrar con tu correo.');
+    if (err.status === 401 || err.status === 400 || err.status === 403) return salir('Tu sesión venció. Vuelve a entrar con tu correo y contraseña.');
     toast('No se pudieron cargar los datos. Revisa tu conexión y recarga la página.');
   } finally { CARGANDO = false; render(); }
 }
@@ -4458,12 +4518,24 @@ async function syncUsuarios() {
     SNAP_U.set(t.id, f);
   }
 }
-// Invitación real: crea a la persona en el equipo y le envía el correo de acceso (función «invitar» de Supabase)
-async function enviarInvitacion(correo) {
-  const r = await fetch(SB_URL + '/functions/v1/invitar', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await tok(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ correo, volver: /^https?:$/.test(location.protocol) ? location.origin + location.pathname : undefined }) }).catch(() => null);
-  const j = r ? await r.json().catch(() => ({})) : {};
-  if (!r || !r.ok) throw new Error(j.error || 'La función de invitación aún no está activa en Supabase.');
+// Las cuentas se crean en Supabase con una clave temporal: la página agrega a la persona al equipo y muestra los pasos
+const CLAVE_ABC = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function claveTemporal() {
+  let s = ''; while (s.length < 16) { const [n] = crypto.getRandomValues(new Uint8Array(1)); if (n < 224) s += CLAVE_ABC[n % 56]; }
+  return s.match(/.{4}/g).join('-');
+}
+function pasosCuenta(nombre, mail) {
+  const clave = claveTemporal();
+  openDlg(`<div class="dlg" style="max-width:520px" aria-labelledby="iv-t"><header><h2 id="iv-t">Clave temporal para ${esc(nombre)}</h2>${closeBtn}</header>
+    <ol class="steps"><li>Abre <a href="https://supabase.com/dashboard/project/${SB_URL.match(/\/\/(\w+)/)[1]}/auth/users" target="_blank" rel="noopener">Supabase › Authentication › Users</a>.</li>
+      <li>Si <code>${esc(mail)}</code> ya aparece en la lista, ábrelo y elige <b>Delete user</b>. Solo se borra su acceso: sus pendientes y datos de esta página se conservan.</li>
+      <li>Elige <b>Add user › Create new user</b>.</li>
+      <li>Correo: <code>${esc(mail)}</code></li>
+      <li>Contraseña: <code>${clave}</code></li>
+      <li>Deja marcado <b>Auto Confirm User</b> y presiona <b>Create user</b>.</li>
+      <li>Entrégale la clave en persona o por teléfono. Al entrar, la página le pedirá crear la suya.</li></ol>
+    <div class="notice info">Esta clave no se guarda aquí. Si cierras la ventana antes de usarla, aparecerá otra distinta.</div>
+    <footer><button type="button" class="btn primary" data-close>Listo</button></footer></div>`);
 }
 const PERFIL_DE = l => Object.keys(PROF).find(k => PROF[k] === l) || 'asociado';
 document.addEventListener('submit', async e => {
@@ -4482,23 +4554,20 @@ document.addEventListener('submit', async e => {
     TEAM.push(p); S.prof[p.id] = row.perfil; S.perm[p.id] = {}; S.notifs[p.id] = []; S.favs[p.id] = []; SNAP_U.set(p.id, usrFila(p.id));
     S.invites.unshift({ id: ++seq, dbid: row.id, name: row.nombre, mail, role: PROF[row.perfil], date: TODAY });
     render();
-    try { await enviarInvitacion(mail); toast(`Invitación enviada a ${row.nombre} (${mail})`); }
-    catch (err) { openDlg(`<div class="dlg dlg-sm" aria-labelledby="iv-t"><header><h2 id="iv-t">Falta enviar el correo</h2>${closeBtn}</header>
-      <p>${esc(row.nombre)} ya quedó en el equipo, pero el correo de invitación no salió (${esc(err.message)}).</p>
-      <p class="muted">Envíalo desde Supabase › Authentication › Users › Invite user, con el correo <b>${esc(mail)}</b>. Después podrá entrar con su correo como todos.</p>
-      <footer><button type="button" class="btn primary" data-close>Entendido</button></footer></div>`); }
-  } catch (err) { console.error(err); toast(/duplicate|unique/i.test(err.message) ? 'Esa sigla o ese correo ya existen' : 'No se pudo crear la invitación: ' + err.message); }
+    pasosCuenta(row.nombre, mail);
+  } catch (err) { console.error(err); toast(/duplicate|unique/i.test(err.message) ? 'Esa sigla o ese correo ya existen' : 'No se pudo agregar a la persona: ' + err.message); }
   finally { bt.disabled = false; }
 }, true);
 document.addEventListener('click', e => {
+  const k = e.target.closest('[data-nuevaclave]'); if (k) { e.stopImmediatePropagation(); const p = P(k.dataset.nuevaclave); return pasosCuenta(p.name, p.mail); }
   const r = e.target.closest('[data-ireend]'), c = e.target.closest('[data-icancel]');
   if (r) { e.stopImmediatePropagation(); const x = S.invites.find(q => q.id === +r.dataset.ireend);
-    enviarInvitacion(x.mail).then(() => toast(`Invitación reenviada a ${x.name}`), err => toast('No se pudo reenviar (' + err.message + '). Envíala desde Supabase › Authentication › Users › Invite user.')); }
+    pasosCuenta(x.name, x.mail); }
   if (c) { e.stopImmediatePropagation(); const x = S.invites.find(q => q.id === +c.dataset.icancel);
-    askConfirm('¿Anular la invitación?', `${x.name} quedará fuera del equipo y no podrá entrar.`, 'Anular', async () => {
+    askConfirm('¿Quitar del equipo?', `${x.name} quedará fuera del equipo y no podrá ver los datos.`, 'Quitar', async () => {
       try { await db('personas?id=eq.' + x.dbid, { method: 'PATCH', prefer: 'return=minimal', body: { activo: false } });
         S.invites = S.invites.filter(q => q !== x); const i = TEAM.findIndex(t => t.id === pid(x.dbid)); if (i >= 0) STAFF.push(...TEAM.splice(i, 1));
-        render(); toast(`Invitación a ${x.name} anulada`); } catch (err) { toast('No se pudo anular: ' + err.message); } }); }
+        render(); toast(`${x.name} quedó fuera del equipo`); } catch (err) { toast('No se pudo quitar: ' + err.message); } }); }
 }, true);
 // Formulario de invitación con la sigla
 { const _usr = pageUsuarios;
@@ -5136,7 +5205,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     history.replaceState(null, '', location.pathname + location.search + '#inicio');
   } else if (h.get('error_description') || h.get('error')) {
     history.replaceState(null, '', location.pathname + location.search + '#ingreso');
-    S.loginErr = /expired/i.test(h.get('error_code') || h.get('error_description') || '') ? 'El enlace ya venció o ya se usó. Pide un correo nuevo.' : 'No se pudo entrar con ese enlace. Pide un correo nuevo.';
+    S.loginErr = /expired/i.test(h.get('error_code') || h.get('error_description') || '') ? 'El enlace ya venció o ya se usó. Entra con tu correo y contraseña.' : 'No se pudo entrar con ese enlace. Entra con tu correo y contraseña.';
   }
 })();
 if (SES) entrar(); else { S.page = 'ingreso'; render(); if (S.loginErr) { const b = document.getElementById('li-msg'); if (b) b.innerHTML = `<div class="notice">${S.loginErr}</div>`; } }
