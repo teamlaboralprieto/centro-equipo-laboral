@@ -2316,9 +2316,9 @@ S.wall = [];
 /* ===== Repositorio de documentos: una sola lista, se llega al documento con filtros ===== */
 const KINDS = { asesoria: 'Asesoría', judicial: 'Judicial', informe: 'Informes de juicios' };
 const DOCTYPES = {
-  asesoria: ['Contratos', 'Anexos de contrato', 'Cartas de despido', 'Finiquitos', 'RIOHS', 'Cartas de amonestación', 'Protocolo Ley Karin'],
-  judicial: ['Contestaciones', 'Avenimientos', 'Minutas audiencia preparatoria', 'Minutas audiencia de juicio', 'Recursos', 'Reclamación de procedimiento monitorio', 'Reclamo judicial de multa'],
-  informe: ['Respuesta auditores', 'Informes internos'],
+  asesoria: ['Cartas de despido', 'Finiquitos', 'Reglamentos y protocolos', 'Amonestaciones'],
+  judicial: ['Demandas', 'Contestaciones', 'Reclamos de multa', 'Minutas de audiencia', 'Recursos', 'Avenimientos'],
+  informe: ['Respuestas a auditores', 'Informes internos de juicios'],
 };
 const PROCS = ['Ordinario', 'Tutela', 'Monitorio', 'Otro'];
 const DOC_CLIENTS = [];
@@ -5316,7 +5316,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   // Secciones y orden. Los tipos de cada una vienen de la tabla tipos_documento
   Object.keys(KINDS).forEach(k => delete KINDS[k]);
   Object.assign(KINDS, { judicial: 'Judicial', asesoria: 'Asesoría', informe: 'Informes', administrativo: 'Administrativo' });
-  DOCTYPES.administrativo = [];
+  DOCTYPES.administrativo = ['Plan comercial equipo laboral', 'Forma de cobro de asuntos laborales'];
   S.dType = 'todos'; S.dCli = 'todos'; S.dJui = 'todos'; S.dAut = 'todos';
   const KCOL = { judicial: 'blue', asesoria: 'sand', informe: 'teal', administrativo: 'slate' };
   let CLIENTES = [];
@@ -5364,7 +5364,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     return {
       tipos: grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => `<button type="button" class="dtp-i ${n(t) ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}">${esc(nomTipo(t))}</button>`).join('')}`).join(''),
       cab: cab(esc(nomTipo(T)), FRASE[conTipo ? T : T.split('|')[0]] || FRASE.todos, `<select class="btn sm dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))}</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>`),
-      fil: `${filtra ? '<button type="button" class="mas" data-docclr>Limpiar</button>' : ''}${sel('doc-cli', 'dCli', 'Clientes', cl)}${T !== 'favs' && (T === 'todos' || T.startsWith('judicial|')) ? sel('doc-jui', 'dJui', 'Tipos de juicio', jui) : ''}${sel('doc-aut', 'dAut', 'Autores', aut)}`,
+      fil: `${filtra ? '<button type="button" class="mas" data-docclr>Limpiar</button>' : ''}${cm.size || S.dCli !== 'todos' ? sel('doc-cli', 'dCli', 'Clientes', cl) : ''}${T !== 'favs' && (T === 'todos' || T.startsWith('judicial|')) ? sel('doc-jui', 'dJui', 'Tipos de juicio', jui) : ''}${sel('doc-aut', 'dAut', 'Autores', aut)}`,
       lista: list.length ? `<div class="caja"><div class="list" data-sc="docs">${list.map(d => fila(d, words, conTipo)).join('')}</div></div>`
         : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? ' en este tipo. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : 'Aún no hay documentos de este tipo.'}</div>` };
   };
@@ -5441,7 +5441,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .dtp-i:hover{background:var(--hover,#F4F4F5)}.dtp-i[aria-pressed="true"]{background:var(--sunk);font-weight:600;color:var(--ink)}
 .docs .search{flex:1 1 220px;max-width:340px}.docs .search .input{height:28px;padding-top:0;padding-bottom:0;font-size:13px;width:100%}.docs .search svg{width:14px;height:14px}
 .docs .barra{align-items:center}.docs .dtp-sel{display:none}
-.lr[data-lr="docs"]{--lc:minmax(0,1fr) 210px 44px 84px 98px;cursor:pointer}.lr[data-lr="docs1"]{--lc:minmax(0,1fr) 44px 84px 98px;cursor:pointer}
+.lr[data-lr="docs"]{--lc:minmax(0,1fr) 264px 44px 84px 98px;cursor:pointer}.lr[data-lr="docs1"]{--lc:minmax(0,1fr) 44px 84px 98px;cursor:pointer}
 .lr[data-lr^="docs"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="docs"] .dacts{display:flex;gap:8px;justify-content:flex-end}.lr[data-lr^="docs"]:hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .dtcols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1000px){.bd.docs{grid-template-columns:minmax(0,1fr)}.bd.docs>section:first-child{display:none}.docs .cab .dtp-sel{display:block;max-width:180px}.dtcols{grid-template-columns:minmax(0,1fr)}}
