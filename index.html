@@ -1411,9 +1411,9 @@ body { background: #FFFFFF; }
 .colrow { padding-top: 9px; padding-bottom: 9px; }
 
 /* Etiquetas de categoría: texto con un punto de color, sin relleno */
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate) { background: #FFFFFF; border: 1px solid #E6E6E8; color: var(--ink); gap: 6px; }
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate)::before { content: ""; width: 7px; height: 7px; border-radius: 2px; flex: none; }
-.pill.blue::before { background: #2B5FD9; } .pill.violet::before { background: #8E4EC6; } .pill.teal::before { background: #12A594; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate) { background: #FFFFFF; border: 1px solid #E6E6E8; color: var(--ink); gap: 6px; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate)::before { content: ""; width: 7px; height: 7px; border-radius: 2px; flex: none; }
+.pill.blue::before { background: #2B5FD9; } .pill.violet::before { background: #8E4EC6; } .pill.corte::before { background: #243B6B; } .pill.teal::before { background: #12A594; }
 .pill.pink::before { background: #D6409F; } .pill.indigo::before { background: #5B5BD6; } .pill.sand::before { background: #C08532; } .pill.slate::before { background: #8B8D98; }
 /* Estados: texto de color, sin relleno */
 .pill:is(.ok, .warn, .crit) { background: transparent; padding-left: 0; padding-right: 0; }
@@ -1448,8 +1448,8 @@ body { background: #FFFFFF; }
   --row-pad: 9px; --col-gap: 16px; }
 
 /* 1. Categoría: punto cuadrado de color y texto gris oscuro, sin fondo ni contorno */
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat) { background: none; border: 0; padding: 0; border-radius: 0; color: var(--g-ink); font-weight: 500; font-size: var(--fs-cell); gap: 7px; }
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat)::before { content: ""; width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat) { background: none; border: 0; padding: 0; border-radius: 0; color: var(--g-ink); font-weight: 500; font-size: var(--fs-cell); gap: 7px; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat)::before { content: ""; width: 8px; height: 8px; border-radius: 2px; flex: none; }
 .pill.cat::before { background: var(--c); }
 .ev .et .k { color: var(--g-ink); font-weight: 500; }
 .ev .et .k::before { width: 8px; height: 8px; border-radius: 2px; }
@@ -1513,7 +1513,7 @@ th, .tablewrap thead th { font-size: var(--fs-head) !important; font-weight: 600
 .adot { width: 8px !important; height: 8px !important; border-radius: 2px !important; }
 /* Categorías, estados y personas alineados a la izquierda de su columna: los cuadritos parten a la misma altura */
 .li > .pill, .li > .who-chip, .li > .seg.mini, td .pill { justify-content: flex-start !important; text-align: left !important; }
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat) { align-items: center; line-height: 1.3; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat) { align-items: center; line-height: 1.3; }
 /* Barras de ausencia en los calendarios: fondo neutro con el cuadrado de categoría */
 .tl-bar, button.tl-bar { background: #F4F4F5 !important; color: var(--g-ink) !important; border: 1px solid #E6E6E8 !important; box-shadow: none !important; outline: 0 !important; font-weight: 500 !important; gap: 6px; }
 .tl-bar::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--a); flex: none; }
@@ -1546,8 +1546,8 @@ button.tl-bar:hover { background: #ECECEE !important; }
 
 /* ===== Armonización 3: alineación de cuadritos y archivos ===== */
 /* El cuadrito de categoría queda a la altura de la primera línea del texto, aunque el nombre ocupe dos líneas */
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat), .ev .et .k, .tl-bar { align-items: flex-start !important; }
-.pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat)::before, .ev .et .k::before, .tl-bar::before { margin-top: calc((1.3em - 8px) / 2); }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat), .ev .et .k, .tl-bar { align-items: flex-start !important; }
+.pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat)::before, .ev .et .k::before, .tl-bar::before { margin-top: calc((1.3em - 8px) / 2); }
 .tl-bar { align-items: center !important; }
 .tl-bar::before { margin-top: 0; }
 /* Tipo de archivo: metadato en gris, sin relleno */
@@ -1582,8 +1582,8 @@ button.tl-bar:hover { background: #ECECEE !important; }
   .prose .li .tx > :is(b, small) { white-space: normal; }
 
   /* Etiquetas en una línea, recortables */
-  .pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat) { display: inline-block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
-  .pill:is(.blue, .violet, .teal, .pink, .indigo, .sand, .slate, .cat)::before { display: inline-block; margin: 0 7px 0 0 !important; vertical-align: 0; }
+  .pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat) { display: inline-block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+  .pill:is(.blue, .violet, .teal, .pink, .corte, .indigo, .sand, .slate, .cat)::before { display: inline-block; margin: 0 7px 0 0 !important; vertical-align: 0; }
   .pill:is(.ok, .warn, .crit, .neutral), .who-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
   /* Listas dentro de tarjetas (Mi día, Ausencias, Plan comercial): una fila, sin bajar elementos */
@@ -2136,8 +2136,8 @@ const S = { sel: { asg: new Set(), venc: new Set() }, iniDias: 7, iniUrg: 'alta'
 /* ===== Base de plazos y audiencias (llega desde el archivo externo, con responsable) ===== */
 const EVK = { contestacion: 'Contestación', prep: 'Preparatoria', juicio: 'Juicio', unica: 'Audiencia única', esp: 'Audiencia especial', comp: 'Comparendo Inspección', xPRN: 'Nulidad', xR: 'Reclamo monitorio', xPRIC: 'Revisar ingreso Corte', xPRI: 'Revisar proveído causa nueva', xRECL: 'Fecha límite reclamo judicial multa', xF: 'Fallo', xPAV: 'Pago avenimiento', xPRIT: 'Revisar ingreso nuevo tribunal', xRE: 'Revisar estado', xOJV: 'Revisar visualización en portal' };
 const AUD = new Set(['prep', 'juicio', 'unica', 'esp', 'comp']);
-// Un color por tipo de evento: preparatoria azul, juicio violeta, única verde azulado, contestación rosa; plazos y revisiones en gris pizarra
-const EVC = { prep: 'blue', juicio: 'violet', unica: 'teal', esp: 'violet', comp: 'teal', contestacion: 'pink' };
+// Un color por tipo de evento: preparatoria azul, juicio violeta, única verde azulado, contestación rosa; todo lo que va a la Corte, azul marino; los demás plazos en gris pizarra
+const EVC = { prep: 'blue', juicio: 'violet', unica: 'teal', esp: 'violet', comp: 'teal', contestacion: 'pink', xPRN: 'corte', xPRIC: 'corte' };
 const evC = e => EVC[e.type] || 'slate';
 const E = (date, time, type, car, rit, court, who, client, hours) => ({ id: ++seq, date, time, type, car, rit, court, who, client, hours });
 // Plazos y audiencias: se cargan desde Supabase al iniciar sesión
@@ -2425,7 +2425,7 @@ function pageInicio() {
   const id = me(), a = active(id), code = P(id).code;
   const isAud = e => AUD.has(e.type);
   const todayAll = [...EVENTS.filter(e => e.date === TODAY && AUD.has(e.type)).map(e => ({ k: 'e', o: e, time: e.time, label: EVK[e.type], pill: evC(e), car: evCar(e), sub: `${e.rit} · ${e.court}`, who: e.who, aud: isAud(e) })),
-    ...S.appeals.filter(x => x.hearing === TODAY).map(x => ({ k: 'a', o: x, time: null, label: 'Alegato', pill: 'violet', car: x.car, sub: `Rol ${x.rol} · ${x.court}`, who: x.who, aud: true }))]
+    ...S.appeals.filter(x => x.hearing === TODAY).map(x => ({ k: 'a', o: x, time: null, label: 'Alegato', pill: 'corte', car: x.car, sub: `Rol ${x.rol} · ${x.court}`, who: x.who, aud: true }))]
     .sort((p, q) => (p.time || '99').localeCompare(q.time || '99'));
   // Fila de agenda (solo informa: se marca como hecho en su detalle o en Pendientes); al presionarla abre su detalle; en los eventos la carátula va primero
   const evTime = t => { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && e.time ? e.time : ''; };
@@ -2494,7 +2494,7 @@ function dueCell(t) {
 // Etiqueta de «Tipo»: los eventos usan el color de su tipo; gestión en índigo y asesoría en arena
 function typePill(t) {
   const k = kindOf(t);
-  if (k === 'evento') { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e ? `<span class="pill ${evC(e)}">${EVK[e.type]}</span>` : '<span class="pill violet">Alegato</span>'; }
+  if (k === 'evento') { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e ? `<span class="pill ${evC(e)}">${EVK[e.type]}</span>` : '<span class="pill corte">Alegato</span>'; }
   return `<span class="pill ${k === 'gestion' ? 'indigo' : k === 'comercial' ? 'teal' : k === 'administrativo' ? 'slate' : 'sand'}">${KIND_L[k]}</span>`;
 }
 const urgCell = t => t.urg ? `<span class="pill ${URG[t.urg][1]}">${URG[t.urg][0]}</span>` : '';
@@ -2591,9 +2591,9 @@ function pageCortes() {
   const orden = ['en_tabla', 'pendientes', 'alegadas'];
   const lista = () => { const it = S.appeals.filter(a => (S.apClass === 'todas' || apClass(a) === S.apClass) && pass(a)).sort((a, b) => orden.indexOf(apClass(a)) - orden.indexOf(apClass(b)) || (apClass(a) === 'alegadas' ? (b.hearing || '').localeCompare(a.hearing || '') : (a.hearing || '9').localeCompare(b.hearing || '9')) || (a.num || 99) - (b.num || 99));
     return it.length ? `<div class="caja"><div class="list agenda" data-sc="rclista">${it.map(a => { const h = a.hearing;
-      return `<div class="li lr ${apClass(a) === 'alegadas' ? 'done' : ''}" data-lr="bd" data-aprow="${a.id}" tabindex="0" role="button" aria-label="Ver ${esc(causa(a))}"><span class="time ${h === TODAY ? 'warn' : ''}">${h === TODAY ? 'Hoy' : h ? `${DIA[pd(h).getDay()]} ${short(h)}` : 'Sin fecha'}</span><span class="h">${a.num ? 'N° ' + a.num : '—'}</span><span class="tx"><b>${esc(causa(a))}</b><small>Rol ${a.rol} · ${esc(a.court)}</small></span><span>${a.type && a.type !== 'Por definir' ? `<span class="pill violet">${esc(a.type)}</span>` : '<span class="g">Por definir</span>'}</span><span class="g">${quien(a)}</span><span class="g">${a.sala ? esc(a.sala) + ' Sala' : '—'}</span><span class="c-fin">${estado(a)}</span></div>`; }).join('')}</div></div>` : '<div class="empty">No hay causas con los filtros elegidos.</div>'; };
+      return `<div class="li lr ${apClass(a) === 'alegadas' ? 'done' : ''}" data-lr="bd" data-aprow="${a.id}" tabindex="0" role="button" aria-label="Ver ${esc(causa(a))}"><span class="time ${h === TODAY ? 'warn' : ''}">${h === TODAY ? 'Hoy' : h ? `${DIA[pd(h).getDay()]} ${short(h)}` : 'Sin fecha'}</span><span class="h">${a.num ? 'N° ' + a.num : '—'}</span><span class="tx"><b>${esc(causa(a))}</b><small>Rol ${a.rol} · ${esc(a.court)}</small></span><span>${a.type && a.type !== 'Por definir' ? `<span class="pill corte">${esc(a.type)}</span>` : '<span class="g">Por definir</span>'}</span><span class="g">${quien(a)}</span><span class="g">${a.sala ? esc(a.sala) + ' Sala' : '—'}</span><span class="c-fin">${estado(a)}</span></div>`; }).join('')}</div></div>` : '<div class="empty">No hay causas con los filtros elegidos.</div>'; };
   // Disponibilidad: las dos semanas usan la misma tabla; en la próxima, la fila propia se responde ahí mismo
-  const AVT = { asig: '<span class="pill violet">Alega</span>', si: '<span class="pill ok">Sí</span>', no: '<span class="pill crit">No</span>', fuera: '<span class="g">Ausente</span>' };
+  const AVT = { asig: '<span class="pill corte">Alega</span>', si: '<span class="pill ok">Sí</span>', no: '<span class="pill crit">No</span>', fuera: '<span class="g">Ausente</span>' };
   const mine = S.alegAvail[me()], people = TEAM.filter(p => p.id !== 'av').sort((a, b) => (b.id === me()) - (a.id === me()));
   const tablaDisp = (lun, fn, edita) => { const dias = [0, 1, 2, 3, 4].map(i => add(lun, i)), dia = d => `${cap(DIA[pd(d).getDay()])} ${pd(d).getDate()}`;
     const celda = (p, d, i) => { const fer = feriado(d), fuera = awayOn(p.id, d);
