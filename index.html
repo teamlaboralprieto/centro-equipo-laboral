@@ -2731,7 +2731,7 @@ function pageEquipo() {
     const stat = p => cargaStat(p.id);
     const ST = Object.fromEntries(people.map(p => [p.id, stat(p)]));
     const when = t => { const e = t.ev ? EVENTS.find(x => x.id === t.ev) : null;
-      return !t.due ? '<span class="c2">Sin fecha</span>' : t.due < TODAY ? `<span class="c2 crit">Venció ${short(t.due)}</span>` : `<span class="c2 ${t.due === TODAY ? 'warn' : ''}">${t.due === TODAY ? 'Hoy' : DIA[pd(t.due).getDay()] + ' ' + pd(t.due).getDate()}${e && e.time ? ' · ' + e.time : ''}</span>`; };
+      return !t.due ? '<span class="c2">Sin fecha</span>' : t.due < TODAY ? `<span class="c2 crit">Venció ${short(t.due)}</span>` : `<span class="c2 ${t.due === TODAY ? 'warn' : ''}">${t.due === TODAY ? 'Hoy' : t.due > add(TODAY, 7) ? short(t.due) : DIA[pd(t.due).getDay()] + ' ' + pd(t.due).getDate()}${e && e.time ? ' · ' + e.time : ''}</span>`; };
     const nm = id => id === me() ? 'Tú' : P(id).name;
     const tb = `<section class="panel tabstrip"><div class="panel-bar">${tabs('cgTab', [['resumen', 'Resumen'], ['personas', 'Por persona'], ['encargos', 'Encargos', S.toDel.filter(x => x.by === me()).length + S.tasks.filter(t => t.by === me() && !t.done && t.origin === 'asignado').length]])}</div></section>`;
     const hd = `<div class="phead"><div><h1>Carga del equipo</h1><span class="readonly">Semana del ${short(mon)} al ${short(fri)}</span></div>
@@ -2758,19 +2758,19 @@ function pageEquipo() {
       body = `<div class="cg-sum2"><div class="cg-side">${hrsCard.replace('<h2>Horas de la semana</h2>', '<h2>Carga de la semana</h2>')}${awayCard}</div><div class="cg-side">${todoCard}${encCard}</div></div>`;
     } else if (S.cgTab === 'personas') {
       const item = t => { const bb = t.origin === 'bbdd' || t.origin === 'alegato';
-        return `<div class="wk-it"><span class="tx"><b>${esc(bb ? t.client : t.title)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}</small></span>${when(t)}<span class="c2 num">${fmtH(t.hours)}</span></div>`; };
-      const card = p => { const x = ST[p.id], list = [...x.list].sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+        return `<div class="wk-it" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(bb ? t.client : t.title)}"><span class="tx"><b>${esc(bb ? t.client : t.title)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}</small></span>${when(t)}<span class="c2 num">${fmtH(t.hours)}</span></div>`; };
+      const card = p => { const x = ST[p.id], todo = S.cgPer === 'todos', list = [...(todo ? active(p.id) : x.list)].sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
         const abs = S.abs.filter(a => a.who === p.id && a.type !== 'teletrabajo' && a.req !== 'rechazada' && a.from <= fri && a.to >= mon);
         const groups = WK.map(([k, l, c]) => [l, c, list.filter(t => wkOf(t) === k)]).filter(g => g[2].length);
         return `<article class="card wkcard">
           <header class="wk-head"><span class="av">${ini(p.name)}</span><span class="tx"><b>${p.name}${p.id === me() ? ' (tú)' : ''}</b><small>${p.role.split(' · ')[0]}</small></span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></header>
-          <div class="wk-sum"><span><b class="num">${list.length}</b> pendiente${list.length === 1 ? '' : 's'}</span><span>${x.cap ? `<b class="num">${x.hrs}</b> de ${x.cap} h` : `<b class="num">${x.hrs}</b> h · sin horas disponibles`}</span>${x.venc ? `<span class="crit"><b class="num">${x.venc}</b> vencido${x.venc === 1 ? '' : 's'}</span>` : ''}</div>
+          <div class="wk-sum"><span><b class="num">${list.length}</b> pendiente${list.length === 1 ? '' : 's'}</span><span>${x.cap ? `<b class="num">${x.hrs}</b> de ${x.cap} h${todo ? ' esta semana' : ''}` : `<b class="num">${x.hrs}</b> h · sin horas disponibles`}</span>${x.venc ? `<span class="crit"><b class="num">${x.venc}</b> vencido${x.venc === 1 ? '' : 's'}</span>` : ''}</div>
           <span class="wk-bar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : 100)}%"></i></span>
           ${abs.map(a => `<div class="wk-abs">${ABS[a.type]} ${a.from === a.to ? 'el ' + short(a.from) : `del ${short(a.from)} al ${short(a.to)}`}</div>`).join('')}
-          <div class="wk-groups">${groups.map(([l, c, it]) => `<section class="wk-g"><div class="wk-gh"><span><i style="background:${c}"></i>${l}</span><span class="c2">${it.length} · ${fmtH(it.reduce((s, t) => s + t.hours, 0))}</span></div>${it.map(item).join('')}</section>`).join('') || '<div class="empty">Sin pendientes esta semana.</div>'}</div>
+          <div class="wk-groups">${groups.map(([l, c, it]) => `<section class="wk-g"><div class="wk-gh"><span><i style="background:${c}"></i>${l}</span><span class="c2">${it.length} · ${fmtH(it.reduce((s, t) => s + t.hours, 0))}</span></div>${it.map(item).join('')}</section>`).join('') || `<div class="empty">${todo ? 'Sin pendientes.' : 'Sin pendientes esta semana.'}</div>`}</div>
           <footer class="wk-foot"><button class="btn sm" data-assign="${p.id}">Asignar</button></footer>
         </article>`; };
-      body = `<div class="tools" style="justify-content:flex-end"><button class="btn iconbtn" data-pscroll="-1" aria-label="Personas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Personas siguientes">${ic('next')}</button></div>
+      body = `<div class="tools cab" style="display:flex;justify-content:flex-end;border:0;padding:0">${cabSel('cg-per', 'Qué pendientes ver', [['semana', 'Esta semana'], ['todos', 'Todos los pendientes']], S.cgPer || 'semana')}<button class="btn iconbtn" style="min-width:0" data-pscroll="-1" aria-label="Personas anteriores">${ic('prev')}</button><button class="btn iconbtn" style="min-width:0" data-pscroll="1" aria-label="Personas siguientes">${ic('next')}</button></div>
         <div class="wkrow" id="people-row" tabindex="0" aria-label="Carga de cada persona">${people.map(card).join('')}</div>`;
     } else {
       // Por encargar: lo que aún no se encarga, con la persona sugerida
@@ -3267,7 +3267,7 @@ function askConfirm(title, text, yes, fn, danger = true) {
 }
 const closeBtn = `<button type="button" class="btn iconbtn" data-close aria-label="Cerrar">${ic('x')}</button>`;
 function taskDialog(pre = {}) {
-  const sup = isSup(), type = pre.type || 'asesoria';
+  const sup = isSup() && S.page === 'carga', type = pre.type || 'asesoria'; // asignar a otra persona se hace desde Carga del equipo
   const evs = [...EVENTS].sort((a, b) => a.date.localeCompare(b.date)), mineE = evs.filter(e => e.who === me()), others = evs.filter(e => e.who !== me());
   const evOpt = e => `<option value="${e.id}" ${pre.ev === e.id ? 'selected' : ''}>${EVK[e.type]} · ${DIA[pd(e.date).getDay()]} ${short(e.date)} · ${esc(evCar(e))} · ${e.rit}${e.who !== me() ? ' · ' + first(e.who) : ''}</option>`;
   const urgOpts = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([k, l]) => `<label class="opt"><input type="radio" name="urg" value="${k}" ${k === 'media' ? 'checked' : ''}><span class="pill ${URG[k][1]}" style="padding:0 7px">${l}</span></label>`).join('');
@@ -3283,7 +3283,7 @@ function taskDialog(pre = {}) {
     <fieldset class="field" id="f-urg"><legend>Urgencia</legend><div class="opts">${urgOpts}</div></fieldset>
     <div class="two"><div class="field" id="f-due"><label for="t-due">Fecha</label><input class="input" type="date" id="t-due" name="due" value="${pre.due || TODAY}"></div>
       <div class="field"><label for="t-hours">Tiempo estimado</label><select class="input" id="t-hours" name="hours">${[0.5, 1, 1.5, 2, 3, 4, 6, 8].map(h => `<option value="${h}" ${h === (pre.hours || 1) ? 'selected' : ''}>${fmtH(h)}</option>`).join('')}</select></div></div>
-    ${sup ? `<div class="field"><label for="t-who">Responsable</label><select class="input" id="t-who" name="who"><option value="${me()}">Yo</option>${S.page === 'carga' && !pre.del ? '<option value="todel">Sin asignar · dejar en «Por encargar»</option>' : ''}${TEAM.filter(t => !t.sup).map(t => { const l = cargaStat(t.id); return `<option value="${t.id}" ${pre.who === t.id ? 'selected' : ''}>${t.name} · carga ${l.lv[1].toLowerCase()} (${l.hrs} de ${l.cap} h)</option>`; }).join('')}</select><small>Junto a cada nombre ves su carga de la semana.</small></div>` : ''}
+    ${sup ? `<div class="field"><label for="t-who">Responsable</label><select class="input" id="t-who" name="who"><option value="${me()}">Yo</option>${!pre.del ? '<option value="todel">Sin asignar · dejar en «Por encargar»</option>' : ''}${TEAM.filter(t => !t.sup).map(t => { const l = cargaStat(t.id); return `<option value="${t.id}" ${pre.who === t.id ? 'selected' : ''}>${t.name} · carga ${l.lv[1].toLowerCase()} (${l.hrs} de ${l.cap} h)</option>`; }).join('')}</select><small>Junto a cada nombre ves su carga de la semana.</small></div>` : ''}
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
   syncTask(document.getElementById('f-task'));
 }
@@ -3593,7 +3593,7 @@ const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin =
 function recibir(ref) {
   const [k, idv] = ref.split(':');
   if (k === 'task') { const x = S.tasks.find(q => q.id === +idv); x.ack = true; x.ackAt = TODAY; if (x.ap) { const ap = S.appeals.find(q => q.id === x.ap); if (ap) ap.ack = true; }
-    notify(x.by, `${P(me()).name} acusó recibo: «${tareaTxt(x)}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); return x.byDuda ? 'quien distribuye los alegatos' : P(x.by).name; }
+    notify(x.by, `${P(me()).name} acusó recibo: «${tareaTxt(x)}»`, x.origin === 'alegato' ? 'causas' : P(x.by).sup ? 'carga' : 'pendientes'); return x.byDuda ? 'quien distribuye los alegatos' : P(x.by).name; }
   const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; const de = TEAM.find(t => t.code === x.by);
   if (de) notify(de.id, `${P(me()).name} acusó recibo: «${x.desc}»`, 'comercial'); return codeName(x.by);
 }
@@ -3608,7 +3608,7 @@ function abrirEncargo(ref) {
 // Completa los vencidos seleccionados y avisa a quien los encargó
 function completarSel() {
   const l = [...S.sel.venc].map(r => S.tasks.find(t => t.id === +r.split(':')[1])).filter(t => t && !t.done && completable(t));
-  l.forEach(x => { x.done = true; x.recent = false; x.prog = false; x.doneAt = TODAY; taskToEv(x); if (x.by && x.by !== me() && x.by !== 'sistema') notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes'); });
+  l.forEach(x => { x.done = true; x.recent = false; x.prog = false; x.doneAt = TODAY; taskToEv(x); if (x.by && x.by !== me() && x.by !== 'sistema') notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes'); });
   S.sel.venc.clear(); render(); if (l.length) toast(l.length === 1 ? 'Pendiente completado' : `${l.length} pendientes completados`);
 }
 function assignAppeal(a, who) {
@@ -3678,7 +3678,7 @@ document.addEventListener('click', e => {
   if (d.toggle) { const x = S.tasks.find(k => k.id === +d.toggle), ev = x.origin === 'bbdd' && x.ev ? EVENTS.find(q => q.id === x.ev) : null;
     if (ev && !x.done && !canMarkState(ev)) return toast(`${EVK[ev.type]}: se marca el día de la audiencia (${short(ev.date)})`);
     x.done = !x.done; x.recent = false; if (x.done) { x.prog = false; x.doneAt = TODAY; } taskToEv(x);
-    if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes');
+    if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes');
     render(); return toast(x.done ? (x.by && x.by !== me() ? `Pendiente completado. Se avisó a ${P(x.by).name}` : 'Pendiente completado') : 'Pendiente reabierto'); }
   if (d.delwall) return askConfirm('¿Borrar este aviso?', 'Desaparece del muro para todo el equipo.', 'Borrar', () => { S.wall = S.wall.filter(w => w.id !== +d.delwall); render(); toast('Aviso borrado'); });
   if (d.view) { S.view = d.view; S.filter = 'todos'; return render(); }
@@ -3756,7 +3756,7 @@ document.addEventListener('click', e => {
   if (d.ireend) { const x = S.invites.find(q => q.id === +d.ireend); return toast(`Invitación reenviada a ${x.name}`); }
   if (d.icancel) { const x = S.invites.find(q => q.id === +d.icancel); return askConfirm('¿Anular la invitación?', `${x.name} ya no podrá crear su cuenta con ese enlace.`, 'Anular', () => { S.invites = S.invites.filter(q => q !== x); render(); toast(`Invitación a ${x.name} anulada`); }); }
   if (d.gact) { const [k, v] = d.gact.split(':'), id = +v; document.getElementById('gq').value = ''; document.getElementById('gres').hidden = true;
-    if (k === 'task') { go('pendientes'); return editDialog(S.tasks.find(x => x.id === id)); }
+    if (k === 'task') { const x = S.tasks.find(q => q.id === id), aj = x.who !== me() && isSup(); if (aj) S.cgTab = 'personas'; go(aj ? 'carga' : 'pendientes'); return editDialog(x); }
     if (k === 'ev') return evDialog(EVENTS.find(x => x.id === id));
     if (k === 'ap') { Object.assign(S, { apClass: 'todas', apCourt: 'todas' }); go('causas'); return apDialog(S.appeals.find(x => x.id === id)); }
     if (k === 'doc') { go('documentos'); return docDetail(S.docs.find(x => x.id === id)); }
@@ -3789,6 +3789,7 @@ document.addEventListener('change', e => {
   // Inicio: seleccionar encargos o vencidos, y elegir qué muestran los recuadros de abajo
   if (d.pick) { const [k, ref] = d.pick.split('|'); S.sel[k][t.checked ? 'add' : 'delete'](ref); const b = document.querySelector(`[data-pickgo="${k}"]`); if (b) b.disabled = !S.sel[k].size; return; }
   
+  if (t.id === 'cg-per') { S.cgPer = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (d.perm) { const [pid, k] = d.perm.split(':'); S.perm[pid] = S.perm[pid] || {}; S.perm[pid][k] = t.checked ? 1 : 0; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `${t.checked ? 'Dio' : 'Quitó'} el permiso «${PERMS.find(x => x[0] === k)[1]}» a ${P(pid).name}` }); render(); return toast(`${P(pid).name}: ${t.checked ? 'ahora tiene' : 'ya no tiene'} el permiso «${PERMS.find(x => x[0] === k)[1]}»`); }
   if (d.prof) { S.prof[d.prof] = t.value; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `Cambió el perfil de ${P(d.prof).name} a ${PROF[t.value]}` }); render(); return toast(`${P(d.prof).name} ahora tiene el perfil ${PROF[t.value]}`); }
@@ -3844,7 +3845,7 @@ document.addEventListener('submit', e => {
     } else { x.done = st === 'done'; x.prog = st === 'curso'; taskToEv(x); }
     x.recent = false;
     if (x.done && !wasDone) x.doneAt = TODAY;
-    if (x.done && !wasDone && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes');
+    if (x.done && !wasDone && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes');
     dlg.close(); render();
     return toast(x.done && !wasDone ? (x.origin === 'bbdd' ? 'Evento completado. Se actualizó en la Base de Datos' : 'Pendiente completado') : 'Cambios guardados');
   }
@@ -3873,7 +3874,7 @@ document.addEventListener('submit', e => {
     if (who !== me()) notify(who, `${P(me()).name} te encargó «${v('title')}»`, 'pendientes');
     if (v('del')) S.toDel = S.toDel.filter(x => x.id !== +v('del'));
     if (S.page === 'carga') { dlg.close(); render(); return toast(who === me() ? 'Pendiente guardado' : `Encargado a ${P(who).name}. Lo ves en Encargos`); }
-    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'evento' : type === 'comercial' ? 'administrativo' : type; S.pv[c] = who === me() ? 'mios' : 'equipo'; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
+    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'evento' : type === 'comercial' ? 'administrativo' : type; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
     history.replaceState(null, '', '#pendientes'); render(); return toast(who === me() ? 'Pendiente guardado' : `Pendiente asignado a ${P(who).name}`);
   }
   if (f.id === 'f-abs') {
@@ -4200,7 +4201,7 @@ async function entrar() {
     await cargar();
     const yo = TEAM.find(t => t.mail === String(SES.user && SES.user.email || '').toLowerCase());
     if (!yo) return salir('Tu correo no está en la lista del equipo. Pide a quien administra usuarios que te agregue.');
-    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.pv = {}; S.pf = {}; S.filter = 'todos';
+    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.pf = {}; S.filter = 'todos';
     [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
     db('rpc/marcar_ingreso', { method: 'POST', body: {} }).catch(() => {});
     S.page = (location.hash.slice(1) && location.hash.slice(1) !== 'ingreso') ? location.hash.slice(1) : 'inicio';
@@ -5188,24 +5189,25 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
   .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
   .c-sub .pillbtn{margin:0;width:58px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
+  .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover b{text-decoration:underline;text-underline-offset:3px}
   .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}.pend.con-fin{height:max(660px,calc(100vh - 180px))}
   .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}.pend>.pc-evento{grid-row:1/3}
-  .pend .cab{flex:none;gap:6px 12px}.pend .cab>.filtros{grid-column:2;grid-row:2;display:flex;gap:8px;justify-content:flex-end}.pend .cab .conector{grid-column:1;grid-row:2}.pend .cab select.btn{min-width:0;width:126px}.pend .cab .filtros select.btn:nth-last-child(2){width:104px}.pend .cab>.btn{justify-self:end;width:126px;min-width:0;padding-inline:0}
+  .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
   .pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.c-sub{display:none!important}.pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
   @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.tx{grid-column:span 2!important}}
   .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin-right:-12px;padding-right:4px;position:relative}
   .list .evsub{padding:2px 0 12px 108px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
   .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
-  @media (max-width:1330px) and (min-width:761px){.pend .cab{column-gap:8px}.pend .cab .filtros select.btn:nth-last-child(2){width:100px;padding-inline:10px 22px!important}.pend .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px 72px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link)>.c-sub{display:none!important}}
+  @media (max-width:1330px) and (min-width:761px){.pend .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px 72px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link)>.c-sub{display:none!important}}
   @media (max-width:1100px){.pend.pend{display:flex;flex-direction:column;height:auto}.pend .list{max-height:470px}}
-  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;flex-wrap:wrap}.pend .cab .conector{grid-column:1/-1}}`;
+  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:6px}}`;
   document.head.appendChild(css);
   const tabOf = t => { const k = kindOf(t); return k === 'gestion' ? 'evento' : k; };
   // Recuadro de cada tipo: el plan comercial va junto a los administrativos
   const CAJA = { evento: 'evento', asesoria: 'asesoria', administrativo: 'administrativo', comercial: 'administrativo' };
   const claseEv = t => { if (t.origin === 'alegato') return 'ale'; const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && AUD.has(e.type) ? 'aud' : 'pla'; };
-  S.pv = {}; S.pf = {};
-  document.addEventListener('change', e => { const m = /^(pv|pf)-(\w+)$/.exec(e.target.id || ''); if (!m) return; S[m[1]][m[2]] = e.target.value; delete POS[m[2]]; render(); document.getElementById(e.target.id)?.focus(); });
+  S.pf = {};
+  document.addEventListener('change', e => { const m = /^pf-(\w+)$/.exec(e.target.id || ''); if (!m) return; S.pf[m[1]] = e.target.value; delete POS[m[1]]; render(); document.getElementById(e.target.id)?.focus(); });
   // Al redibujar, cada listado queda en la misma altura en que estaba
   const POS = {};
   document.addEventListener('scroll', e => { const c = e.target.dataset && e.target.dataset.sc; if (c) POS[c] = e.target.scrollTop; }, true);
@@ -5227,7 +5229,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const prog = kids => { if (!kids.length) return ''; const n = kids.filter(k => k.done).length; return ` <span class="pill ${n === kids.length ? 'ok' : 'neutral'}" title="Pendientes de este evento" style="font-weight:500">${n}/${kids.length} listos</span>`; };
   const sortK = (p, q) => (p.done - q.done) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q) || p.id - q.id;
   // Fila con la misma forma que las de Inicio: casilla, fecha, asunto con su detalle, contador de subpendientes, tipo y urgencia
-  function fila(t, team, grp) {
+  function fila(t, grp) {
     const bb = t.origin === 'bbdd' || t.origin === 'alegato', ev = kindOf(t) === 'evento', head = bb ? t.client : t.title, n = days(t), hoy = doneToday(t);
     const cuando = n === null ? 'Sin fecha' : n === 0 ? 'Hoy' : n > 0 && n <= 7 ? `${DIA[pd(t.due).getDay()]} ${pd(t.due).getDate()}` : short(t.due);
     const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key), k = kids.filter(x => x.done).length;
@@ -5236,37 +5238,30 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
       <button type="button" class="check ${t.done ? 'on' : t.prog ? 'prog' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button>
       <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
-      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small>${team ? P(t.who).name + ' · ' : ''}${t.rit ? t.rit + ' · ' : ''}${kindOf(t) === 'comercial' ? 'Plan comercial · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
+      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small>${t.rit ? t.rit + ' · ' : ''}${kindOf(t) === 'comercial' ? 'Plan comercial · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
       <span class="c-sub">${cont}</span><span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span></div>`
       + (open ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : '');
   }
   const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
   pagePendientes = function () {
     limpiaKids();
-    // Cada recuadro tiene sus propios filtros: de quién son los pendientes (solo supervisión) y uno según su función
-    const deQuien = c => isSup() && S.pv[c] === 'equipo' ? 'equipo' : 'mios';
-    const datos = c => {
-      const team = deQuien(c) === 'equipo', pool = team ? S.tasks.filter(t => !P(t.who).sup) : S.tasks.filter(t => t.who === me());
-      // Un pendiente de evento va debajo de su evento si el evento está en la lista
-      const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
-      return { team, top: pool.filter(t => CAJA[tabOf(t)] === c && !(kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who))) };
-    };
+    // Cada persona ve solo lo suyo; lo del equipo se ve en Carga del equipo. Un subpendiente va debajo de su evento si el evento está en la lista
+    const pool = S.tasks.filter(t => t.who === me()), evs = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev));
+    const top = pool.filter(t => !(kindOf(t) === 'gestion' && evs.has(t.ev)));
     const orden = pri => (p, q) => (pri ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
-    const fin = [];
+    const fin = top.filter(t => t.done && !doneToday(t));
     const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
-      const { team, top } = datos(c), f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
-      top.filter(t => t.done && !doneToday(t)).forEach(t => fin.push([t, team]));
-      const its = top.filter(t => (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
-      const filtros = `<div class="filtros">${isSup() ? cabSel('pv-' + c, 'De quién ver: ' + titulo, [['mios', 'Míos'], ['equipo', 'Asociados']], deQuien(c)) : ''}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`;
-      return `<section class="card pc-${c}">${cab(titulo, texto, boton + filtros)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, team, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
+      const f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
+      const its = top.filter(t => CAJA[tabOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
+      return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}${boton}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
     };
-    const cajas = caja('evento', 'Eventos judiciales', 'Audiencias, plazos y alegatos.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
-      + caja('asesoria', 'Asesoría', 'Consultas de clientes.', cabBtn('data-new-task="asesoria"', 'Agregar'), [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
-      + caja('administrativo', 'Administrativos', 'Internos y plan comercial.', cabBtn('data-new-task="administrativo"', 'Agregar'), [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
+    const cajas = caja('evento', 'Eventos judiciales', 'Tus audiencias, plazos y alegatos, con sus subpendientes.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
+      + caja('asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', cabBtn('data-new-task="asesoria"', 'Agregar'), [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
+      + caja('administrativo', 'Administrativos', 'Gestiones internas y actividades del plan comercial.', cabBtn('data-new-task="administrativo"', 'Agregar'), [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
-      <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
+      <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
     <div class="pend ${fin.length ? 'con-fin' : ''}">${cajas}</div>
-    ${fin.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${fin.map(([t, team]) => fila(t, team, '')).join('')}</div></div></details>` : ''}`;
+    ${fin.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${fin.map(t => fila(t, '')).join('')}</div></div></details>` : ''}`;
   };
   // (Sin uso: lista de pendientes dentro del cartel del evento)
   const evPend = (ev, who) => {
