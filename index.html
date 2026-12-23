@@ -2106,13 +2106,13 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .bd .caja { flex: 1; min-height: 0; position: relative; } .bd .caja > * { position: absolute; inset: 0 0 auto; }
 .bd .list, .sem-d { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
 .bd .list { max-height: round(down, 100%, 56px); margin: 0 !important; padding: 0 4px 0 0 !important; right: -12px !important; align-content: start; grid-auto-rows: max-content; } .bd .list > * { scroll-snap-align: start; }
-.lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr); cursor: pointer; }
-.lr[data-lr="bdhoy"] { --lc: 20px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) 108px; cursor: pointer; }
+.lr[data-lr="bd"] { --lc: 68px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
+.lr[data-lr="bdhoy"] { --lc: 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
 .lr[data-lr^="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .lr[data-lr^="bd"] > .time.crit { color: var(--st-crit) !important; } .lr[data-lr^="bd"] > .time.warn { color: var(--st-warn) !important; }
 .lr[data-lr^="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
 .lr[data-lr^="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); }
-.bd .c-fin { overflow: visible !important; justify-self: end; } .bd .c-fin .btn { width: 108px; padding-inline: 0; justify-content: center; }
+.bd .c-fin { overflow: visible !important; } .bd .c-fin .g { font-size: var(--fs-cell); color: var(--g-gray); } .bd .c-fin .btn { width: 120px; padding-inline: 0; justify-content: center; }
 .sem { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -14px; }
 .sem > section { display: flex; flex-direction: column; min-height: 0; padding: 0 6px 0 14px; } .sem > section + section { border-left: 1px solid var(--g-line, var(--line)); }
 .sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px 0; font-size: 13px; color: var(--g-gray); }
@@ -2219,13 +2219,9 @@ const evStatus = e => { const s = stLabel(e); if (s) return `<span class="pill $
   return e.date < TODAY ? '<span class="pill crit">Sin informar</span>' : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : ''; };
 // Solo estas personas pueden pedir a otra que informe el estado de un evento
 const PIDE_ESTADO = new Set(['CRB', 'BRG']), pideEstado = () => PIDE_ESTADO.has(P(me()).code);
-const canMarkState = e => !AUD.has(e.type) || e.date === TODAY;
-// Quién puede informar el estado de un evento: su encargado o supervisión, y las audiencias solo el día
+const canMarkState = e => !AUD.has(e.type) || e.date <= TODAY; // una audiencia se informa desde el día en que se hace
+// Quién puede informar el estado de un evento: su encargado o supervisión, y las audiencias desde ese día
 const canInform = e => (e.who === me() || isSup()) && canMarkState(e);
-// ✓ de un evento: si te toca, lo marca o desmarca; si no, solo muestra el estado
-const evCheck = e => canInform(e)
-  ? `<button type="button" class="check ${evDone(e) ? 'on' : ''}" data-ctlchk="${e.id}" aria-pressed="${evDone(e)}" aria-label="${evDone(e) ? 'Quitar el check' : 'Marcar como ' + EVST(e)[0][1].toLowerCase()}: ${esc(evCar(e))}">${ic('check')}</button>`
-  : `<span class="check ${evDone(e) ? 'on' : ''}" aria-hidden="true">${ic('check')}</span>`;
 // Marcar un evento en Pendientes o en la Base de Datos actualiza el otro lado
 function setEvDone(e, v) { e.state = v ? EVST(e)[0][0] : null; const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); if (t) { t.done = v; if (v) { t.prog = false; t.doneAt = TODAY; } } }
 function taskToEv(x) { if (x.origin === 'bbdd' && x.ev) { const e = EVENTS.find(q => q.id === x.ev); if (e && x.done !== evDone(e)) e.state = x.done ? EVST(e)[0][0] : null; } }
@@ -2705,16 +2701,20 @@ function pageTribunales() {
   const range = []; for (let d = from; d <= to; d = add(d, 1)) if (![0, 6].includes(pd(d).getDay()) || (lista || hoy) && byDay(d).length) range.push(d);
   // Modalidad (cómo se hace) y estado (qué pasó) son datos distintos: cada uno tiene su lugar
   const modalidad = e => !isAud(e) ? '—' : e.mode ? cap(e.mode) : 'Sin definir';
-  const estado = e => stLabel(e) ? evStatus(e) : e.date > TODAY ? '' : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : '<span class="pill crit">Sin informar</span>';
+// Nunca queda en blanco: lo informado, el botón que le toca a cada persona o en qué está el evento
+  const estado = e => stLabel(e) ? evStatus(e)
+    : e.who === me() && canMarkState(e) ? `<button type="button" class="btn sm" data-ctlst="${e.id}" aria-label="Informar estado de ${esc(evCar(e))}">Informar estado</button>`
+    : e.date > TODAY ? `<span class="g">${isAud(e) ? 'Programada' : 'En plazo'}</span>`
+    : hoy && pideEstado() ? (e.asked ? '<span class="g">Estado pedido</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}" aria-label="Pedir estado de ${esc(evCar(e))}">Pedir estado</button>`)
+    : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : '<span class="pill crit">Sin informar</span>';
   const marca = e => { const s = stLabel(e); return s ? `<i class="mk ${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${s[2] === 'ok' ? ic('check') : s[2] === 'crit' ? '×' : '•'}</i>` : ''; };
   // Semana: una columna por día y un dato por línea, siempre en el mismo orden
   const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${e.rit} · ${esc(e.court)}">
       <span class="h">${hora(e) || 'Sin hora'}${isAud(e) && e.mode ? `<em>${cap(e.mode)}</em>` : ''}${marca(e)}</span><b>${esc(evCar(e))}</b><span class="pill ${evC(e)}">${EVK[e.type]}</span><small>${quien(e)}</small></button>`;
   const semana = () => `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
-  // Lista y Hoy comparten las filas; Hoy cambia la fecha por la acción de pedir el estado
+  // Lista y Hoy comparten las filas; la lista agrega la fecha
   const cuando = e => e.date === TODAY ? ['Hoy', 'warn'] : [`${DIA[pd(e.date).getDay()]} ${short(e.date)}`, e.date < TODAY && !stLabel(e) ? 'crit' : ''];
-  const pedir = e => stLabel(e) || e.who === me() || !pideEstado() ? '' : e.asked ? '<span class="readonly">Solicitado</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}">Pedir estado</button>`;
-  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="${hoy ? 'bdhoy' : 'bd'}" ${hoy ? 'data-ctlrow' : 'data-evrow'}="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${evCheck(e)}${hoy ? '' : `<span class="time ${c}">${f}</span>`}<span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="g">${modalidad(e)}</span><span>${estado(e)}</span>${hoy ? `<span class="c-fin">${pedir(e)}</span>` : ''}</div>`; };
+  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="${hoy ? 'bdhoy' : 'bd'}" ${hoy ? 'data-ctlrow' : 'data-evrow'}="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${hoy ? '' : `<span class="time ${c}">${f}</span>`}<span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="g">${modalidad(e)}</span><span class="c-fin">${estado(e)}</span></div>`; };
   const enLista = range.flatMap(byDay).filter(e => !hoy || S.bCtl !== 'sin' || !stLabel(e));
   const listado = () => enLista.length ? `<div class="caja"><div class="list agenda" data-sc="bd${hoy ? 'hoy' : 'lista'}">${enLista.map(filaEv).join('')}</div></div>` : `<div class="empty">${hoy ? (S.bCtl === 'sin' && evs.length ? 'Todos los eventos de hoy están informados.' : 'No hay eventos para hoy.') : 'No hay eventos en estas fechas con los filtros elegidos.'}</div>`;
   const people = [...new Set(EVENTS.map(e => e.who))], courts = [...new Set(EVENTS.map(e => e.court))].sort(), clients = [...new Set(EVENTS.map(evClient).filter(Boolean))].sort();
@@ -3354,7 +3354,7 @@ function editDialog(t) {
 function evFields(e, mine) {
   const aud = AUD.has(e.type), opts = EVST(e), can = mine && canMarkState(e), cur = e.state;
   const seg = (name, list, val, dis) => `<div class="segfull" style="grid-template-columns:repeat(${list.length}, minmax(0, 1fr))">${list.map(([v, l]) => `<label class="segopt"><input type="radio" name="${name}" value="${v}" ${val === v ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${l}</span></label>`).join('')}</div>`;
-  if (!mine) return `<dl class="detail">${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : ''}</dd>` : ''}<dt>Estado</dt><dd>${stLabel(e) ? stLabel(e)[1] : ''}</dd></dl>`;
+  if (!mine) return `<dl class="detail">${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${stLabel(e) ? stLabel(e)[1] : 'Sin informar'}</dd></dl>`;
   return `${aud ? `<fieldset class="field"><legend>Modalidad</legend>${seg('mode', [['presencial', 'Presencial'], ['online', 'Online']], e.mode, false)}</fieldset>` : ''}
     <fieldset class="field"><legend>Estado</legend>${seg('evst', opts.map(([v, l]) => [v, l]), cur, !can)}${!can ? '<small>Se marca el día de la audiencia.</small>' : ''}</fieldset>`;
 }
@@ -3405,7 +3405,7 @@ function evDialog(e) {
   const aud = AUD.has(e.type), st = stLabel(e);
   openDlg(`<div class="dlg"><header><div><span class="pill ${evC(e)}">${EVK[e.type]}</span><h2 style="margin-top:8px">${esc(evCar(e))}</h2></div>${closeBtn}</header>
     <dl class="detail"><dt>Fecha</dt><dd>${cap(longDate(e.date))}${e.time ? ', ' + e.time + ' h' : ''}</dd><dt>RIT</dt><dd class="mono">${e.rit}</dd><dt>Tribunal</dt><dd>${e.court}</dd><dt>Cliente</dt><dd>${esc(e.client || '')}</dd><dt>Encargado</dt><dd>${P(e.who).name}</dd>
-      ${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : ''}</dd>` : ''}<dt>Estado</dt><dd>${st ? `<span class="pill ${st[2]}">${st[1]}</span>` : AUD.has(e.type) && e.date > TODAY ? '<span class="readonly">Se informa el día de la audiencia</span>' : ''}</dd></dl>
+      ${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${st ? `<span class="pill ${st[2]}">${st[1]}</span>` : AUD.has(e.type) && e.date > TODAY ? '<span class="readonly">Se informa el día de la audiencia</span>' : e.date < TODAY ? 'Sin informar' : 'Por informar'}</dd></dl>
     <footer><button type="button" class="btn" data-close>Cerrar</button>${canInform(e) ? `<button type="button" class="btn primary" data-ctlst="${e.id}">Informar estado</button>` : ''}</footer></div>`);
 }
 /* ===== Notificaciones y búsqueda ===== */
@@ -3718,7 +3718,6 @@ document.addEventListener('click', e => {
   if (d.delwall) return askConfirm('¿Borrar este aviso?', 'Desaparece del muro para todo el equipo.', 'Borrar', () => { S.wall = S.wall.filter(w => w.id !== +d.delwall); render(); toast('Aviso borrado'); });
   if (d.view) { S.view = d.view; S.filter = 'todos'; return render(); }
   if (d.week !== undefined) { S.week = d.week === '0' ? 0 : S.week + +d.week; return render(); }
-  if (d.ctlchk) { const x = EVENTS.find(q => q.id === +d.ctlchk), on = !evDone(x); if (on && x.type === 'xF') { ctlStateDialog(x); return toast('Indica si el fallo fue favorable o desfavorable'); } setEvDone(x, on); if (on) notify(x.who, `${P(me()).name} marcó ${evCar(x)} como «${stLabel(x)[1]}»`, 'bbdd'); render(); return toast(on ? `${evCar(x)}: ${stLabel(x)[1].toLowerCase()}` : `${evCar(x)}: sin informar`); }
   if (d.ctlst) return ctlStateDialog(EVENTS.find(x => x.id === +d.ctlst));
   if (d.ctlask) return pideEstado() && ctlAskDialog(EVENTS.find(x => x.id === +d.ctlask));
   if (d.ev) return evDialog(EVENTS.find(x => x.id === +d.ev));
