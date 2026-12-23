@@ -2061,11 +2061,15 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .cab .upd { margin: 0; font-size: inherit; }
 .ini .card { gap: 10px; }
 .ini .card.alta .lr[data-lr="agenda"] { --lc: 62px minmax(0, 1fr) 28px !important; }
-.ini .wall-f { display: grid !important; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 8px; }
-.ini .wall-f .tools { width: 100%; margin: 0; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ini .wall-f .btn { width: 100%; min-width: 0; justify-content: center; }
-.ini .wall-f .btn:disabled { opacity: 1; color: var(--ink-2); cursor: default; }
 .ini .asg .btn { min-width: 118px; justify-content: center; }
+.ini .wall-f { margin-top: 2px; }
+.wall-ok { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.wall-ok:disabled { color: var(--ink-2); cursor: default; }
+.wall .link { font-size: 13px; }
+.wall-c { display: grid; gap: 8px; border-top: 1px solid var(--g-line, var(--line)); padding-top: 8px; }
+.wall-c .link { justify-self: start; }
+.wall .com p, .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.com small { font-size: 12px; color: var(--ink-2); }
 .lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 132px; }
 @media (max-width: 760px) {
@@ -2449,8 +2453,8 @@ function pageInicio() {
         ${caja('Vencidos', 'Se pasaron de fecha. Conviene resolverlos primero.', venc, 'No tienes nada vencido.', venc.length ? 'venc' : '', 5)}
         ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
-          ${caja('Próximos 7 días', 'Lo que viene, para que puedas adelantarlo.', mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
-          ${caja('Urgencia alta', 'Lo urgente sin fecha o a más de 7 días.', mios.filter(x => x.alta && (!x.due || x.due > en7)), 'Nada más con urgencia alta.', 'alta')}
+          ${caja('Próximos 7 días', `Pendientes y audiencias que vencen entre mañana y el ${longDate(en7).replace(/^\S+ /, '')}.`, mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
+          ${caja('Urgencia alta', `Pendientes de urgencia «Alta» sin fecha o que vencen después del ${longDate(en7).replace(/^\S+ /, '')}.`, mios.filter(x => x.alta && (!x.due || x.due > en7)), 'No tienes otros pendientes con urgencia alta.', 'alta')}
         </div>
       </div>
       <div class="stack">
@@ -3356,13 +3360,35 @@ function renderSearch() {
   box.innerHTML = r.length ? r.map(x => `<button type="button" data-gact="${x.act}"><span class="lab">${esc(x.k)}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('') : '<div class="empty">Sin resultados. Prueba con el RIT, el rol o el apellido.</div>';
 }
 
+// Aviso del muro: encabezado con el texto, quiénes lo leyeron (iniciales) y comentarios
+const wallHead = w => `<div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${esc(P(w.who).name)}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time} · hasta el ${short(w.until || add(w.date, 6))}</small></span>${w.pinned ? '<span class="pill warn"><i class="ico pin"></i>Fijado</span>' : ''}</div>
+      <p>${esc(w.text)}</p>${w.link ? `<a class="wall-att" href="${esc(w.link.url || '#')}" ${w.link.url ? 'target="_blank" rel="noopener"' : 'data-fakeatt'}>${ic('documentos')}${esc(w.link.name)}</a>` : ''}`;
+const wallReads = w => `<p class="readonly">${(w.reads || []).length ? 'Leído por ' + w.reads.map(x => `<span title="${esc(P(x).name)}">${esc(P(x).code)}</span>`).join(', ') : 'Nadie ha confirmado la lectura todavía.'}</p>`;
+const comLi = (c, borra) => `<div class="com"><p><b title="${esc(P(c.who).name)}">${esc(P(c.who).code)}</b> ${esc(c.text)}</p><small>${stamp(c.at)}${borra && (c.who === me() || isSup()) ? ` · <button type="button" class="link" data-delcom="${c.id}">Borrar</button>` : ''}</small></div>`;
+function wallComDialog(w) {
+  const coms = w.coms || [];
+  openDlg(`<form class="dlg" id="f-wcom" data-id="${w.id}"><header><h2>${S.comOk ? 'Comentar aviso' : 'Aviso'}</h2>${closeBtn}</header>
+    <div class="wall">${wallHead(w)}${wallReads(w)}</div>
+    ${S.comOk ? `${coms.length ? `<div class="wall-c">${coms.map(c => comLi(c, true)).join('')}</div>` : ''}
+    <div class="field"><label for="wc-text">Tu comentario</label><textarea class="input" id="wc-text" name="text" rows="3" maxlength="400" required placeholder="Lo verá todo el equipo"></textarea></div>` : ''}
+    <footer>${w.who === me() || isSup() ? `<button type="button" class="btn" data-delwall="${w.id}">Borrar aviso</button>` : ''}${isSup() ? `<button type="button" class="btn" data-wpin="${w.id}">${w.pinned ? 'Desfijar' : 'Fijar arriba'}</button>` : ''}${S.comOk ? '<button class="btn primary">Comentar</button>' : ''}</footer></form>`);
+}
+async function comentar(w, texto) {
+  if (!w.dbid) return toast('El aviso todavía se está guardando. Intenta de nuevo en unos segundos.');
+  const b = dlg.querySelector('.btn.primary'); if (b) b.disabled = true;
+  try {
+    const [row] = await db('comentarios_aviso', { method: 'POST', prefer: 'return=representation', body: { aviso_id: w.dbid, texto } });
+    (w.coms ||= []).push(comDe(row));
+    notify(w.who, `${P(me()).name} comentó tu aviso`, 'inicio');
+    dlg.close(); render(); toast('Comentario publicado');
+  } catch (err) { console.error(err); if (b) b.disabled = false; toast('No se pudo comentar: ' + err.message); }
+}
 function wallCard() {
   const live = S.wall.filter(w => (w.until || add(w.date, 6)) >= TODAY).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.date + b.time).localeCompare(a.date + a.time));
-  const item = w => { const read = (w.reads || []).includes(me()), names = (w.reads || []).map(r => first(r));
-    return `<div class="wall ${w.pinned ? 'pinned' : ''}"><div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${P(w.who).name}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time} · hasta el ${short(w.until || add(w.date, 6))}</small></span>${w.pinned ? '<span class="pill warn"><i class="ico pin"></i>Fijado</span>' : ''}</div>
-      <p>${esc(w.text)}</p>${w.link ? `<a class="wall-att" href="${esc(w.link.url || '#')}" ${w.link.url ? 'target="_blank" rel="noopener"' : ''} ${w.link.url ? '' : 'data-fakeatt'}>${ic('documentos')}${esc(w.link.name)}</a>` : ''}
-      <div class="wall-f"><span class="readonly" title="${names.join(', ') || 'Nadie aún'}">Leído por ${names.length}${names.length ? ': ' + names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : ''}</span>
-        <span class="tools">${cabBtn(read ? 'disabled' : `data-wread="${w.id}"`, read ? 'Leído' : 'Marcar leído')}${isSup() ? cabBtn(`data-wpin="${w.id}"`, w.pinned ? 'Desfijar' : 'Fijar') : ''}${w.who === me() ? cabBtn(`data-delwall="${w.id}"`, 'Borrar') : ''}</span></div></div>`; };
+  const item = w => { const read = (w.reads || []).includes(me()), coms = w.coms || [];
+    return `<div class="wall ${w.pinned ? 'pinned' : ''}">${wallHead(w)}
+      <div class="wall-f"><button type="button" class="wall-ok" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}"><span class="check ${read ? 'on' : ''}" aria-hidden="true">${ic('check')}</span>${read ? 'Lectura confirmada' : 'Confirmar lectura'}</button>${S.comOk ? `<button type="button" class="link" data-wcom="${w.id}">Comentar</button>` : isSup() || w.who === me() ? `<button type="button" class="link" data-wcom="${w.id}">Opciones</button>` : ''}</div>
+      ${wallReads(w)}${coms.length ? `<div class="wall-c">${coms.slice(-2).map(c => comLi(c)).join('')}${coms.length > 2 ? `<button type="button" class="link" data-wcom="${w.id}">Ver todos los comentarios</button>` : ''}</div>` : ''}</div>`; };
   return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo.', cabBtn('data-new-wall', 'Nuevo aviso'))}
     <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
@@ -3654,7 +3680,10 @@ document.addEventListener('click', e => {
       notify(x.by, `${P(me()).name} acusó recibo: «${x.origin === 'alegato' ? 'Alegar ' + x.client : x.title}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); render(); return toast(`Recibido: se avisó a ${P(x.by).name}`); }
     const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; render(); return toast(`Recibido: se avisó a ${x.by}`); }
   if (d.wread) { const w = S.wall.find(q => q.id === +d.wread); w.reads = [...new Set([...(w.reads || []), me()])]; return render(); }
-  if (d.wpin) { const w = S.wall.find(q => q.id === +d.wpin); w.pinned = !w.pinned; render(); return toast(w.pinned ? 'Aviso fijado arriba del muro' : 'Aviso desfijado'); }
+  if (d.wcom) return wallComDialog(S.wall.find(q => q.id === +d.wcom));
+  if (d.delcom) { const w = S.wall.find(q => (q.coms || []).some(c => c.id === +d.delcom)); return askConfirm('¿Borrar este comentario?', 'Desaparece del aviso para todo el equipo.', 'Borrar', async () => {
+    try { await db(`comentarios_aviso?id=eq.${+d.delcom}`, { method: 'DELETE', prefer: 'return=minimal' }); w.coms = w.coms.filter(c => c.id !== +d.delcom); render(); toast('Comentario borrado'); } catch (err) { toast('No se pudo borrar: ' + err.message); } }); }
+  if (d.wpin) { const w = S.wall.find(q => q.id === +d.wpin); w.pinned = !w.pinned; if (dlg.open) dlg.close(); render(); return toast(w.pinned ? 'Aviso fijado arriba del muro' : 'Aviso desfijado'); }
   if (d.test) return testView(S.tests.find(q => q.id === +d.test));
   if (d.tread) { const x = S.tests.find(q => q.id === +d.tread); x.reads = [...new Set([...x.reads, me()])]; if (dlg.open) dlg.close(); render(); return toast(`Marcaste como leído el testamento de ${P(x.who).name}`); }
   if (d.newTest !== undefined) return testDialog(d.newTest || null);
@@ -3795,6 +3824,7 @@ document.addEventListener('submit', e => {
     else S.tests.push({ id: ++seq, who, by: me(), from: v('from'), to: v('to'), text: v('text'), reads: [] });
     dlg.close(); S.page = 'ausencias'; history.replaceState(null, '', '#ausencias'); render(); return toast(`Testamento de vacaciones de ${P(who).name} publicado para todo el equipo`);
   }
+  if (f.id === 'f-wcom') { if (!v('text')) return toast('Escribe tu comentario'); return comentar(S.wall.find(w => w.id === +f.dataset.id), v('text')); }
   if (f.id === 'f-wall') {
     if (!v('text')) return toast('Escribe el aviso antes de publicar');
     const now = new Date(), dur = v('dur');
@@ -4547,6 +4577,7 @@ const TES = coleccion({ tabla: 'testamentos', list: () => S.tests,
   fila: o => ({ persona_id: dbid(o.who), autor_id: dbid(o.by), desde: o.from, hasta: o.to, texto: o.text }) });
 const LEC_T = { tabla: 'lecturas_testamento', col: 'testamento_id', snap: new Set(), ids: () => S.tests.filter(x => x.dbid && (x.reads || []).includes(ME.yo)).map(x => x.dbid) };
 /* ----- Muro de avisos ----- */
+const comDe = r => ({ id: r.id, who: pid(r.persona_id), text: r.texto, at: fh(r.creado_en) });
 const urlOk = u => !u ? null : /^https:\/\//i.test(u) ? u : 'https://' + u.replace(/^http:\/\//i, '');
 const MURO = coleccion({ tabla: 'avisos', list: () => S.wall,
   puede: o => o.who === me() || isSup(),
@@ -4777,10 +4808,12 @@ async function cargarPaso9(per, yoDb) {
   notasAus.forEach(n => { const a = S.abs.find(x => x.dbid === n.ausencia_id); if (a) a.note = n.texto; });
   S.tests = tes.map(r => ({ id: ++seq, dbid: r.id, who: pid(r.persona_id), by: pid(r.autor_id), from: r.desde, to: r.hasta, text: r.texto,
     reads: ltes.filter(x => x.testamento_id === r.id).map(x => pid(x.persona_id)) })); snapCol(TES);
+  // Comentarios del muro; si la tabla aún no existe, la página funciona sin ellos
+  let coms = []; try { coms = await dbTodo('comentarios_aviso?select=*&order=creado_en'); S.comOk = true; } catch (_) { S.comOk = false; }
   S.wall = avi.map(r => { const d = fh(r.creado_en).split(' ');
     return { id: ++seq, dbid: r.id, who: pid(r.autor_id), text: r.texto, date: d[0], time: d[1], until: r.hasta, pinned: r.fijado,
       link: r.enlace_url ? { name: r.enlace_nombre || r.enlace_url.replace(/^https?:\/\//, '').slice(0, 48), url: r.enlace_url } : null,
-      reads: lavi.filter(x => x.aviso_id === r.id).map(x => pid(x.persona_id)) }; }); snapCol(MURO);
+      reads: lavi.filter(x => x.aviso_id === r.id).map(x => pid(x.persona_id)), coms: coms.filter(x => x.aviso_id === r.id).map(comDe) }; }); snapCol(MURO);
   S.docs = docs.map(r => { const x = r.extra || {};
     return DOC({ dbid: r.id, kind: r.clase, doctype: x.doctype || '', proc: x.proc || '', rit: x.rit || '', court: x.court || '', client: x.client || '', title: r.titulo,
       by: pid(r.autor_id), date: r.fecha, file: x.file || (r.titulo + (r.formato ? '.' + r.formato : '')), link: r.enlace, star: r.fijado, uses: r.usos }); }); snapCol(DOCS);
