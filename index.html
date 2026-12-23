@@ -5326,10 +5326,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
   const key = d => d.kind + '|' + d.doctype;
   const sinTipo = d => !(DOCTYPES[d.kind] || []).includes(d.doctype);
-  const enTipo = (d, t) => t === 'todos' || (t === 'favs' ? (S.favs[me()] || []).includes(d.id) : t === 'sin' ? sinTipo(d) : key(d) === t);
+  const enTipo = (d, t) => t === 'todos' || (t === 'favs' ? (S.favs[me()] || []).includes(d.id) : t === 'sin' ? sinTipo(d) : KINDS[t] ? d.kind === t : key(d) === t);
   const texto = d => fold([d.title, d.doctype, d.proc, d.client, KINDS[d.kind], P(d.by).name, P(d.by).code].join(' '));
   const buscados = () => { const w = docWords(); return S.docs.filter(d => { const t = texto(d); return w.every(x => t.includes(x)); }); };
-  const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : t.slice(t.indexOf('|') + 1);
+  const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : KINDS[t] ? KINDS[t] : t.slice(t.indexOf('|') + 1);
   const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; S.dAut = 'todos'; };
   const FRASE = { judicial: 'Documentos judiciales del equipo guardados en iManage.', asesoria: 'Documentos de asesoría del equipo guardados en iManage.', informe: 'Informes del equipo guardados en iManage.', administrativo: 'Documentos administrativos del equipo guardados en iManage.',
     todos: 'Modelos y documentos del equipo guardados en iManage.', favs: 'Los documentos que marcaste con el corazón. Esta lista es solo tuya.', sin: 'Su tipo ya no existe. Abre su ficha y usa «Editar» para elegir uno nuevo.' };
@@ -5347,10 +5347,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
   // La página se arma por partes para que el buscador no pierda el cursor al escribir
   const partes = () => {
-    const words = docWords(), base = buscados(), n = t => base.filter(d => enTipo(d, t)).length;
+    const words = docWords(), base = buscados();
     if (S.dType === 'sin' && !S.docs.some(sinTipo)) S.dType = 'todos';
-    const grupos = [['', ['todos', 'favs', ...(S.docs.some(sinTipo) ? ['sin'] : [])]], ...Object.entries(KINDS).map(([k, l]) => [l, DOCTYPES[k].map(t => k + '|' + t)])].filter(g => g[1].length);
-    const T = S.dType, enT = base.filter(d => enTipo(d, T)), conTipo = ['todos', 'favs', 'sin'].includes(T);
+    const grupos = [['', ['todos', 'favs', ...(S.docs.some(sinTipo) ? ['sin'] : [])]], ...Object.entries(KINDS).map(([k, l]) => [l, DOCTYPES[k].map(t => k + '|' + t), k])].filter(g => g[1].length);
+    const T = S.dType, enT = base.filter(d => enTipo(d, T)), conTipo = !T.includes('|');
     const ok = { dCli: d => S.dCli === 'todos' || (S.dCli === '-' ? !d.client : fold(d.client) === fold(S.dCli)), dJui: d => S.dJui === 'todos' || d.proc === S.dJui, dAut: d => S.dAut === 'todos' || d.by === S.dAut };
     // Cada filtro ofrece solo lo que existe con los otros ya puestos
     const con = k => enT.filter(d => Object.keys(ok).every(x => x === k || ok[x](d)));
@@ -5362,11 +5362,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const list = enT.filter(d => Object.values(ok).every(f => f(d))).sort((a, b) => enTit(b) - enTit(a) || b.star - a.star || b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
     const filtra = Object.keys(ok).some(k => S[k] !== 'todos');
     return {
-      tipos: grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => `<button type="button" class="dtp-i ${n(t) ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}">${esc(nomTipo(t))}</button>`).join('')}`).join(''),
-      cab: cab(esc(nomTipo(T)), FRASE[conTipo ? T : T.split('|')[0]] || FRASE.todos, `<select class="btn sm dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))}</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>`),
-      fil: `${filtra ? '<button type="button" class="mas" data-docclr>Limpiar</button>' : ''}${cm.size || S.dCli !== 'todos' ? sel('doc-cli', 'dCli', 'Clientes', cl) : ''}${T !== 'favs' && (T === 'todos' || T.startsWith('judicial|')) ? sel('doc-jui', 'dJui', 'Tipos de juicio', jui) : ''}${sel('doc-aut', 'dAut', 'Autores', aut)}`,
+      // Los grupos son lo principal y también filtran; los tipos van debajo, todos en el mismo tono
+      tipos: grupos.map(([l, ts, k]) => { const b = (t, c, x = '') => `<button type="button" class="dtp-i ${c}" data-dtipo="${esc(t)}" aria-pressed="${t === T}">${x}${esc(nomTipo(t))}</button>`;
+        return `<div class="dtp-b">${k ? b(k, 'gr', `<i class="dtp-c ${KCOL[k]}"></i>`) + ts.map(t => b(t, 'tp')).join('') : ts.map(t => b(t, 'gr')).join('')}</div>`; }).join(''),
+      cab: cab(esc(nomTipo(T)), FRASE[conTipo ? T : T.split('|')[0]] || FRASE.todos, `<select class="btn sm dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts, k]) => { const o = (k ? `<option value="${k}" ${k === T ? 'selected' : ''}>Todo ${l}</option>` : '') + ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))}</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>`),
+      fil: `${filtra ? '<button type="button" class="mas" data-docclr>Limpiar</button>' : ''}${cm.size || S.dCli !== 'todos' ? sel('doc-cli', 'dCli', 'Clientes', cl) : ''}${T !== 'favs' && (T === 'todos' || T.split('|')[0] === 'judicial') ? sel('doc-jui', 'dJui', 'Tipos de juicio', jui) : ''}${sel('doc-aut', 'dAut', 'Autores', aut)}`,
       lista: list.length ? `<div class="caja"><div class="list" data-sc="docs">${list.map(d => fila(d, words, conTipo)).join('')}</div></div>`
-        : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? ' en este tipo. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : 'Aún no hay documentos de este tipo.'}</div>` };
+        : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? (T.includes('|') ? ' en este tipo' : ' aquí') + '. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : conTipo ? 'Aún no hay documentos en este grupo.' : 'Aún no hay documentos de este tipo.'}</div>` };
   };
   docBody = function () {
     const x = partes(), act = document.activeElement && document.activeElement.id;
@@ -5377,7 +5379,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   pageDocumentos = function () {
     const x = partes();
     return `<div class="phead"><div><h1>Documentos</h1></div><div class="tools"><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
-      <div class="bd docs"><section class="card" aria-label="Tipos de documento">${cab('Tipos', 'En gris, los que están vacíos.')}<div class="caja"><div class="list dtp" id="doc-tipos" data-sc="doctipos">${x.tipos}</div></div></section>
+      <div class="bd docs"><section class="card" aria-label="Tipos de documento">${cab('Grupos y tipos', 'Elige un grupo completo o un tipo.')}<div class="caja"><div class="list dtp" id="doc-tipos" data-sc="doctipos">${x.tipos}</div></div></section>
       <section class="card"><div id="doc-cab">${x.cab}</div>
         <div class="barra"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar por nombre, cliente o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div><div id="doc-fil">${x.fil}</div></div>
         <div id="doc-body">${x.lista}</div></section></div>`;
@@ -5434,11 +5436,13 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   document.addEventListener('input', e => { if (e.target.id === 'doc-q' && !S.docQ.trim() && e.target.value.trim()) { S.dType = 'todos'; limpia(); } }, true);
 
   const st = document.createElement('style');
-  st.textContent = `.bd.docs{display:grid;grid-template-columns:248px minmax(0,1fr);gap:20px}
-.bd.docs #doc-body{flex:1;min-height:0;display:flex;flex-direction:column}.docs #doc-tipos{padding:8px 0 10px}
-.dtp-s{font-size:12px;font-weight:600;color:var(--g-gray);padding:14px 10px 5px}
-.dtp-i{display:block;width:calc(100% - 4px);padding:7px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:13px;font-weight:500;line-height:1.35;text-align:left;color:var(--ink);cursor:pointer}.dtp-i.zero{color:var(--g-gray)}
-.dtp-i:hover{background:var(--hover,#F4F4F5)}.dtp-i[aria-pressed="true"]{background:var(--sunk);font-weight:600;color:var(--ink)}
+  st.textContent = `.bd.docs{display:grid;grid-template-columns:268px minmax(0,1fr);gap:20px}
+.bd.docs #doc-body{flex:1;min-height:0;display:flex;flex-direction:column}.docs #doc-tipos{padding:8px 0 0}
+.dtp-b{padding:6px 0}.dtp-b+.dtp-b{border-top:1px solid var(--line)}.dtp-b:first-child{padding-top:0}
+.dtp-i{display:flex;align-items:center;gap:10px;width:calc(100% - 4px);padding:6px 10px;border:0;background:none;border-radius:8px;font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer}
+.dtp-i.gr{font-size:14px;font-weight:600;color:var(--ink)}.dtp-i.tp{padding:4px 6px 4px 28px;font-weight:400;color:var(--g-gray)}
+.dtp-i:hover{background:var(--hover,#F4F4F5)}.dtp-i[aria-pressed="true"]{background:var(--sunk)}.dtp-i.tp[aria-pressed="true"]{color:var(--ink);font-weight:500}
+.dtp-c{flex:none;width:8px;height:8px;border-radius:2px}.dtp-c.blue{background:#2B5FD9}.dtp-c.sand{background:#C08532}.dtp-c.teal{background:#12A594}.dtp-c.slate{background:#8B8D98}
 .docs .search{flex:1 1 220px;max-width:340px}.docs .search .input{height:28px;padding-top:0;padding-bottom:0;font-size:13px;width:100%}.docs .search svg{width:14px;height:14px}
 .docs .barra{align-items:center}.docs .dtp-sel{display:none}
 .lr[data-lr="docs"]{--lc:minmax(0,1fr) 264px 44px 84px 98px;cursor:pointer}.lr[data-lr="docs1"]{--lc:minmax(0,1fr) 44px 84px 98px;cursor:pointer}
