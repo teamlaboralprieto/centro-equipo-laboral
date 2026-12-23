@@ -2052,6 +2052,32 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .showcase .dots { position: absolute; left: 40px; bottom: 26px; display: flex; gap: 6px; } .showcase .dots span { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .3s, background .3s; } .showcase .dots span.on { width: 22px; background: var(--accent); }
 @media (max-width: 900px) { .authwrap.split { grid-template-columns: minmax(0, 1fr); } .showcase { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sk i { animation: none; } .sk-track { transition: none; } }
+/* ===== Inicio: dos zonas, «Lo tuyo» y «El equipo», con un texto conector en cada cuadro ===== */
+.ini2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: stretch; }
+.zona { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.zona > .card:last-child { flex: 1 1 auto; }
+.zona > header { padding: 4px 4px 0; display: grid; gap: 2px; }
+.zona > header h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.conector { color: var(--ink-2); font-size: 13px; line-height: 1.45; margin: 0; }
+.ini2 .card > h2 { font-size: 14.5px; }
+.ini2 .card > h2 + .conector { margin-top: -10px; }
+.ini2 .card > .upd { justify-self: start; margin: 0; }
+.tramo { border-top: 1px solid var(--g-line, var(--line)); padding-top: 14px; margin-top: 4px; display: grid; gap: 2px; }
+.tramo h3 { font-size: 13px; font-weight: 600; }
+.tramo.crit h3 { color: var(--crit); }
+.tramo > .link { justify-self: start; }
+.lr[data-lr="audhoy"] { --lc: 56px minmax(0, 1fr) auto; }
+.lr[data-lr="fuerahoy"], .lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
+.ini2 .card > h2:has(> .btn) + .conector { margin-top: -6px; }
+@media (min-width: 761px) {
+  .ini2 .lr.lr.lr[data-lr="audhoy"] { height: auto !important; max-height: none; padding: 9px 0 !important; }
+  .ini2 .lr.lr.lr[data-lr="audhoy"] small { white-space: normal; }
+}
+@media (max-width: 760px) {
+  .ini2 .lr[data-lr="agenda"] > .c-opt { display: none; }
+  .ini2 .lr.lr.lr > .tx { flex: 1 1 40%; }
+}
+@media (max-width: 1100px) { .ini2 { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <header class="top">
@@ -2397,41 +2423,43 @@ function pageInicio() {
   const todayAll = [...EVENTS.filter(e => e.date === TODAY && AUD.has(e.type)).map(e => ({ k: 'e', o: e, time: e.time, label: EVK[e.type], pill: evC(e), car: evCar(e), sub: `${e.rit} · ${e.court}`, who: e.who, aud: isAud(e) })),
     ...S.appeals.filter(x => x.hearing === TODAY).map(x => ({ k: 'a', o: x, time: null, label: 'Alegato', pill: 'violet', car: x.car, sub: `Rol ${x.rol} · ${x.court}`, who: x.who, aud: true }))]
     .sort((p, q) => (p.time || '99').localeCompare(q.time || '99'));
-  const hoy = a.filter(t => bucket(t) === 'hoy'), venc = a.filter(t => bucket(t) === 'venc').sort((p, q) => p.due.localeCompare(q.due));
-  // Fila de pendiente: abre su detalle; en los eventos la carátula va primero
-  // Fila de agenda: fecha u hora, causa con su detalle, categoría y horas (las mismas columnas en todos los cuadros)
+  // Fila de agenda: abre su detalle; en los eventos la carátula va primero
   const evTime = t => { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && e.time ? e.time : ''; };
-  const tli = (t, lead) => { const bb = t.origin === 'bbdd' || t.origin === 'alegato';
-    const head = bb ? t.client : t.title;
-    return `<div class="li lr" data-lr="agenda" data-tedit="${t.id}" tabindex="0" role="button"><span class="time">${lead}</span><span class="tx"><b>${esc(head)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ` · ${t.rit}` : ''}</small></span><span class="c-opt">${kindPill(t)}</span><button class="check ${t.done ? 'on' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button></div>`; };
-  const alta = a.filter(t => t.urg === 'alta').sort((p, q) => (p.due || '9').localeCompare(q.due || '9'));
-  const next7 = a.filter(t => t.due && t.due > TODAY && t.due <= add(TODAY, 7)).sort((p, q) => p.due.localeCompare(q.due));
-  const asg = [...S.tasks.filter(t => t.who === id && t.by && t.recent).map(t => ({ k: 'task', id: t.id, kind: t.origin === 'alegato' ? 'Alegato' : 'Pendiente', title: t.origin === 'alegato' ? 'Alegar ' + t.client : t.title, by: P(t.by).name, byIni: ini(P(t.by).name), when: t.when, due: t.due, ack: t.ack })),
-    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada').map(x => ({ k: 'cact', id: x.id, kind: 'Plan comercial', title: x.desc, by: x.by, byIni: x.by, when: x.when, due: x.date, ack: (x.acks || []).includes(id) }))];
+  const kindPill = typePill, conector = x => `<p class="conector">${x}</p>`;
+  // Lo que te encargaron otras personas y aún no marcas como recibido; al marcarlo pasa a «Mi agenda»
+  const porRecibir = t => t.by && t.by !== id && t.by !== 'sistema' && !t.ack;
+  const asg = [...a.filter(porRecibir).map(t => ({ k: 'task', id: t.id, title: t.origin === 'alegato' ? 'Alegar ' + t.client : t.origin === 'bbdd' ? `${t.title}: ${t.client}` : t.title, by: P(t.by).name, byIni: ini(P(t.by).name), due: t.due })),
+    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && !(x.acks || []).includes(id)).map(x => ({ k: 'cact', id: x.id, title: x.desc, by: x.by, byIni: x.by, due: x.date }))];
+  // Mi agenda: cada pendiente aparece una sola vez, en el tramo que le corresponde
+  const it = t => ({ due: t.due, time: evTime(t), alta: t.urg === 'alta', t });
+  const mios = [...a.filter(t => !porRecibir(t)).map(it),
+    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && (x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', alta: false, c: x }))]
+    .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
+  const lead = x => !x.due ? '' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
+  const fila = x => { const alta = x.alta ? ' · <span class="c-crit">Urgencia alta</span>' : '';
+    if (x.c) return `<div class="li lr" data-lr="agenda" data-cact="${x.c.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(x.c.desc)}</b><small>${esc(x.c.client)}</small></span><span class="c-opt"><span class="pill teal">Plan Comercial</span></span></div>`;
+    const t = x.t, bb = t.origin === 'bbdd' || t.origin === 'alegato', head = bb ? t.client : t.title;
+    return `<div class="li lr" data-lr="agenda" data-tedit="${t.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(head)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ` · ${t.rit}` : ''}${alta}</small></span><span class="c-opt">${kindPill(t)}</span><button class="check" data-toggle="${t.id}" aria-pressed="false" aria-label="Marcar como hecho: ${esc(head)}">${ic('check')}</button></div>`; };
+  const tramo = (titulo, texto, list, cls = '', max = 99) => list.length ? `<div class="tramo ${cls}"><h3>${titulo}</h3>${conector(texto)}<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<button class="link" data-go="pendientes">Ver el resto en Pendientes</button>' : ''}</div>` : '';
+  const en7 = add(TODAY, 7);
+  const agenda = tramo('Vencidos', 'Se pasaron de fecha. Conviene resolverlos primero.', mios.filter(x => x.due && x.due < TODAY), 'crit', 5)
+    + tramo('Hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY))
+    + tramo('Próximos 7 días', 'Lo que viene, para que puedas adelantarlo.', mios.filter(x => x.due > TODAY && x.due <= en7))
+    + tramo('Más adelante', 'Todavía hay plazo, pero son de urgencia alta.', mios.filter(x => x.due > en7 && x.alta), '', 5)
+    + tramo('Sin fecha', 'No tienen plazo, pero siguen pendientes.', mios.filter(x => !x.due).sort((p, q) => q.alta - p.alta), '', 5);
   const out = outOn(TODAY).filter(x => x.type !== 'teletrabajo'), tele = outOn(TODAY).filter(x => x.type === 'teletrabajo');
-  const kindPill = typePill;
-  const modeCell = x => {
-    if (!x.aud) return evStatus(x.o);
-    // En Mi día la modalidad solo se muestra; se marca desde Pendientes
-    const m = x.o.mode;
-    return m ? `<span class="pill slate">${cap(m)}</span>` : '';
-  };
-  const test = w => S.tests.find(t => t.who === w && t.from <= TODAY && t.to >= TODAY);
+  const audFila = x => `<div class="li lr" data-lr="audhoy" ${x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`} tabindex="0" role="button"><span class="time">${x.time || (x.k === 'a' ? 'Alegato' : 'Sin hora')}</span><span class="tx"><b>${esc(x.car)}</b><small>${x.k === 'e' ? x.label + (x.o.mode ? ' ' + x.o.mode : '') + ' · ' : ''}${esc(x.sub)}</small></span><span class="who-chip" title="Persona a cargo">${x.who ? (x.who === id ? 'Tú' : first(x.who)) : 'Sin asignar'}</span></div>`;
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
-    <div class="grid2">
-      <div class="stack">
-        ${asg.length ? `<div class="card asg"><h2>Te asignaron</h2><div class="list">${asg.map(x => `<div class="li"><span class="av sm" title="${esc(x.by)}">${esc(x.byIni)}</span><span class="tx"><b>${esc(x.title)}</b><small><span class="pill" style="padding:0 7px">${x.kind}</span> ${esc(x.by)} · ${x.when || 'Recién'}${x.due ? ' · para el ' + short(x.due) : ''}</small></span>${x.ack ? '<span class="pill ok"><i class="ico ck"></i>Recibido</span>' : `<button class="btn sm" data-ack="${x.k}:${x.id}">Recibido</button>`}</div>`).join('')}</div></div>` : ''}
-        <div class="card"><h2>Audiencias de hoy en el equipo <span class="pill">${todayAll.length}</span>${upd('plazos')}</h2><div class="list agenda">${todayAll.map(x => `<div class="li wrap lr" data-lr="aud" ${x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`} tabindex="0" role="button"><span class="time">${x.time || ''}</span><span class="tx"><b>${esc(x.car)}</b><small>${x.sub}${x.aud && x.o.mode ? ' · ' + cap(x.o.mode) : ''}</small></span><span class="pill ${x.pill}">${x.label}</span><span class="who-chip ${x.who === id ? 'me' : ''}" title="Persona a cargo">${x.who ? (x.who === id ? 'Tú' : first(x.who)) : 'Sin asignar'}</span></div>`).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
-        ${venc.length ? `<div class="card venc"><h2>Vencidos <span class="pill crit">${venc.length}</span><button class="link" data-go="pendientes">Ver pendientes</button></h2><div class="list agenda">${venc.slice(0, 5).map(t => tli(t, short(t.due))).join('')}${venc.length > 5 ? `<p class="readonly">y ${venc.length - 5} más en Pendientes</p>` : ''}</div></div>` : ''}
-        <div class="card"><h2>Para hoy <span class="pill">${hoy.length}</span></h2><div class="list agenda">${hoy.map(t => tli(t, evTime(t) || 'Hoy')).join('') || '<div class="empty">Nada pendiente para hoy.</div>'}</div></div>
-        <div class="duo">
-          <div class="card"><h2>Próximos 7 días <span class="pill">${next7.length}</span><button class="link" data-go="pendientes">Ver pendientes</button></h2><div class="list agenda">${next7.map(t => tli(t, `${DIA[pd(t.due).getDay()]} ${pd(t.due).getDate()}`)).join('') || '<div class="empty">Nada con fecha en los próximos 7 días.</div>'}</div></div>
-          <div class="card"><h2>Urgencia alta <span class="pill">${alta.length}</span></h2><div class="list agenda">${alta.map(t => tli(t, t.due ? short(t.due) : 'Sin fecha')).join('') || '<div class="empty">No tienes pendientes con urgencia alta.</div>'}</div></div>
-        </div>
+    <div class="ini2">
+      <div class="zona"><header><h2>Lo tuyo</h2>${conector('Tus pendientes y apuntes.')}</header>
+        ${asg.length ? `<div class="card asg"><h2>Te asignaron</h2>${conector('Trabajo que te encargaron. Al marcarlo como recibido, pasa a tu agenda.')}<div class="list">${asg.map(x => `<div class="li lr" data-lr="asghoy" ${x.k === 'task' ? `data-tedit="${x.id}"` : `data-cact="${x.id}"`} tabindex="0" role="button"><span class="av sm" title="${esc(x.by)}">${esc(x.byIni)}</span><span class="tx"><b>${esc(x.title)}</b><small>De ${esc(x.by)}${x.due ? ` · ${x.due < TODAY ? 'venció el' : 'para el'} ${short(x.due)}` : ''}</small></span><button class="btn sm" data-ack="${x.k}:${x.id}">Recibido</button></div>`).join('')}</div></div>` : ''}
+        <div class="card"><h2>Mi agenda<button class="link" data-go="pendientes">Ver pendientes</button></h2>${conector(agenda ? 'Lo que tienes por delante, partiendo por lo más urgente.' : 'Estás al día: no tienes pendientes para los próximos días.')}${agenda}</div>
+        ${notasCard()}
       </div>
-      <div class="stack">
+      <div class="zona"><header><h2>El equipo</h2>${conector('Lo que pasa hoy con los demás.')}</header>
+        <div class="card"><h2>Audiencias de hoy</h2>${conector(todayAll.length ? 'Quién va a cada audiencia o alegato.' : 'Hoy no hay audiencias ni alegatos en el equipo.')}${todayAll.length ? `<div class="list">${todayAll.map(audFila).join('')}</div>` : ''}${upd('plazos')}</div>
         ${wallCard()}
-        <div class="card"><h2>Fuera hoy <span class="pill">${out.length}</span><button class="link" data-go="ausencias">Ver ausencias</button></h2><div class="list">${out.map(x => `<div class="li lr" data-lr="fuera"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Mañana · ' : 'Tarde · ') : ''}Hasta el ${short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Todo el equipo disponible hoy.</div>'}</div>${tele.length ? `<p class="readonly" style="margin-top:8px">En teletrabajo: ${tele.map(x => x.who === id ? 'Tú' : P(x.who).name).join(', ')}</p>` : ''}</div>
+        <div class="card"><h2>Fuera hoy<button class="link" data-go="ausencias">Ver ausencias</button></h2>${conector(out.length ? 'No cuentes con estas personas por ahora.' : 'Todo el equipo está disponible hoy.')}${out.length ? `<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${ABS[x.type]}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="c2">${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : x.to === TODAY ? 'Solo hoy' : 'Hasta el ' + short(x.to)}</span></div>`).join('')}</div>` : ''}${tele.length ? `<p class="conector">En teletrabajo: ${tele.map(x => x.who === id ? 'Tú' : P(x.who).name).join(', ')}.</p>` : ''}</div>
       </div>
     </div>`;
 }
@@ -3339,7 +3367,7 @@ function wallCard() {
       <div class="wall-f"><span class="readonly" title="${names.join(', ') || 'Nadie aún'}">Leído por ${names.length}${names.length ? ': ' + names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : ''}</span>
         <span class="tools">${read ? '<span class="pill ok"><i class="ico ck"></i>Leído</span>' : `<button class="btn sm" data-wread="${w.id}">Marcar como leído</button>`}${isSup() ? `<button class="link" data-wpin="${w.id}">${w.pinned ? 'Desfijar' : 'Fijar'}</button>` : ''}${w.who === me() ? `<button class="link" data-delwall="${w.id}">Borrar</button>` : ''}</span></div></div>`; };
   return `<div class="card"><h2>Muro de avisos <button class="btn sm" data-new-wall>${ic('plus')}Nuevo aviso</button></h2>
-    <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
+    <p class="conector">${live.length ? 'Mensajes para todo el equipo. Marca los que ya leíste.' : 'No hay avisos vigentes. Puedes publicar uno para todo el equipo.'}</p>${live.length ? `<div class="stack" style="gap:10px">${live.map(item).join('')}</div>` : ''}</div>`;
 }
 function wallDialog() {
   openDlg(`<form class="dlg" id="f-wall"><header><h2>Nuevo aviso</h2>${closeBtn}</header>
@@ -4807,12 +4835,11 @@ S.notas = [];
 @media (max-width:1300px){.notas{grid-template-columns:minmax(0,1fr)}}`;
   document.head.appendChild(st); })();
 const NCOL = ['amarillo', 'verde', 'azul', 'rosa'];
-const notasCard = () => `<div class="card" id="notas-card"><h2>Mis notas <span class="muted" style="font-weight:400;font-size:12px">· solo tú las ves</span>${S.notas ? '<button class="link" data-notanew>+ Nota</button>' : ''}</h2>
-  ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar. <button class="link" data-notanew>Crear nota</button></div>'
+const notasCard = () => `<div class="card" id="notas-card"><h2>Mis notas${S.notas ? '<button class="link" data-notanew>+ Nota</button>' : ''}</h2>
+  <p class="conector">${!S.notas ? 'Las notas aún no están activadas.' : S.notas.length ? 'Tus apuntes personales. Solo tú los ves.' : 'Anota aquí lo que no quieres olvidar. Solo tú lo ves.'}</p>
+  ${!S.notas || !S.notas.length ? ''
   : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
     <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Borrar nota" aria-label="Borrar nota">✕</button></footer></div>`).join('')}</div>`}</div>`;
-{ const _pi = pageInicio;
-  pageInicio = function () { const h = _pi(), k = h.lastIndexOf('\n      </div>\n    </div>'); return k < 0 ? h : h.slice(0, k) + '\n        ' + notasCard() + h.slice(k); }; }
 const NOTA_T = {};
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-notatx]'); if (!t) return;
