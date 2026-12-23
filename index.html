@@ -2054,8 +2054,13 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 @media (prefers-reduced-motion: reduce) { .sk i { animation: none; } .sk-track { transition: none; } }
 /* ===== Inicio: un recuadro por tema, con un texto conector bajo cada título ===== */
 .conector { color: var(--ink-2); font-size: 13px; line-height: 1.45; margin: 0; }
-.card > h2 + .conector { margin-top: -10px; }
-.card > h2:has(> .btn) + .conector { margin-top: -6px; }
+.cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--g-line, var(--line)); }
+.cab h2 { font-size: 15px !important; font-weight: 600; line-height: 30px; min-height: 30px; }
+.cab .btn { min-width: 118px; justify-content: center; }
+.cab .conector { grid-column: 1 / -1; }
+.cab .upd { margin: 0; font-size: inherit; }
+.ini .card { gap: 10px; }
+.ini .asg .btn { min-width: 118px; justify-content: center; }
 .lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 132px; }
 @media (max-width: 760px) {
@@ -2401,6 +2406,9 @@ function renderNav() {
 }
 
 /* ===== Mi día ===== */
+// Encabezado igual en todos los recuadros de Inicio: título a la izquierda, un botón a la derecha y el texto conector debajo
+const cab = (titulo, texto, boton = '') => `<header class="cab"><h2>${titulo}</h2>${boton}<p class="conector">${texto}</p></header>`;
+const cabBtn = (attr, texto) => `<button type="button" class="btn sm" ${attr}>${texto}</button>`;
 function pageInicio() {
   const id = me(), a = active(id), code = P(id).code;
   const isAud = e => AUD.has(e.type);
@@ -2409,7 +2417,7 @@ function pageInicio() {
     .sort((p, q) => (p.time || '99').localeCompare(q.time || '99'));
   // Fila de agenda: abre su detalle; en los eventos la carátula va primero
   const evTime = t => { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && e.time ? e.time : ''; };
-  const kindPill = typePill, conector = x => `<p class="conector">${x}</p>`;
+  const kindPill = typePill;
   // Lo que te encargaron otras personas y aún no marcas como recibido; al marcarlo pasa al recuadro que le corresponde
   const porRecibir = t => t.by && t.by !== id && t.by !== 'sistema' && !t.ack;
   const asg = [...a.filter(porRecibir).map(t => ({ k: 'task', id: t.id, title: t.origin === 'alegato' ? 'Alegar ' + t.client : t.origin === 'bbdd' ? `${t.title}: ${t.client}` : t.title, by: P(t.by).name, byIni: ini(P(t.by).name), due: t.due })),
@@ -2425,24 +2433,24 @@ function pageInicio() {
     const t = x.t, bb = t.origin === 'bbdd' || t.origin === 'alegato', head = bb ? t.client : t.title;
     return `<div class="li lr" data-lr="agenda" data-tedit="${t.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(head)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ` · ${t.rit}` : ''}${alta}</small></span><span class="c-opt">${kindPill(t)}</span><button class="check" data-toggle="${t.id}" aria-pressed="false" aria-label="Marcar como hecho: ${esc(head)}">${ic('check')}</button></div>`; };
   // Cada recuadro lleva título, texto conector y su lista
-  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}"><h2>${titulo}<button class="link" data-go="pendientes">Ver pendientes</button></h2>${conector(texto)}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
+  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const en7 = add(TODAY, 7), venc = mios.filter(x => x.due && x.due < TODAY);
   const out = outOn(TODAY).filter(x => x.type !== 'teletrabajo'), tele = outOn(TODAY).filter(x => x.type === 'teletrabajo');
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
     <div class="grid2 ini">
       <div class="stack">
-        ${asg.length ? `<div class="card asg"><h2>Te asignaron</h2>${conector('Trabajo que te encargaron. Al marcarlo como recibido, pasa al recuadro que le corresponde.')}<div class="list">${asg.map(x => `<div class="li lr" data-lr="asghoy" ${x.k === 'task' ? `data-tedit="${x.id}"` : `data-cact="${x.id}"`} tabindex="0" role="button"><span class="av sm" title="${esc(x.by)}">${esc(x.byIni)}</span><span class="tx"><b>${esc(x.title)}</b><small>De ${esc(x.by)}${x.due ? ` · ${x.due < TODAY ? 'venció el' : 'para el'} ${short(x.due)}` : ''}</small></span><button class="btn sm" data-ack="${x.k}:${x.id}">Recibido</button></div>`).join('')}</div></div>` : ''}
-        ${venc.length ? caja('Vencidos', 'Se pasaron de fecha. Conviene resolverlos primero.', venc, '', 'venc', 5) : ''}
+        <div class="card">${cab('Audiencias del equipo', 'Quién va a cada audiencia o alegato de hoy.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => `<div class="li wrap lr" data-lr="aud" ${x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`} tabindex="0" role="button"><span class="time">${x.time || ''}</span><span class="tx"><b>${esc(x.car)}</b><small>${esc(x.sub)}${x.o.mode ? ' · ' + cap(x.o.mode) : ''}</small></span><span class="pill ${x.pill}">${x.label}</span><span class="who-chip ${x.who === id ? 'me' : ''}" title="Persona a cargo">${x.who ? (x.who === id ? 'Tú' : first(x.who)) : 'Sin asignar'}</span></div>`).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
+        <div class="card asg">${cab('Te asignaron', 'Trabajo que te encargaron y aún no marcas como recibido.')}${asg.length ? `<div class="list">${asg.map(x => `<div class="li lr" data-lr="asghoy" ${x.k === 'task' ? `data-tedit="${x.id}"` : `data-cact="${x.id}"`} tabindex="0" role="button"><span class="av sm" title="${esc(x.by)}">${esc(x.byIni)}</span><span class="tx"><b>${esc(x.title)}</b><small>De ${esc(x.by)}${x.due ? ` · ${x.due < TODAY ? 'venció el' : 'para el'} ${short(x.due)}` : ''}</small></span><button class="btn sm" data-ack="${x.k}:${x.id}">Recibido</button></div>`).join('')}</div>` : '<div class="empty">No tienes encargos nuevos.</div>'}</div>
+        ${caja('Vencidos', 'Se pasaron de fecha. Conviene resolverlos primero.', venc, 'No tienes nada vencido.', venc.length ? 'venc' : '', 5)}
         ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
           ${caja('Próximos 7 días', 'Lo que viene, para que puedas adelantarlo.', mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
           ${caja('Urgencia alta', 'No vence pronto, pero es urgente.', mios.filter(x => x.alta && (!x.due || x.due > en7)), 'Nada más con urgencia alta.')}
         </div>
-        <div class="card"><h2>Audiencias de hoy en el equipo${upd('plazos')}</h2>${conector('Quién va a cada audiencia o alegato del día.')}<div class="list agenda">${todayAll.map(x => `<div class="li wrap lr" data-lr="aud" ${x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`} tabindex="0" role="button"><span class="time">${x.time || ''}</span><span class="tx"><b>${esc(x.car)}</b><small>${esc(x.sub)}${x.o.mode ? ' · ' + cap(x.o.mode) : ''}</small></span><span class="pill ${x.pill}">${x.label}</span><span class="who-chip ${x.who === id ? 'me' : ''}" title="Persona a cargo">${x.who ? (x.who === id ? 'Tú' : first(x.who)) : 'Sin asignar'}</span></div>`).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
       </div>
       <div class="stack">
         ${wallCard()}
-        <div class="card"><h2>Fuera hoy<button class="link" data-go="ausencias">Ver ausencias</button></h2>${conector('Quiénes no están disponibles y hasta cuándo.')}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Todo el equipo disponible hoy.</div>'}</div>${tele.length ? `<p class="readonly" style="margin-top:8px">En teletrabajo: ${tele.map(x => x.who === id ? 'Tú' : P(x.who).name).join(', ')}</p>` : ''}</div>
+        <div class="card">${cab('Fuera hoy', 'Quiénes no están disponibles y hasta cuándo.', cabBtn('data-go="ausencias"', 'Ver ausencias'))}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Todo el equipo disponible hoy.</div>'}</div>${tele.length ? `<p class="readonly" style="margin-top:8px">En teletrabajo: ${tele.map(x => x.who === id ? 'Tú' : P(x.who).name).join(', ')}</p>` : ''}</div>
         ${notasCard()}
       </div>
     </div>`;
@@ -3349,9 +3357,9 @@ function wallCard() {
     return `<div class="wall ${w.pinned ? 'pinned' : ''}"><div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${P(w.who).name}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time} · hasta el ${short(w.until || add(w.date, 6))}</small></span>${w.pinned ? '<span class="pill warn"><i class="ico pin"></i>Fijado</span>' : ''}</div>
       <p>${esc(w.text)}</p>${w.link ? `<a class="wall-att" href="${esc(w.link.url || '#')}" ${w.link.url ? 'target="_blank" rel="noopener"' : ''} ${w.link.url ? '' : 'data-fakeatt'}>${ic('documentos')}${esc(w.link.name)}</a>` : ''}
       <div class="wall-f"><span class="readonly" title="${names.join(', ') || 'Nadie aún'}">Leído por ${names.length}${names.length ? ': ' + names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : ''}</span>
-        <span class="tools">${read ? '<span class="pill ok"><i class="ico ck"></i>Leído</span>' : `<button class="btn sm" data-wread="${w.id}">Marcar como leído</button>`}${isSup() ? `<button class="link" data-wpin="${w.id}">${w.pinned ? 'Desfijar' : 'Fijar'}</button>` : ''}${w.who === me() ? `<button class="link" data-delwall="${w.id}">Borrar</button>` : ''}</span></div></div>`; };
-  return `<div class="card"><h2>Muro de avisos <button class="btn sm" data-new-wall>${ic('plus')}Nuevo aviso</button></h2>
-    <p class="conector">Mensajes para todo el equipo.</p><div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
+        <span class="tools">${read ? '<span class="pill ok"><i class="ico ck"></i>Leído</span>' : cabBtn(`data-wread="${w.id}"`, 'Marcar leído')}${isSup() ? cabBtn(`data-wpin="${w.id}"`, w.pinned ? 'Desfijar' : 'Fijar') : ''}${w.who === me() ? cabBtn(`data-delwall="${w.id}"`, 'Borrar') : ''}</span></div></div>`; };
+  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo.', cabBtn('data-new-wall', 'Nuevo aviso'))}
+    <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
 function wallDialog() {
   openDlg(`<form class="dlg" id="f-wall"><header><h2>Nuevo aviso</h2>${closeBtn}</header>
@@ -4819,9 +4827,8 @@ S.notas = [];
 @media (max-width:1300px){.notas{grid-template-columns:minmax(0,1fr)}}`;
   document.head.appendChild(st); })();
 const NCOL = ['amarillo', 'verde', 'azul', 'rosa'];
-const notasCard = () => `<div class="card" id="notas-card"><h2>Mis notas${S.notas ? '<button class="link" data-notanew>+ Nota</button>' : ''}</h2>
-  <p class="conector">Tus apuntes personales. Solo tú los ves.</p>
-  ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar. <button class="link" data-notanew>Crear nota</button></div>'
+const notasCard = () => `<div class="card" id="notas-card">${cab('Mis notas', 'Tus apuntes personales. Solo tú los ves.', S.notas ? cabBtn('data-notanew', 'Nueva nota') : '')}
+  ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar.</div>'
   : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
     <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Borrar nota" aria-label="Borrar nota">✕</button></footer></div>`).join('')}</div>`}</div>`;
 const NOTA_T = {};
