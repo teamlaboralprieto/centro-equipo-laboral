@@ -5257,9 +5257,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       const its = top.filter(t => CAJA[tabOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
       return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${boton}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
     };
-    const cajas = caja('evento', 'Eventos judiciales', 'Tus audiencias, plazos y alegatos, con sus subpendientes.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
-      + caja('asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', '', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
-      + caja('administrativo', 'Administrativos', 'Gestiones internas y actividades del plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
+    const cajas = caja('evento', 'Eventos judiciales', 'Lo que debes preparar, presentar o alegar en tus juicios.', '', [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
+      + caja('asesoria', 'Asesoría', 'Consultas e informes que debes responder a clientes.', '', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
+      + caja('administrativo', 'Administrativos', 'Tareas internas y actividades comerciales a tu cargo.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
     <div class="pend ${fin.length ? 'con-fin' : ''}">${cajas}</div>
