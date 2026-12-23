@@ -2148,17 +2148,13 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) .side .lbl { margin-top: 5px; padding: 7px 12px 3px !important; }
 }
 @media (min-width: 901px) and (max-height: 760px) { main > .pend.pend { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
-/* Calendario semanal: cada día muestra todo; el recuadro crece hasta el día con más eventos y se baja con la barra de la página */
-main > .bd.bd:has(.sem), main > .cor.cor > .bd:has(.sem) { height: auto; min-height: max(440px, var(--hoja)); }
-.bd:has(.sem) > .card { min-height: inherit; box-sizing: border-box; }
-.bd .sem .caja { flex: 1 0 auto; } .bd .sem .caja > * { position: static; }
-.sem .sem-d.sem-d { max-height: none; overflow: visible; scroll-snap-type: none; padding-right: 10px; }
 /* Barras de desplazamiento: delgadas, grises y sin flechas en los extremos */
 @supports selector(::-webkit-scrollbar) {
-  :is(main, .list, .popover, .desp, .side, .gres, .fut-list, .facets, textarea) { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+  :is(main, .list, .sem-d, .popover, .desp, .side, .gres, .fut-list, .facets, textarea) { scrollbar-width: auto !important; scrollbar-color: auto !important; }
   ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-button { display: none; width: 0; height: 0; } ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #C9C9CE; border-radius: 99px; } ::-webkit-scrollbar-thumb:hover { background: #A9A9B0; }
   body .side::-webkit-scrollbar { display: none; }
+  .sem-d.sem-d::-webkit-scrollbar { width: 6px; } @media (min-width: 761px) { .sem .sem-d.sem-d { padding-right: 4px; } }
 }
 /* Lista desplegable de filtros y formularios: recuadro blanco, filas de 34 px, sombreado gris */
 .desp { position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF; color: var(--ink); box-shadow: 0 12px 32px rgb(0 0 0 / .12); overflow: hidden auto; overscroll-behavior: contain; outline: 0; z-index: 90; }
@@ -2410,7 +2406,8 @@ S.cacts = [];
 const PLAN_ROLES = {};
 // Un plan por año: metas, estrategia, encargados y actividades del año elegido
 S.planes = []; S.anio = +TODAY.slice(0, 4);
-const planActs = () => S.cacts.filter(a => a.anio === S.anio);
+// Lo encargado con fecha del año siguiente se ve junto al plan vigente (no suma a la meta hasta estar en el Word)
+const planActs = () => S.cacts.filter(a => a.anio === S.anio || (a.enc && a.anio > S.anio));
 function ponAnio(y) {
   const p = S.planes.find(x => x.anio === y); S.anio = y;
   MONTHS12 = [...Array(12)].map((_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
@@ -4233,9 +4230,9 @@ async function cargar() {
   S.planes = planes.map(p => ({ anio: p.anio, estrategia: String(p.estrategia || '').split('\n').map(x => x.trim()).filter(Boolean),
     metas: Object.fromEntries(cmeta.filter(m => m.pilar && m.pilar.anio === p.anio).map(m => [m.clave, m.meta])),
     encargados: encs.filter(e => e.anio === p.anio).map(e => [e.tema, sig(e.persona_id)]).filter(e => e[1]) }));
-  // Año que se muestra: el que ya se eligió, el actual o, si aún no tiene plan, el último
-  const hoyA = +TODAY.slice(0, 4), hay = y => S.planes.some(p => p.anio === y);
-  ponAnio(S.anioElegido && hay(S.anioElegido) ? S.anioElegido : hay(hoyA) || !S.planes.length ? hoyA : S.planes[0].anio);
+  // Se muestra un solo plan: el último que ya tiene su Word cargado, sin adelantarse al año en curso
+  const hoyA = +TODAY.slice(0, 4), conWord = acts.filter(a => a.origen !== 'pagina' && a.anio <= hoyA).map(a => a.anio);
+  ponAnio(conWord.length ? Math.max(...conWord) : 2026);
   S.cacts = acts.filter(a => a.categoria && CAT(a.categoria.clave) && !(a.origen === 'pagina' && a.registrada_en)).map(a => a.origen === 'pagina' ? futFila(a, sig) : ({
     id: a.id, anio: a.anio, cat: a.categoria.clave, date: a.fecha, dateTxt: a.fecha_texto || '', client: a.contraparte || 'NA', desc: a.titulo,
     who: (a.participantes || []).map(x => x.persona_id ? sig(x.persona_id) : x.nombre_externo).filter(Boolean),
@@ -4651,7 +4648,6 @@ async function enviarPlan(forzar) {
     if (bt) { bt.disabled = true; bt.textContent = 'Cargando…'; }
     pon('<p class="muted">Cargando… puede tardar unos segundos.</p>');
     const r = await db('rpc/cargar_plan', { method: 'POST', body: { datos: CARGA_P.datos, archivo: CARGA_P.archivo, forzar: !!forzar } });
-    S.anioElegido = CARGA_P.datos.anio;
     await cargar(); render();
     const om = CARGA_P.omitidas.map(x => `<li>${esc(x)}</li>`).join('');
     openDlg(`<div class="dlg dlg-sm" aria-labelledby="cp-t"><header><h2 id="cp-t">Plan comercial ${CARGA_P.datos.anio} cargado</h2>${closeBtn}</header>
@@ -5065,10 +5061,8 @@ document.addEventListener('click', async e => {
 { const _pc = pageComercial;
   pageComercial = function () {
     const nReg = planActs().filter(a => a.enc && a.hecha).length, seg = (k, l, extra = '') => `<button data-cst="${k}" aria-pressed="${S.cSt === k}">${l}${extra}</button>`;
-    const anios = S.planes.length > 1 ? `<select class="input sm" id="c-anio" aria-label="Año del plan" style="width:auto">${S.planes.map(p => `<option value="${p.anio}" ${p.anio === S.anio ? 'selected' : ''}>Plan ${p.anio}</option>`).join('')}</select>` : '';
-    return _pc().replace('<button class="btn primary" data-plcarga>', anios + '<button class="btn" data-futnew>Actividad futura</button><button class="btn primary" data-plcarga>')
+    return _pc().replace('<button class="btn primary" data-plcarga>', '<button class="btn" data-futnew>Actividad futura</button><button class="btn primary" data-plcarga>')
       .replace(/<div class="seg" role="group" aria-label="Estado">[\s\S]*?<\/div>/, `<div class="seg" role="group" aria-label="Estado">${seg('realizada', 'Registradas')}${seg('pendiente', 'Pendientes')}${seg('encargadas', 'Encargadas')}${seg('sinreg', 'Realizadas sin registrar')}${seg('todas', 'Todas')}</div>`); }; }
-document.addEventListener('change', e => { if (e.target.id === 'c-anio') { S.anioElegido = +e.target.value; ponAnio(S.anioElegido); render(); } });
 // Lista de Actividades: «Registradas» (del Word), «Próximas», «Encargadas» (desde la página, por estado) y «Todas»
 cFiltered = function () {
   const words = fold(S.cQ).trim().split(/\s+/).filter(Boolean);
@@ -5563,7 +5557,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const pon = v => Object.keys(ETAPA).forEach(e => { S.cF[e] = v; });
   const porMes = l => [...new Set(l.map(a => (a.date || '').slice(0, 7)))].map(m => `<div class="gs">${m ? cap(MESL[pd(m + '-01').getMonth()]) + ' ' + m.slice(0, 4) : 'Sin fecha'}</div>${l.filter(a => (a.date || '').slice(0, 7) === m).map(corta).join('')}`).join('');
   // Fila: qué · cliente y quién la hace · categoría · fecha
-  const corta = a => `<div class="li lr" data-lr="pc" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${esc(a.who.join(', ')) || 'Sin asignar'}</small></span>${cat(CAT(a.cat))}<span class="g ${pend(a) ? tonoFecha(a.date) : ''}">${a.date ? fecha(a.date) : 'Sin fecha'}</span></div>`;
+  const corta = a => `<div class="li lr" data-lr="pc" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${esc(a.who.join(', ')) || 'Sin asignar'}</small></span>${cat(CAT(a.cat))}<span class="g ${pend(a) ? tonoFecha(a.date) : ''}">${a.date ? fechaFila(a.date) : 'Sin fecha'}</span></div>`;
   const actividades = () => {
     if (S.cCat !== 'todos') pon('c:' + S.cCat); else if (S.cWho !== 'todos') pon('w:' + S.cWho);
     S.cCat = S.cPil = S.cWho = 'todos';
@@ -5584,7 +5578,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       return { w, pen: [...de('hacer'), ...de('sinreg')], real: de('realizada'), cargo: cargo(w) }; })
       .sort((a, b) => b.pen.length - a.pen.length || b.real.length - a.real.length || a.w.localeCompare(b.w));
     if (!f.length) return '<div class="card"><div class="empty">Aún no hay actividades en este plan.</div></div>';
-    const fila = (a, der) => `<div class="li lr" data-lr="pcf" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${der ? `${a.date ? fecha(a.date) : 'Sin fecha'} · ` : ''}${esc(cliL(a.client))}</small></span>${der ? `<span class="pill ${der[1]}">${der[0]}</span>` : `<span class="g">${a.date ? fecha(a.date) : 'Sin fecha'}</span>`}</div>`;
+    const fila = (a, der) => `<div class="li lr" data-lr="pcf" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${der ? `${a.date ? fechaFila(a.date) : 'Sin fecha'} · ` : ''}${esc(cliL(a.client))}</small></span>${der ? `<span class="pill ${der[1]}">${der[0]}</span>` : `<span class="g">${a.date ? fechaFila(a.date) : 'Sin fecha'}</span>`}</div>`;
     const alto = Math.min(5, Math.max(1, ...f.map(p => p.pen.length))); // mismo alto en todas las fichas; si alguien tiene más de cinco, su lista se desliza
     const lista = (t, l, max, vacio) => `<section><h3>${t}</h3><div class="list" data-sc="pcf" style="height:${max * 56}px">${l.join('') || `<p class="nada">${vacio}</p>`}</div></section>`;
     return `<div class="people-grid" id="people-row" tabindex="0" aria-label="Fichas de cada persona en el plan comercial">${f.map(p => `<article class="card pficha">${cab(esc(p.w), p.cargo)}
@@ -5606,8 +5600,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   };
 
   pageComercial = function () {
-    const anios = S.planes.length > 1 ? cabSel('c-anio', 'Año del plan', S.planes.map(p => [p.anio, `Plan ${p.anio}`]), S.anio) : '';
-    return `<div class="phead"><div><h1>Plan comercial</h1></div><div class="tools">${upd('comercial')}${anios}<button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
+    return `<div class="phead"><div><h1>Plan comercial</h1></div><div class="tools">${upd('comercial')}<button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
       <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : S.cTab === 'actividades' ? `<div class="tools pnav"><button class="btn sm" data-futnew>${ic('plus')}Encargar actividad</button></div>` : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
   };
 
