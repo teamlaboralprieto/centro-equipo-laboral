@@ -5040,7 +5040,7 @@ function futDialog(a) {
   const lista = it('data-fq="ABIERTA"', '', '?', 'Quien pueda', 'Queda abierta: la toman quienes puedan, hasta llenar los cupos', ab)
     + it('data-fq="TODOS"', '', 'TO', 'Todo el equipo', 'A cada persona le queda como pendiente', !ab && sel.size === TEAM.length, 'sep')
     + gente.map(t => it('data-fq-p', t.code, t.id === me() ? 'YO' : t.code.slice(0, 2), t.code, t.id === me() ? 'Me ofrezco a hacerla' : '', sel.has(t.code))).join('');
-  openDlg(`<form class="dlg" id="f-fut" data-id="${a ? a.id : ''}"><header><h2>${a ? 'Cambiar actividad futura' : 'Registrar actividad futura'}</h2>${closeBtn}</header>
+  openDlg(`<form class="dlg" id="f-fut" data-id="${a ? a.id : ''}"><header><h2>${a ? 'Cambiar actividad encargada' : 'Encargar actividad'}</h2>${closeBtn}</header>
     <div class="field"><label for="fu-cat">Categoría</label><select class="input" id="fu-cat" name="cat" ${a ? 'disabled' : ''}>${PILLARS.map(([p], i) => `<optgroup label="${p}">${CATS.filter(c => c.pil === i).map(c => `<option value="${c.k}" ${x.cat === c.k ? 'selected' : ''}>${c.name}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="field"><label for="fu-desc">Qué actividad</label><input class="input" id="fu-desc" name="desc" required value="${esc(x.desc)}" placeholder="Ej. Desayuno con gerencia legal"></div>
     <div class="field"><label for="fu-cli">Cliente</label><input class="input" id="fu-cli" name="client" value="${esc(x.client === 'NA' ? '' : x.client)}" list="fu-clis" placeholder="Cliente, institución o «Todos» si es masivo"><datalist id="fu-clis">${[...new Set(S.cacts.map(y => y.client))].filter(c => c && c !== 'NA').sort().map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
@@ -5081,7 +5081,7 @@ function futDetail(a) {
   const bts = [puedeFut(a) ? `<button type="button" class="btn no" data-futcancel="${a.id}" style="margin-right:auto">Cancelar actividad</button><button type="button" class="btn" data-futedit="${a.id}">Cambiar</button>` : '',
     a.abierta && !mia ? `<button type="button" class="btn primary" data-futtomar="${a.id}">La tomo</button>` : '',
     a.resps.length && (mia || puedeFut(a)) ? `<button type="button" class="btn primary" data-futhecha="${a.id}">Marcar como hecha</button>` : ''].join('');
-  openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span> <span class="muted" style="font-size:13px">· Actividad futura${a.cupos ? ' · quien pueda' : ''}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
+  openDlg(`<div class="dlg"><header><div><span class="pill ${PIL_C[c.pil]}">${c.name}</span> <span class="muted" style="font-size:13px">· Actividad encargada${a.cupos ? ' · quien pueda' : ''}</span><h2 style="margin-top:8px">${esc(cliL(a.client))}</h2></div>${closeBtn}</header>
     <p>${esc(a.desc)}</p>
     <dl class="detail"><dt>Cuándo</dt><dd>${cuando}</dd><dt>${a.resps.length > 1 ? 'La hacen' : 'La hace'}</dt><dd>${quien}</dd>${a.cupos ? `<dt>Cupos</dt><dd>${a.resps.length} de ${a.cupos} tomados</dd>` : ''}
       <dt>Registró</dt><dd>${a.creador ? esc(P(a.creador).code) : ''}${a.when ? ' · ' + esc(a.when) : ''}</dd></dl>
@@ -5532,8 +5532,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
   pageComercial = function () {
     const anios = S.planes.length > 1 ? cabSel('c-anio', 'Año del plan', S.planes.map(p => [p.anio, `Plan ${p.anio}`]), S.anio) : '';
-    return `<div class="phead"><div><h1>Plan comercial</h1></div><div class="tools">${upd('comercial')}${anios}<button class="btn" data-futnew>${ic('plus')}Actividad futura</button><button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
-      <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
+    return `<div class="phead"><div><h1>Plan comercial</h1></div><div class="tools">${upd('comercial')}${anios}<button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
+      <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : S.cTab === 'actividades' ? `<div class="tools pnav"><button class="btn sm" data-futnew>${ic('plus')}Encargar actividad</button></div>` : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
   };
 
   document.addEventListener('click', e => {
