@@ -5521,7 +5521,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   S.rV = 'todas';
   const aCargo = c => String(catLead(c.k)).split(/\s*\/\s*/).filter(Boolean);
   const filtroReglas = () => { const op = (k, l) => `<option value="${esc(k)}" ${k === S.rV ? 'selected' : ''}>${esc(l)}</option>`, ids = [...new Set(CATS.flatMap(aCargo))].sort();
-    return `<div class="tools"><select class="btn sm" id="rg-v" aria-label="Filtrar las reglas">${op('todas', 'Todas las reglas')}<optgroup label="Por pilar">${PILLARS.map(([p], i) => op('p:' + i, p)).join('')}</optgroup><optgroup label="Por encargado">${ids.map(w => op('w:' + w, w)).join('')}</optgroup></select></div>`; };
+    return `<div class="tools pnav"><select class="btn sm" id="rg-v" aria-label="Filtrar las reglas">${op('todas', 'Todas las reglas')}<optgroup label="Por pilar">${PILLARS.map(([p], i) => op('p:' + i, p)).join('')}</optgroup><optgroup label="Por encargado">${ids.map(w => op('w:' + w, w)).join('')}</optgroup></select></div>`; };
   cRules = function () {
     const titulo = (t, frase, color) => `<header class="rg-t"><i class="dtp-c ${color}"></i><h2>${t}</h2><span>${frase}</span></header>`;
     const lista = (cl, t, l) => `<div class="${cl}"><h3>${t}</h3>${l.length ? `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>El plan no indica exclusiones.</p>'}</div>`;
