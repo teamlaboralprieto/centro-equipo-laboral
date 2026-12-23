@@ -2468,7 +2468,7 @@ function pageInicio() {
   const linea = (attr, cuando, titulo, sub, tipo, fin, pick = '') => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time">${cuando}${pick}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
   // Cuarta columna: en «Te asignaron», quién lo encargó; en «Vencidos», cuánto se pasó; en «Para hoy», el tiempo estimado
   const atraso = x => { const n = Math.round((pd(TODAY) - pd(x.due)) / 864e5); return `Hace ${n} día${n === 1 ? '' : 's'}`; };
-  const encargo = x => { const p = x.t ? P(x.t.by) : TEAM.find(k => k.code === x.c.by); return p ? esc(first(p.id)) : ''; };
+  const encargo = x => { if (x.t && x.t.byDuda) return ''; const p = x.t ? P(x.t.by) : TEAM.find(k => k.code === x.c.by); return p ? esc(first(p.id)) : ''; };
   const fin = x => x.abre ? encargo(x) : x.due && x.due < TODAY ? atraso(x) : x.t && x.t.hours ? fmtH(x.t.hours) : '';
   // Casilla: en «Te asignaron», para acusar recibo; en «Vencidos», para completar
   const casilla = (x, venc) => { const k = x.abre ? 'asg' : 'venc', ref = x.abre || (venc && x.t && completable(x.t) ? 'task:' + x.t.id : ''); if (!ref) return '';
@@ -3587,12 +3587,15 @@ addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
 function go(p) { const page = p.split(':')[0]; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
+// Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
+const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
 function recibir(ref) {
   const [k, idv] = ref.split(':');
   if (k === 'task') { const x = S.tasks.find(q => q.id === +idv); x.ack = true; x.ackAt = TODAY; if (x.ap) { const ap = S.appeals.find(q => q.id === x.ap); if (ap) ap.ack = true; }
-    notify(x.by, `${P(me()).name} acusó recibo: «${x.origin === 'alegato' ? 'Alegar ' + x.client : x.title}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); return P(x.by).name; }
-  const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; return codeName(x.by);
+    notify(x.by, `${P(me()).name} acusó recibo: «${tareaTxt(x)}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); return x.byDuda ? 'quien distribuye los alegatos' : P(x.by).name; }
+  const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; const de = TEAM.find(t => t.code === x.by);
+  if (de) notify(de.id, `${P(me()).name} acusó recibo: «${x.desc}»`, 'comercial'); return codeName(x.by);
 }
 const yLista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
 function acusar(refs) {
@@ -3605,7 +3608,7 @@ function abrirEncargo(ref) {
 // Completa los vencidos seleccionados y avisa a quien los encargó
 function completarSel() {
   const l = [...S.sel.venc].map(r => S.tasks.find(t => t.id === +r.split(':')[1])).filter(t => t && !t.done && completable(t));
-  l.forEach(x => { x.done = true; x.recent = false; x.prog = false; x.doneAt = TODAY; taskToEv(x); if (x.by && x.by !== me() && x.by !== 'sistema') notify(x.by, `${P(x.who).name} terminó «${x.title}»`, 'pendientes'); });
+  l.forEach(x => { x.done = true; x.recent = false; x.prog = false; x.doneAt = TODAY; taskToEv(x); if (x.by && x.by !== me() && x.by !== 'sistema') notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes'); });
   S.sel.venc.clear(); render(); if (l.length) toast(l.length === 1 ? 'Pendiente completado' : `${l.length} pendientes completados`);
 }
 function assignAppeal(a, who) {
@@ -3675,7 +3678,7 @@ document.addEventListener('click', e => {
   if (d.toggle) { const x = S.tasks.find(k => k.id === +d.toggle), ev = x.origin === 'bbdd' && x.ev ? EVENTS.find(q => q.id === x.ev) : null;
     if (ev && !x.done && !canMarkState(ev)) return toast(`${EVK[ev.type]}: se marca el día de la audiencia (${short(ev.date)})`);
     x.done = !x.done; x.recent = false; if (x.done) { x.prog = false; x.doneAt = TODAY; } taskToEv(x);
-    if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${x.title}»`, 'pendientes');
+    if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes');
     render(); return toast(x.done ? (x.by && x.by !== me() ? `Pendiente completado. Se avisó a ${P(x.by).name}` : 'Pendiente completado') : 'Pendiente reabierto'); }
   if (d.delwall) return askConfirm('¿Borrar este aviso?', 'Desaparece del muro para todo el equipo.', 'Borrar', () => { S.wall = S.wall.filter(w => w.id !== +d.delwall); render(); toast('Aviso borrado'); });
   if (d.view) { S.view = d.view; S.filter = 'todos'; return render(); }
@@ -3840,7 +3843,7 @@ document.addEventListener('submit', e => {
     } else { x.done = st === 'done'; x.prog = st === 'curso'; taskToEv(x); }
     x.recent = false;
     if (x.done && !wasDone) x.doneAt = TODAY;
-    if (x.done && !wasDone && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${x.title}»`, 'pendientes');
+    if (x.done && !wasDone && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, 'pendientes');
     dlg.close(); render();
     return toast(x.done && !wasDone ? (x.origin === 'bbdd' ? 'Evento completado. Se actualizó en la Base de Datos' : 'Pendiente completado') : 'Cambios guardados');
   }
@@ -4121,7 +4124,7 @@ async function cargar() {
   // Pendientes: los de cada plazo se arman solos; los demás vienen de la base
   const evRit = new Map(EVENTS.map(e => [e.id, e.rit]));
   S.tasks = [
-    ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { rit: e.rit, ev: e.id, done: evDone(e) })),
+    ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { id: 2e7 + e.id, rit: e.rit, ev: e.id, done: evDone(e) })),
     ...pen.filter(p => p.responsable_id != null).map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase,
       due: p.vence, hours: +p.horas, origin: p.creado_por === p.responsable_id ? 'propio' : 'asignado', by: pid(p.creado_por),
       done: p.estado === 'hecho', prog: p.estado === 'en_curso', doneAt: p.hecho_en ? p.hecho_en.slice(0, 10) : null, urg: p.prioridad,
@@ -4156,7 +4159,10 @@ async function cargar() {
     if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado';
     return a;
   });
-  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id, by: (TEAM.find(t => can('aleg', t.id)) || {}).id, ack: !!a.ack, done: a.status === 'alegada' })));
+  // Quién asignó cada alegato. Si la base aún no lo registra, se usa a quien distribuye los alegatos; si son varias personas, no se muestra un nombre
+  let asigV = []; try { asigV = await dbTodo('vistas_recurso?select=id,asignado_por&asignado_por=not.is.null&order=id'); } catch (_) {}
+  const quienAsigna = new Map(asigV.map(x => [x.id, pid(x.asignado_por)])), distrib = TEAM.filter(t => can('aleg', t.id));
+  S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { ...(a.vid ? { id: 3e7 + a.vid } : {}), rit: 'Rol ' + a.rol, ap: a.id, by: quienAsigna.get(a.vid) || (distrib[0] || {}).id, byDuda: !quienAsigna.has(a.vid) && distrib.length > 1, ack: !!a.ack, done: a.status === 'alegada' })));
   SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
   SNAP_REC = new Map(S.appeals.map(a => [a.dbid, recFila(a)])); SNAP_RES = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, a.alegResult || null]));
 
