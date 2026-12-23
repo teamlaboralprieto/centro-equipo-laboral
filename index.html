@@ -2128,6 +2128,7 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) .side > * { flex: none; }
   body:not(.auth) .side > :is(a, .side-out) { height: var(--it); padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
   body:not(.auth) .side .side-key { margin-top: auto !important; }
+  body:not(.auth) .side .side-man + .side-key { margin-top: 0 !important; border-top: 0; }
   body:not(.auth) main { height: 100%; min-height: 0; box-sizing: border-box; align-content: start; grid-auto-rows: max-content; overflow: auto; margin: 0 -14px 0 -2px; padding: 0 6px 0 2px; border-radius: 14px 0 0 14px; scrollbar-gutter: stable; scroll-padding-top: 96px; }
   main:has(.tabstrip) { scroll-padding-top: 170px; }
   main::-webkit-scrollbar { width: 8px; } main::-webkit-scrollbar-track { background: transparent; }
@@ -2505,6 +2506,7 @@ function renderNav() {
   // Nombre del sitio arriba y cerrar sesión al pie
   document.getElementById('nav').innerHTML = `<div class="side-brand"><span><b>Centro de coordinación</b><small>Equipo Laboral Prieto</small></span></div>`
     + PAGES.map(a).join('') + extra
+    + `<a class="side-out side-key side-man" style="text-decoration:none" href="manual.html" target="_blank" rel="noopener">${ic('documentos')}Manual de uso</a>`
     + `<button type="button" class="side-out side-key" data-clave>${ic('lock')}Cambiar contraseña</button>`
     + `<button type="button" class="side-out" data-logout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>Cerrar sesión</button>`;
 }
