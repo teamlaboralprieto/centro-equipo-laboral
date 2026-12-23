@@ -1382,6 +1382,7 @@ select.input { border-radius: 99px; }
 .wall { background: #FAFAFA; border: 1px solid var(--line); }
 .wall.pinned { background: var(--pin); }
 .toast { border-radius: 99px; font-size: 13px; }
+#sinred { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 95; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 16px; border: 1px solid #E8C98F; border-radius: 12px; background: #FFFBF2; color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: 0 12px 32px rgb(0 0 0 / .12); }
 .gsearch .gres { border: 1px solid var(--line); box-shadow: var(--shadow-pop); }
 
 /* ===== Refuerzo: más cercano al referente (fondo blanco, sin rellenos de color, menos aire) ===== */
@@ -2446,13 +2447,12 @@ S.notifs = {};
 
 /* ===== Avisos dirigidos, acuses de recibo, testamentos e historial ===== */
 // Notificaciones por persona (no por perfil): cada integrante del equipo tiene su propia campana
+const origenDe = x => { if (['propio', 'asignado'].includes(x.origin)) x.origin = (x.by || x.who) === x.who ? 'propio' : 'asignado'; };   // propio si nadie más lo encargó
 const NF = id => S.notifs[id] || (S.notifs[id] = []);
 function notify(who, t, go, extra = {}) { if (who && who !== me()) NF(who).unshift({ t, s: 'Recién', go, unread: true, ...extra }); }
 TEAM.forEach(p => NF(p.id).push({ t: 'Recordatorio: completa tu disponibilidad para alegar de la próxima semana', s: 'Viernes 23 oct, 09:00', go: 'causas', unread: false }));
 const nowStamp = () => { const n = new Date(); return TODAY + ' ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
 S.log = [];
-const QUIET = /^(Sin cambios|Ahora ves|Descargaría|Abriría|Escribe|La fecha final|Elige|Ya existe|Usa tu correo|Usa un correo)/;
-function logIt(text) { S.log.unshift({ when: nowStamp(), who: me(), text }); }
 // Testamentos de vacaciones: los publica la persona o su supervisor; el equipo marca que los leyó
 S.tests = [];
 // Disponibilidad para alegar de la semana en curso (ya cerrada, solo lectura)
@@ -3631,7 +3631,7 @@ function pnavUpd() {
 }
 addEventListener('resize', pnavUpd);
 let toastT;
-function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); }
 function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); document.getElementById('main').scrollTop = 0; }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
 const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
@@ -3661,6 +3661,13 @@ function assignAppeal(a, who) {
   }
 }
 
+// Lo que es solo de esta persona en este computador: el orden que dio a sus pendientes y a quién pidió hoy informar un estado
+const MEMO = () => 'centro.' + ME.yo, leeMemo = () => { try { return JSON.parse(localStorage.getItem(MEMO())) || {}; } catch (_) { return {}; } };
+const ponMemo = x => { try { localStorage.setItem(MEMO(), JSON.stringify({ ...leeMemo(), ...x })); } catch (_) {} };
+const claveOrden = t => t.origin === 'bbdd' ? 'e' + t.ev : t.origin === 'alegato' ? 'a' + t.rit : t.dbid ? 'p' + t.dbid : null;
+function guardaOrden() { const o = {}; S.tasks.forEach(t => { const k = claveOrden(t); if (k && t.ord != null) o[k] = t.ord; }); ponMemo({ orden: o }); }
+function aplicaMemo() { const m = leeMemo(), o = m.orden || {}, q = m.pedidos || {}; S.tasks.forEach(t => { const k = claveOrden(t); if (k && o[k] != null) t.ord = o[k]; }); EVENTS.forEach(e => { if (q[e.id] === TODAY) e.asked = true; }); }
+
 // Arrastre de pendientes: solo entre filas del mismo grupo; guarda el orden elegido
 let dragId = null;
 document.addEventListener('dragstart', e => { const r = e.target.closest && e.target.closest('[data-drag]'); if (!r) return; dragId = +r.dataset.drag; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(dragId)); } catch (_) {} });
@@ -3678,7 +3685,7 @@ document.addEventListener('drop', e => {
   const ids = [...document.querySelectorAll(`[data-drag][data-grp="${r.dataset.grp}"]`)].map(x => +x.dataset.drag).filter(id => id !== dragId);
   ids.splice(ids.indexOf(+r.dataset.drag) + (after ? 1 : 0), 0, dragId);
   ids.forEach((id, i) => { const x = S.tasks.find(k => k.id === id); if (x) x.ord = i; });
-  dragId = null; render();
+  guardaOrden(); dragId = null; render();
 });
 document.addEventListener('click', e => {
   if (S.notifOpen && !e.target.closest('.bellwrap')) { S.notifOpen = false; renderTop(); }
@@ -3700,8 +3707,8 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (t.matches('.side a')) { e.preventDefault(); return go(t.getAttribute('href').slice(1)); }
   if (t.id === 'bell') { S.notifOpen = !S.notifOpen; return renderTop(); }
-  if (d.readall !== undefined) { NF(me()).forEach(x => x.unread = false); return renderTop(); }
-  if (d.notif) { const n = NF(me())[+d.notif]; n.unread = false; S.notifOpen = false; go(n.go); if (n.doc) docDetail(S.docs.find(x => x.id === n.doc)); return; }
+  if (d.readall !== undefined) { NF(me()).forEach(x => x.unread = false); guardar(); return renderTop(); }
+  if (d.notif) { const n = NF(me())[+d.notif]; n.unread = false; S.notifOpen = false; go(n.go); guardar(); if (n.doc) { const x = S.docs.find(q => q.id === n.doc); if (x) docDetail(x); else toast('Ese documento ya no está'); } return; }
   if (d.role) return;
   if (d.logout !== undefined) return salir();
   if (d.clave !== undefined) return claveDialog();
@@ -3757,7 +3764,7 @@ document.addEventListener('click', e => {
     if (!x.link) { e.preventDefault(); return toast('Este documento no tiene enlace de iManage'); }
     if (d.imok === undefined && !imAvisoOff()) { e.preventDefault(); return imanageDlg(x); }
     if (d.imok !== undefined && document.getElementById('im-skip')?.checked) { try { localStorage.setItem('imanageAviso', 'no'); } catch (_) {} }
-    x.uses++; if (dlg.open) dlg.close(); return; }
+    x.uses++; guardar(); if (dlg.open) dlg.close(); return; }
   if (d.dkind) { S.dKind = d.dkind; clearDocFilters(); return render(); }
   if (d.dshow) { S.dShow = d.dshow; document.getElementById('doc-body').innerHTML = docBody(); return; }
   if (d.dfilt !== undefined) { S.dFiltOpen = !S.dFiltOpen; document.getElementById('doc-body').innerHTML = docBody(); return; }
@@ -3789,7 +3796,7 @@ document.addEventListener('click', e => {
   if (d.tread) { const x = S.tests.find(q => q.id === +d.tread); x.reads = [...new Set([...x.reads, me()])]; if (dlg.open) dlg.close(); render(); return toast(`Marcaste como leído el testamento de ${P(x.who).code}`); }
   if (d.newTest !== undefined) return testDialog(d.newTest || null);
   if (d.docfav) { const id = +d.docfav, arr = S.favs[me()] || (S.favs[me()] = []); const on = !arr.includes(id); S.favs[me()] = on ? [...arr, id] : arr.filter(x => x !== id);
-    if (dlg.open) docDetail(S.docs.find(x => x.id === id)); else document.getElementById('doc-body').innerHTML = docBody(); return; }
+    if (dlg.open) docDetail(S.docs.find(x => x.id === id)); else document.getElementById('doc-body').innerHTML = docBody(); guardar(); return; }
   if (d.docshare) { const x = S.docs.find(k => k.id === +d.docshare); dlg.close(); return shareDialog(x); }
   if (d.apclear !== undefined) { Object.assign(S, { apWho: 'todos', apCourt: 'todas' }); return render(); }
   if (d.bclear !== undefined) { Object.assign(S, { bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos' }); return render(); }
@@ -3878,7 +3885,7 @@ document.addEventListener('submit', e => {
       x.title = v('title'); x.due = due; x.urg = urg; x.hours = +v('hours');
       if (f.elements.client) x.client = v('client') || 'Sin cliente';
       if (f.elements.ev) { const ev = EVENTS.find(q => q.id === +v('ev')); x.ev = ev ? ev.id : null; if (ev) { x.rit = ev.rit; x.client = evCar(ev); } }
-      if (f.elements.who && v('who') !== x.who) { if (v('who') !== me()) { x.by = me(); x.recent = true; x.when = 'Recién'; notify(v('who'), `${P(me()).code} te asignó «${x.title}»`, 'pendientes'); } x.who = v('who'); }
+      if (f.elements.who && v('who') !== x.who) { if (v('who') !== me()) { x.by = me(); x.recent = true; x.when = 'Recién'; notify(v('who'), `${P(me()).code} te asignó «${x.title}»`, 'pendientes'); } x.who = v('who'); x.ack = false; x.ackAt = null; origenDe(x); }
     }
     if (x.origin === 'bbdd' && x.ev) {
       const e = EVENTS.find(q => q.id === x.ev);
@@ -3901,11 +3908,11 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'f-ctlask') {
     const e = EVENTS.find(x => x.id === +v('eid'));
-    notify(e.who, `${P(me()).code} te pide informar el estado de ${evCar(e)}`, 'bbdd', { msg: v('msg') }); e.asked = true;
+    notify(e.who, `${P(me()).code} te pide informar el estado de ${evCar(e)}`, 'bbdd', { msg: v('msg') }); e.asked = true; { const q = leeMemo().pedidos || {}; ponMemo({ pedidos: { ...Object.fromEntries(Object.entries(q).filter(x => x[1] === TODAY)), [e.id]: TODAY } }); }
     dlg.close(); render(); return toast(`Mensaje enviado a ${P(e.who).code}`);
   }
   if (f.id === 'f-todel') { S.toDel.push({ id: ++seq, by: me(), title: v('title'), client: v('client'), wk: v('wk'), due: v('due') || null, hours: +v('hours'), src: v('src') }); dlg.close(); render(); return toast('Agregado a «Por asignar»'); }
-  if (f.id === 'f-reasg') { const x = S.tasks.find(q => q.id === +v('tid')), was = x.who; x.who = v('who'); x.by = me(); x.recent = true; x.when = 'Recién'; x.ack = false; x.ackAt = null; x.prog = false; x.progAt = null; x.reminds = []; x.reminded = null; x.at = TODAY; if (!x.origin || x.origin === 'propio') x.origin = 'asignado';
+  if (f.id === 'f-reasg') { const x = S.tasks.find(q => q.id === +v('tid')), was = x.who; x.who = v('who'); x.by = me(); origenDe(x); x.recent = true; x.when = 'Recién'; x.ack = false; x.ackAt = null; x.prog = false; x.progAt = null; x.reminds = []; x.reminded = null; x.at = TODAY; if (!x.origin || x.origin === 'propio') x.origin = 'asignado';
     notify(x.who, `${P(me()).code} te reasignó «${x.origin === 'bbdd' ? x.client : x.title}»`, 'pendientes'); dlg.close(); render(); return toast(`Reasignado de ${nomP(was)} a ${P(x.who).code}`); }
   if (f.id === 'f-task') {
     const type = f.elements.type.value, ev = EVENTS.find(x => x.id === +v('causa')), who = f.elements.who ? v('who') : me(), j = type === 'judicial';
@@ -3947,7 +3954,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'f-share') {
     const x = S.docs.find(k => k.id === +f.dataset.id), to = v('to');
     notify(to, `${P(me()).code} te compartió «${x.title}»`, 'documentos', { doc: x.id, msg: v('msg') });
-    dlg.close(); return toast(`Compartiste «${x.title}» con ${P(to).code}`);
+    guardar(); dlg.close(); return toast(`Compartiste «${x.title}» con ${P(to).code}`);
   }
   if (f.id === 'f-invite') {
     if (!/^[^@\s]+@prieto\.cl$/i.test(v('mail'))) return toast('Usa un correo del estudio, terminado en @prieto.cl');
@@ -4018,11 +4025,19 @@ async function sbAuth(path, body, tok, method = 'POST') {
 // Token vigente; si está por vencer, se renueva solo
 async function tok() {
   if (!SES) throw Object.assign(new Error('Sesión cerrada'), { status: 401 });
-  if (!SES.expires_at || SES.expires_at * 1000 - Date.now() < 60000) guardaSes(await sbAuth('token?grant_type=refresh_token', { refresh_token: SES.refresh_token }));
+  if (porVencer(SES)) await (RENUEVA ||= renovar().finally(() => { RENUEVA = null; }));
   return SES.access_token;
 }
+let RENUEVA = null;   // una sola renovación a la vez
+const porVencer = s => !s.expires_at || s.expires_at * 1000 - Date.now() < 60000;
+async function renovar() {
+  // Otra pestaña pudo haberla renovado ya: se usa esa sesión en vez de gastar una clave de renovación antigua
+  try { const x = JSON.parse(localStorage.getItem('sesionEquipo')); if (x && x.user && SES.user && x.user.email === SES.user.email && !porVencer(x)) { SES = x; return; } if (x && x.refresh_token) SES = { ...SES, refresh_token: x.refresh_token }; } catch (_) {}
+  guardaSes(await sbAuth('token?grant_type=refresh_token', { refresh_token: SES.refresh_token }));
+}
 async function db(path, { method = 'GET', body, prefer } = {}) {
-  const r = await fetch(SB_URL + '/rest/v1/' + path, { method, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await tok(), 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(SB_URL + '/rest/v1/' + path, { method, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + await tok(), 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, body: body === undefined ? undefined : JSON.stringify(body),
+    ...(method !== 'GET' && JSON.stringify(body || '').length < 50000 ? { keepalive: true } : {}) });   // keepalive: el envío termina aunque se cierre la página
   const t = await r.text(), j = t ? JSON.parse(t) : null;
   if (!r.ok) throw Object.assign(new Error((j && (j.message || j.msg)) || 'Error ' + r.status), { status: r.status, code: j && j.code });
   return j;
@@ -4101,6 +4116,8 @@ async function cambiarClave(f) {
 }
 
 async function salir(aviso) {
+  // Antes de cerrar sesión se termina de guardar lo que esté en camino
+  if (!aviso && ME.yo) { guardaNotas(); await Promise.race([cola, new Promise(z => setTimeout(z, 5000))]); if (porGuardar()) return toast('Aún hay cambios sin guardar. Espera a que vuelva la conexión antes de cerrar sesión.'); sinRed(false); }
   const t = SES && SES.access_token;
   guardaSes(null); ME.yo = null; CLAVE_PEND = false; CLAVE_USADA = '';
   if (t) sbAuth('logout', {}, t).catch(() => {});
@@ -4123,7 +4140,7 @@ async function cargar() {
   const [per, prm, tev, fer, cfg, tdoc, evs, pen, acts, cmeta, planes, encs, rec] = await Promise.all([
     dbTodo('personas?select=*&order=id'), dbTodo('permisos?select=*'), dbTodo('tipos_evento?select=*'),
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
-    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por)&vigente=is.true&order=fecha,hora'),
+    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por,actualizado_en)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
     dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,origen,hecha_en,registrado_por,urgencia,anunciada,creado_en,cupos,registrada_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta,pilar:pilares(anio)'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
@@ -4161,14 +4178,14 @@ async function cargar() {
       car: [k.demandante, k.demandado].filter(Boolean).join(' con ') || 'Sin carátula', rit: k.rit || '', court: (k.tribunal && k.tribunal.nombre) || '',
       who: pid(e.responsable_id), lead: pid(e.responsable_causa_id), client: (k.cliente && k.cliente.nombre) || k.demandado || 'Sin cliente',
       hours: horas[e.tipo] ?? 1, state: (e.seg && e.seg.estado) || null, mode: (e.seg && e.seg.modalidad) || null,
-      cover: e.seg && e.seg.cubre_id ? pid(e.seg.cubre_id) : null, coverBy: e.seg && e.seg.actualizado_por ? pid(e.seg.actualizado_por) : null, ackAt: (e.seg && e.seg.recibido_en) || null };
+      cover: e.seg && e.seg.cubre_id ? pid(e.seg.cubre_id) : null, coverBy: e.seg && e.seg.actualizado_por ? pid(e.seg.actualizado_por) : null, ackAt: (e.seg && e.seg.recibido_en) || null, stAt: e.seg && e.seg.estado && e.seg.actualizado_en ? fh(e.seg.actualizado_en).slice(0, 10) : null };
   }));
   SNAP_E = new Map(EVENTS.map(e => [e.id, evFila(e)]));
 
   // Pendientes: los de cada plazo se arman solos; los demás vienen de la base
   const evRit = new Map(EVENTS.map(e => [e.id, e.rit]));
   S.tasks = [
-    ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { id: 2e7 + e.id, rit: e.rit, ev: e.id, done: evDone(e) })),
+    ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { id: 2e7 + e.id, rit: e.rit, ev: e.id, done: evDone(e), doneAt: evDone(e) ? e.stAt : null })),
     ...pen.filter(p => p.responsable_id != null).map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase,
       due: p.vence, hours: +p.horas, origin: p.creado_por === p.responsable_id ? 'propio' : 'asignado', by: pid(p.creado_por),
       done: p.estado === 'hecho', prog: p.estado === 'en_curso', doneAt: p.hecho_en ? p.hecho_en.slice(0, 10) : null, urg: p.prioridad,
@@ -4228,6 +4245,7 @@ async function cargar() {
 
   const yoDb = (per.find(p => p.correo.toLowerCase() === String(SES.user && SES.user.email || '').toLowerCase()) || {}).id;
   await cargarPaso9(per, yoDb);
+  { const y = ME.yo; ME.yo = pid(yoDb); aplicaMemo(); ME.yo = y; }
   snapCfg();
 }
 
@@ -4251,7 +4269,8 @@ async function entrar() {
   } catch (err) {
     console.error(err);
     if (err.status === 401 || err.status === 400 || err.status === 403) return salir('Tu sesión venció. Vuelve a entrar con tu correo y contraseña.');
-    toast('No se pudieron cargar los datos. Revisa tu conexión y recarga la página.');
+    toast('No se pudieron cargar los datos. Se intentará de nuevo cuando vuelva la conexión.');
+    addEventListener('online', () => { if (SES && !ME.yo && !CARGANDO) entrar(); }, { once: true });
   } finally { CARGANDO = false; render(); }
 }
 
@@ -4259,7 +4278,7 @@ async function entrar() {
 const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type,
   vence: t.due || null, horas: t.hours === 0 ? 0 : (+t.hours || 1), prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null,
-  recibido_en: t.ack ? (t.ackAt || TODAY) : null });
+  recibido_en: t.ack ? (t.ackAt || TODAY) : null, creado_por: dbid(t.by || t.who) });   // al reasignar, quien encarga pasa a ser quien reasignó
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
 // Actividad futura registrada en la página (no viene del Word ni cuenta para la meta)
 const futFila = (a, sig) => { const resps = (a.participantes || []).filter(x => x.persona_id).map(x => sig(x.persona_id)).filter(Boolean);
@@ -4322,13 +4341,29 @@ function guardar() {
   cola = cola.then(async () => {
     pendienteGuardar = false; guardando++;
     try { await guardarAhora(); if (RECARGAR) { RECARGAR = false; await cargar(); render(); } } finally { guardando--; }
+    sinRed(false);
   }).catch(err => {
-    RECARGAR = false;
     console.error(err);
+    // Sin internet: lo hecho sigue en pantalla y se intenta de nuevo hasta que quede guardado
+    if (err && (!err.status ? /fetch|network|load failed/i.test(err.message) : (err.status >= 500 || err.status === 429) && INTENTOS < 5)) return sinRed(true);
+    RECARGAR = false;
     toast(`No se pudo guardar el último cambio${err && err.message ? ' (' + err.message + ')' : ''}. Se volverán a cargar los datos para que veas lo que quedó guardado.`);
     return entrar();
   });
 }
+// Aviso fijo mientras hay cambios que no se han podido guardar por falta de internet
+let ESPERA_RED = 0, INTENTOS = 0;
+function sinRed(si) {
+  let b = document.getElementById('sinred'); clearTimeout(ESPERA_RED); ESPERA_RED = 0;
+  if (!si) { INTENTOS = 0; if (b) { b.remove(); toast('Volvió la conexión. Tus cambios quedaron guardados'); } return; }
+  if (!b) { b = document.createElement('div'); b.id = 'sinred'; b.setAttribute('role', 'alert'); b.textContent = 'Sin conexión. Tus cambios siguen aquí y se guardarán cuando vuelva. No cierres la página.'; document.body.appendChild(b); }
+  ESPERA_RED = setTimeout(guardar, Math.min(30000, 4000 * ++INTENTOS));
+}
+addEventListener('online', () => { if (ESPERA_RED) guardar(); });
+// Al recargar o cerrar: si queda algo por guardar, o un formulario con datos escritos, el navegador pide confirmar
+const porGuardar = () => !!(ME.yo && (pendienteGuardar || guardando || ESPERA_RED || Object.keys(NOTA_T).length || (document.getElementById('dlg').open && document.getElementById('dlg').dataset.dirty && document.querySelector('#dlg form'))));
+addEventListener('beforeunload', e => { guardaNotas(); if (porGuardar()) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('pagehide', () => guardaNotas());
 async function guardarAhora() {
   if (!ME.yo) return;
   // Estado de plazos y audiencias
@@ -4339,7 +4374,7 @@ async function guardarAhora() {
     const [actual] = cols.length ? await db(`seguimiento_evento?evento_id=eq.${e.id}&select=${cols.join(',')}`) : [];
     const body = await soloCambios(antes, ahora, actual);
     if (Object.keys(body).length) await db('seguimiento_evento?on_conflict=evento_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      body: { evento_id: e.id, ...body, actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } });
+      body: { evento_id: e.id, ...body, ...('estado' in body || 'cubre_id' in body ? { actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } : {}) } });   // un acuse o la modalidad no cambian quién lo asignó ni cuándo se informó
     SNAP_E.set(e.id, f);
   }
   // Causas en tabla: quién alega, sala, lugar, relator y estado (solo quien distribuye alegatos)
@@ -4374,15 +4409,16 @@ async function guardarAhora() {
     SNAP_C.set(a.id, f);
   }
   // Pendientes nuevos o cambiados
-  const vivos = new Set();
+  const vivos = new Set(); let nuevos = false;
   for (const t of S.tasks) {
     if (!PROPIOS.has(t.origin)) continue;
     const f = tFila(t), j = JSON.stringify(f);
     if (!t.dbid) {
       const [row] = await db('pendientes', { method: 'POST', prefer: 'return=representation', body: f });
-      t.dbid = row.id; SNAP_T.set(row.id, j);
+      t.dbid = row.id; SNAP_T.set(row.id, j); nuevos = true;
     } else if (SNAP_T.get(t.dbid) !== j) {
       await cambiaFila('pendientes', t.dbid, SNAP_T.get(t.dbid) || '{}', j);
+      if (t.type === 'comercial' && JSON.parse(SNAP_T.get(t.dbid) || '{}').estado !== f.estado) RECARGAR = true;   // la base cierra también la actividad y los pendientes de las demás personas
       SNAP_T.set(t.dbid, j);
     }
     vivos.add(t.dbid);
@@ -4392,6 +4428,7 @@ async function guardarAhora() {
     await db('pendientes?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
     SNAP_T.delete(id);
   }
+  if (nuevos && S.tasks.some(t => t.ord != null)) guardaOrden();
   await guardarPaso9();
 }
 
@@ -4429,7 +4466,7 @@ async function excelATexto(buf) {
     const f = [];
     nodos(row, 'c').forEach(c => {
       const t = c.getAttribute('t'), vv = nodos(c, 'v')[0], val = vv ? vv.textContent : '';
-      f[col(c.getAttribute('r'))] = t === 's' ? comp[+val] ?? '' : t === 'inlineStr' ? nodos(c, 't').map(x => x.textContent).join('') : t ? val : (val === '' ? '' : +val);
+      f[col(c.getAttribute('r'))] = t === 's' ? comp[+val] ?? '' : t === 'inlineStr' ? nodos(c, 't').map(x => x.textContent).join('') : t && t !== 'n' ? val : (val === '' ? '' : +val);
     });
     return [...f].map(x => x ?? '');
   });
@@ -4449,6 +4486,7 @@ async function archivoATexto(file) {
   const buf = await file.arrayBuffer();
   if (/\.xlsx$/i.test(file.name)) return excelATexto(buf);
   if (/\.xls$/i.test(file.name)) throw new Error('Ese es el formato antiguo de Excel (.xls). Ábrelo y usa «Guardar como» → Libro de Excel (.xlsx).');
+  if (!/\.(csv|txt|tsv)$/i.test(file.name) || new Uint8Array(buf).subarray(0, 4000).includes(0)) throw new Error('Ese archivo no corresponde. Elige el archivo que indica el texto de arriba.');
   const t = new TextDecoder('utf-8').decode(buf);
   return t.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(buf) : t;
 }
@@ -4745,7 +4783,7 @@ document.addEventListener('submit', () => { FORM_SUCIO = false; }, true);
 window.addEventListener('hashchange', () => { FORM_SUCIO = false; });
 function enPausa() {
   const f = document.activeElement, escribe = f && f.matches('textarea, input:not([type=checkbox]):not([type=radio])');
-  return !!ME.yo && !CARGANDO && !guardando && !pendienteGuardar && !document.hidden && !document.querySelector('dialog[open], .desp') && !FORM_SUCIO
+  return !!ME.yo && !CARGANDO && !guardando && !pendienteGuardar && !ESPERA_RED && !Object.keys(NOTA_T).length && !document.hidden && !document.querySelector('dialog[open], .desp') && !FORM_SUCIO
     && !(escribe && f.closest('form, .nota, .evsub')) && Date.now() - ULT_ACT > (escribe ? 60000 : 3000);
 }
 let REFRESCANDO = false;
@@ -4896,7 +4934,7 @@ async function syncCfg() {
 /* ----- Historial: se arma desde la tabla que la base llena sola ----- */
 const HIST_T = { pendientes: 'un pendiente', ausencias: 'una ausencia', testamentos: 'un testamento', avisos: 'un aviso del muro', documentos: 'un documento', personas: 'una persona',
   permisos: 'un permiso', feriados: 'un feriado', configuracion: 'la configuración', tipos_evento: 'las horas de un tipo de plazo', tipos_documento: 'un tipo de documento',
-  seguimiento_evento: 'el estado de un plazo', vistas_recurso: 'una causa en tabla', disponibilidad_alegatos: 'su disponibilidad para alegar', clientes: 'un cliente' };
+  seguimiento_evento: 'el estado de un plazo', vistas_recurso: 'una causa en tabla', disponibilidad_alegatos: 'su disponibilidad para alegar', clientes: 'un cliente', recursos: 'un recurso de Corte', actividades_comerciales: 'una actividad del plan comercial', participantes: 'quiénes hacen una actividad', recordatorios: 'un recordatorio', comentarios_aviso: 'un comentario del muro', eventos: 'un plazo o audiencia', causas: 'una causa', lecturas_aviso: 'la lectura de un aviso', plan_anual: 'el plan comercial', encargados_plan: 'encargados del plan', categorias_comerciales: 'una categoría del plan' };
 function textoHist(r) {
   const a = r.despues || r.antes || {}, verbo = { INSERT: 'Agregó', UPDATE: 'Cambió', DELETE: 'Borró' }[r.accion];
   const nom = id => { const p = P(pid(id)); return p.code !== 'SIS' ? p.code : ''; };
@@ -4907,6 +4945,13 @@ function textoHist(r) {
   const det = a.titulo || a.texto || a.nombre || (a.desde ? `${a.desde} al ${a.hasta}` : '') || a.fecha || a.clave || '';
   return `${verbo} ${HIST_T[r.tabla] || r.tabla}${det ? ` (${String(det).slice(0, 80)})` : ''}`;
 }
+
+const filaHist = r => ({ when: fh(r.en), who: r.persona_id ? pid(r.persona_id) : 'sys', text: textoHist(r) });
+// Al entrar al Historial se piden los últimos cambios, para que aparezca lo recién hecho
+window.addEventListener('hashchange', async () => {
+  if (S.page !== 'historial' || !ME.yo) return;
+  try { await cola; const h = (await db('historial?select=*&order=en.desc&limit=300')).map(filaHist); if (S.page === 'historial' && J(h) !== J(S.log)) { S.log = h; render(); } } catch (err) { console.error(err); }
+});
 
 /* ----- Carga inicial de todo lo anterior (se llama al final de cargar) ----- */
 async function cargarPaso9(per, yoDb) {
@@ -4955,7 +5000,7 @@ async function cargarPaso9(per, yoDb) {
   SNAP_U = new Map(TEAM.map(t => [t.id, usrFila(t.id)]));
   S.invites = per.filter(p => p.activo && p.invitado_en && !p.ultimo_ingreso).map(p => ({ id: ++seq, dbid: p.id, name: p.nombre, mail: p.correo, role: PROF[p.perfil], date: p.invitado_en.slice(0, 10) }));
   // Historial
-  S.log = hist.map(r => ({ when: fh(r.en), who: r.persona_id ? pid(r.persona_id) : 'sys', text: textoHist(r) }));
+  S.log = hist.map(filaHist);
   [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
 }
 async function guardarPaso9() {
@@ -4983,12 +5028,18 @@ const notasCard = () => `<div class="card" id="notas-card">${cab('Mis notas', 'A
   ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar.</div>'
   : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
     <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Eliminar nota" aria-label="Eliminar nota"><i class="ico x"></i></button></footer></div>`).join('')}</div>`}</div>`;
-const NOTA_T = {};
+const NOTA_T = {};   // notas con texto por guardar
+async function guardaNota(id) {
+  const n = (S.notas || []).find(x => x.id === id), marca = NOTA_T[id]; clearTimeout(marca); if (!n) { delete NOTA_T[id]; return; }
+  try { await db(`notas_personales?id=eq.${id}`, { method: 'PATCH', prefer: 'return=minimal', body: { texto: n.texto } }); if (NOTA_T[id] === marca) delete NOTA_T[id]; }
+  catch (err) { console.error(err); if (NOTA_T[id] !== marca) return;
+    if (err.status) { delete NOTA_T[id]; toast('No se pudo guardar la nota: ' + err.message); } else { NOTA_T[id] = setTimeout(() => guardaNota(id), 5000); toast('Sin conexión: la nota se guardará cuando vuelva'); } }
+}
+function guardaNotas() { Object.keys(NOTA_T).forEach(id => guardaNota(+id)); }
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-notatx]'); if (!t) return;
   const id = +t.dataset.notatx, n = (S.notas || []).find(x => x.id === id); if (!n) return;
-  n.texto = t.value; clearTimeout(NOTA_T[id]);
-  NOTA_T[id] = setTimeout(() => db(`notas_personales?id=eq.${id}`, { method: 'PATCH', prefer: 'return=minimal', body: { texto: n.texto } }).catch(err => toast('No se pudo guardar la nota: ' + err.message)), 700);
+  n.texto = t.value; clearTimeout(NOTA_T[id]); NOTA_T[id] = setTimeout(() => guardaNota(id), 700);
 });
 document.addEventListener('click', async e => {
   const nw = e.target.closest('[data-notanew]'), cl = e.target.closest('[data-notacol]'), dl = e.target.closest('[data-notadel]');
@@ -5002,8 +5053,9 @@ document.addEventListener('click', async e => {
       const n = S.notas.find(x => x.id === +cl.dataset.notacol); n.color = NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length];
       render(); await db(`notas_personales?id=eq.${n.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { color: n.color } });
     } else {
-      const id = +dl.dataset.notadel; S.notas = S.notas.filter(x => x.id !== id); clearTimeout(NOTA_T[id]);
-      render(); await db(`notas_personales?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' }); toast('Nota borrada');
+      const id = +dl.dataset.notadel, n = S.notas.find(x => x.id === id), borra = async () => { try { clearTimeout(NOTA_T[id]); delete NOTA_T[id];
+        await db(`notas_personales?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' }); S.notas = S.notas.filter(x => x.id !== id); render(); toast('Nota borrada'); } catch (err) { console.error(err); toast('No se pudo borrar: ' + err.message); } };
+      if (n && n.texto.trim()) askConfirm('¿Eliminar esta nota?', 'Se borrará y no se podrá recuperar.', 'Eliminar', borra); else await borra();
     }
   } catch (err) { console.error(err); toast('No se pudo: ' + err.message); }
 });
