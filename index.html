@@ -1089,7 +1089,7 @@ button.tl-bar.req { background: repeating-linear-gradient(135deg, var(--a) 0 6px
 .wk-groups { display: grid; gap: 14px; }
 .wk-g { display: grid; }
 .wk-gh { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.wk-gh i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.wk-it .tx small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wk-it .tx small .pill { font-size: 12px !important; max-width: none !important; }
 .wk-gh .c2 { font-weight: 500; }
 .wk-it { display: grid; grid-template-columns: minmax(0, 1fr) 104px 36px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .wk-it:last-child { border-bottom: 0; }
@@ -1442,6 +1442,9 @@ body { background: #FFFFFF; }
 /* =====================================================================
    REGLAS GRÁFICAS (aprobadas). Cada tipo de información se dibuja siempre igual.
    ===================================================================== */
+:root:root { /* Categorías: un solo tono por color, el mismo en cuadritos, calendarios, barras y gráficos */
+  --c-blue: #2B5FD9; --c-violet: #8E4EC6; --c-teal: #12A594; --c-pink: #D6409F; --c-sand: #C08532; --c-slate: #8B8D98; --c-indigo: #5B5BD6; --c-corte: #243B6B;
+  --c-blue-fill: var(--c-blue); --c-violet-fill: var(--c-violet); --c-teal-fill: var(--c-teal); --c-pink-fill: var(--c-pink); --c-sand-fill: var(--c-sand); --c-slate-fill: var(--c-slate); --c-indigo-fill: var(--c-indigo); }
 :root { --g-ink: var(--ink); --g-gray: #77777C; --g-cnt-bg: #F1F1F2; --g-line: #ECECEE; --g-head: #FAFAFA;
   --st-crit: #C4342D; --st-warn: #B76E00; --st-ok: #1E8A4C; --st-neutral: #77777C;
   --fs-title: 13px; --fs-sub: 12px; --fs-cell: 12.5px; --fs-meta: 12px; --fs-head: 12px;
@@ -2211,7 +2214,7 @@ function cargaStat(id) {
   return { list, hrs, cap, venc, u, lv: u > S.cfg.alta / 100 || venc >= S.cfg.venc ? ['crit', 'Alta'] : u >= S.cfg.media / 100 || venc ? ['warn', 'Media'] : ['ok', 'Baja'] };
 }
 // Tipo de trabajo de cada pendiente (mismos colores que los eventos en la Base de Datos)
-const WK = [['aud', 'Audiencias', 'var(--c-blue-fill)'], ['con', 'Contestaciones', 'var(--c-pink-fill)'], ['pla', 'Plazos y escritos', 'var(--c-slate-fill)'], ['ale', 'Alegatos', 'var(--c-violet-fill)'], ['ges', 'Gestiones y asesorías', 'var(--c-teal-fill)']];
+const WK = [['aud', 'Audiencias', 'var(--c-blue-fill)'], ['con', 'Contestaciones', 'var(--c-pink-fill)'], ['pla', 'Plazos y escritos', 'var(--c-slate-fill)'], ['ale', 'Alegatos', 'var(--c-corte)'], ['ges', 'Gestiones y asesorías', 'var(--c-sand)']];
 const wkOf = t => { if (t.origin === 'alegato') return 'ale'; const e = t.origin === 'bbdd' && t.ev ? EVENTS.find(x => x.id === t.ev) : null; return e ? (AUD.has(e.type) ? 'aud' : e.type === 'contestacion' ? 'con' : 'pla') : 'ges'; };
 // Horas comprometidas en un día (lo vencido se suma a hoy)
 const health = l => l.venc >= 3 || l.hrs > 40 ? ['crit', 'Sobrecarga'] : l.venc > 0 || l.hrs > 32 ? ['warn', 'Atención'] : ['ok', 'Al día'];
@@ -2713,16 +2716,16 @@ function pageEquipo() {
       body = `<div class="cg-sum2"><div class="cg-side">${hrsCard.replace('<h2>Horas de la semana</h2>', '<h2>Carga de la semana</h2>')}${awayCard}</div><div class="cg-side">${todoCard}${encCard}</div></div>`;
     } else if (S.cgTab === 'personas') {
       const item = t => { const bb = t.origin === 'bbdd' || t.origin === 'alegato';
-        return `<div class="wk-it" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(bb ? t.client : t.title)}"><span class="tx"><b>${esc(bb ? t.client : t.title)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}</small></span>${when(t)}<span class="c2 num">${fmtH(t.hours)}</span></div>`; };
+        return `<div class="wk-it" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(bb ? t.client : t.title)}"><span class="tx"><b>${esc(bb ? t.client : t.title)}</b><small>${typePill(t)}${!bb && t.client && t.client !== 'Sin cliente' ? `<span class="wk-cl"> · ${esc(t.client)}</span>` : ''}</small></span>${when(t)}<span class="c2 num">${fmtH(t.hours)}</span></div>`; };
       const card = p => { const x = ST[p.id], todo = S.cgPer === 'todos', list = [...(todo ? active(p.id) : x.list)].sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
         const abs = S.abs.filter(a => a.who === p.id && a.type !== 'teletrabajo' && a.req !== 'rechazada' && a.from <= fri && a.to >= mon);
-        const groups = WK.map(([k, l, c]) => [l, c, list.filter(t => wkOf(t) === k)]).filter(g => g[2].length);
+        const groups = WK.map(([k, l]) => [l, list.filter(t => wkOf(t) === k)]).filter(g => g[1].length);
         return `<article class="card wkcard">
           <header class="wk-head"><span class="av">${ini(p.name)}</span><span class="tx"><b>${p.name}${p.id === me() ? ' (tú)' : ''}</b><small>${p.role.split(' · ')[0]}</small></span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></header>
           <div class="wk-sum"><span><b class="num">${list.length}</b> pendiente${list.length === 1 ? '' : 's'}</span><span>${x.cap ? `<b class="num">${x.hrs}</b> de ${x.cap} h${todo ? ' esta semana' : ''}` : `<b class="num">${x.hrs}</b> h · sin horas disponibles`}</span>${x.venc ? `<span class="crit"><b class="num">${x.venc}</b> vencido${x.venc === 1 ? '' : 's'}</span>` : ''}</div>
           <span class="wk-bar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : 100)}%"></i></span>
           ${abs.map(a => `<div class="wk-abs">${ABS[a.type]} ${a.from === a.to ? 'el ' + short(a.from) : `del ${short(a.from)} al ${short(a.to)}`}</div>`).join('')}
-          <div class="wk-groups">${groups.map(([l, c, it]) => `<section class="wk-g"><div class="wk-gh"><span><i style="background:${c}"></i>${l}</span><span class="c2">${it.length} · ${fmtH(it.reduce((s, t) => s + t.hours, 0))}</span></div>${it.map(item).join('')}</section>`).join('') || `<div class="empty">${todo ? 'Sin pendientes.' : 'Sin pendientes esta semana.'}</div>`}</div>
+          <div class="wk-groups">${groups.map(([l, it]) => `<section class="wk-g"><div class="wk-gh"><span>${l}</span><span class="c2">${it.length} · ${fmtH(it.reduce((s, t) => s + t.hours, 0))}</span></div>${it.map(item).join('')}</section>`).join('') || `<div class="empty">${todo ? 'Sin pendientes.' : 'Sin pendientes esta semana.'}</div>`}</div>
           <footer class="wk-foot"><button class="btn sm" data-assign="${p.id}">Asignar</button></footer>
         </article>`; };
       body = `<div class="tools cab" style="display:flex;justify-content:flex-end;border:0;padding:0">${cabSel('cg-per', 'Qué pendientes ver', [['semana', 'Esta semana'], ['todos', 'Todos los pendientes']], S.cgPer || 'semana')}<button class="btn iconbtn" style="min-width:0" data-pscroll="-1" aria-label="Personas anteriores">${ic('prev')}</button><button class="btn iconbtn" style="min-width:0" data-pscroll="1" aria-label="Personas siguientes">${ic('next')}</button></div>
@@ -5265,7 +5268,6 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   Object.keys(KINDS).forEach(k => delete KINDS[k]);
   Object.assign(KINDS, { judicial: 'Judicial', asesoria: 'Asesoría', informe: 'Informes', administrativo: 'Administrativo' });
   DOCTYPES.administrativo = [];
-  const KTAG = { asesoria: 'sand', judicial: 'indigo', informe: 'slate', administrativo: 'teal' };
   S.dType = 'todos'; S.dCli = 'todos'; S.dJui = 'todos';
   let CLIENTES = [];
   { const _c = cargar; cargar = async function () { await _c(); try { CLIENTES = (await dbTodo('clientes?select=nombre&order=nombre')).map(x => x.nombre); } catch (_) { CLIENTES = []; } }; }
