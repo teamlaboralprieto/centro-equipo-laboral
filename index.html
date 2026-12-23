@@ -4142,7 +4142,7 @@ async function cargar() {
   SOURCES.comercial[1] = ult('plan'); SOURCES.comercial[2] = quien('plan');
 
   // Equipo, perfiles y permisos
-  const persona = p => ({ id: pid(p.id), code: p.sigla, name: p.nombre, role: p.cargo || PROF[p.perfil], sup: p.perfil === 'sup', mail: p.correo.toLowerCase() });
+  const persona = p => ({ id: pid(p.id), code: p.sigla, name: p.nombre, role: p.cargo || PROF[p.perfil], sup: p.perfil === 'sup', mail: p.correo.toLowerCase(), entro: !!p.ultimo_ingreso });
   TEAM.splice(0, TEAM.length, ...per.filter(p => p.activo).map(persona));
   STAFF.splice(0, STAFF.length, ...per.filter(p => !p.activo).map(persona));
   S.prof = Object.fromEntries(per.map(p => [pid(p.id), p.perfil]));
@@ -4843,7 +4843,7 @@ document.addEventListener('submit', async e => {
   const bt = f.querySelector('.btn.primary'); bt.disabled = true;
   try {
     const [row] = await db('personas', { method: 'POST', prefer: 'return=representation', body: { sigla, nombre: v('name'), correo: mail, perfil: PERFIL_DE(v('role')), invitado_en: new Date().toISOString(), invitado_por: dbid(ME.yo) } });
-    const p = { id: pid(row.id), code: row.sigla, name: row.nombre, role: PROF[row.perfil], sup: row.perfil === 'sup', mail };
+    const p = { id: pid(row.id), code: row.sigla, name: row.nombre, role: PROF[row.perfil], sup: row.perfil === 'sup', mail, entro: false };
     TEAM.push(p); S.prof[p.id] = row.perfil; S.perm[p.id] = {}; S.notifs[p.id] = []; S.favs[p.id] = []; SNAP_U.set(p.id, usrFila(p.id));
     S.invites.unshift({ id: ++seq, dbid: row.id, name: row.nombre, mail, role: PROF[row.perfil], date: TODAY });
     render();
@@ -5700,6 +5700,68 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 @media (min-width:901px){main .bd.pcb.pcb.cfg2{height:max(500px,calc(var(--hoja) - 74px))}}
 @media (max-width:1200px) and (min-width:761px){.bd.cfg4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}main .bd.pcb.pcb.cfg4{height:max(560px,calc(var(--hoja) - 74px))}}
 @media (max-width:760px){.bd.cfg2,.bd.cfg4{display:grid;grid-template:none;grid-template-columns:minmax(0,1fr)}.cfg2>:first-child{grid-row:auto}.lr.lr.lr:is([data-lr="cfn"],[data-lr="cff"]){flex-wrap:nowrap}.lr.lr.lr[data-lr="cfn"]>.g{flex:0 0 56px}.lr.lr.lr[data-lr="cfn"]>.input{flex:0 0 76px}}`;
+  document.head.appendChild(st);
+})();
+
+/* ----- Usuarios e Historial: los recuadros y las filas de las otras secciones ----- */
+(() => {
+  S.usTab = 'personas';
+  const lista = (k, filas) => `<div class="caja"><div class="list" data-sc="us${k}">${filas.join('')}</div></div>`;
+  const cabeza = (lr, cols) => `<div class="li lr dcab" data-lr="${lr}"><span></span>${cols.map(c => `<span>${c}</span>`).join('')}</div>`;
+
+  // Personas: quién está en el equipo, si ya entró a la página y con qué perfil
+  const personas = () => {
+    const falta = new Map(S.invites.map(x => [x.mail.toLowerCase(), x])), entro = p => p.entro || p.id === me();
+    const fila = (p, x) => `<div class="li lr" data-lr="usp"><span class="tx"><b>${esc(p.code)}</b><small>${esc(p.name)}</small></span><span class="g" title="${esc(p.mail)}">${esc(p.mail)}</span><span class="pill ${entro(p) ? 'ok' : 'warn'}">${entro(p) ? 'Ya entró' : 'Aún no entra'}</span>
+      <select class="btn sm" data-prof="${p.id}" aria-label="Perfil de ${esc(p.code)}">${Object.entries(PROF).map(([k, l]) => `<option value="${k}" ${S.prof[p.id] === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <span class="c-fin"><button class="btn sm" ${x ? `data-ireend="${x.id}"` : `data-nuevaclave="${p.id}"`}>Clave temporal</button>${x ? `<button class="btn iconbtn" data-icancel="${x.id}" aria-label="Quitar a ${esc(p.code)}" title="Quitar del equipo"><i class="ico x"></i></button>` : ''}</span></div>`;
+    const l = TEAM.map(p => ({ ...p, mail: mailOf(p) })).map(p => [p, falta.get(p.mail)]).sort((a, b) => !!entro(a[0]) - !!entro(b[0]));
+    return `<div class="bd pcb"><section class="card">${cab('Personas del equipo', 'Quiénes usan la página, si ya entraron y qué perfil tiene cada persona.')}${lista('p', l.map(([p, x]) => fila(p, x)))}</section></div>`;
+  };
+
+  // Perfiles y permisos: qué puede hacer cada persona y qué ve cada perfil
+  const permisos = () => {
+    const si = (v, k) => `<span class="${v ? 'si' : 'no'}" data-l="${PROF[k]}">${v ? 'Sí' : 'No'}</span>`, sup = ['Carga del equipo', 'Configuración', 'Historial de cambios'];
+    const per = TEAM.map(p => `<div class="li lr" data-lr="usm"><span class="tx"><b>${esc(p.code)}</b><small>${PROF[S.prof[p.id]] || ''}</small></span>${PERMS.map(([k, l]) => `<label class="sw" title="${l}"><input type="checkbox" data-perm="${p.id}:${k}" ${can(k, p.id) ? 'checked' : ''} aria-label="${l}: ${esc(p.code)}"><span></span></label>`).join('')}</div>`);
+    const ve = [['Secciones de uso diario', 1, 'De Inicio a Plan comercial'], ...sup.map(l => [l, 0])].map(([l, todos, s]) => `<div class="li lr" data-lr="usv"><span class="tx"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</span>${Object.keys(PROF).map(k => si(todos || k === 'sup', k)).join('')}</div>`);
+    const que = PERMS.map(([k, , h]) => `<div class="li lr" data-lr="usq"><span class="tx"><b>${PERM_S[k]}</b><small>${h}</small></span></div>`);
+    return `<section class="card usper disp">${cab('Permisos de cada persona', 'Presiona Sí o No para dar o quitar un permiso. Se guarda de inmediato.')}${cabeza('usm', PERMS.map(([k]) => PERM_S[k]))}<div class="list">${per.join('')}</div></section>
+      <div class="us2"><section class="card">${cab('Qué permite cada permiso', 'Lo que puede hacer quien tiene cada permiso.')}<div class="list">${que.join('')}</div></section>
+      <section class="card">${cab('Qué ve cada perfil', 'Usuarios y permisos aparece solo a quien tiene el permiso Usuarios.')}${cabeza('usv', Object.values(PROF))}<div class="list">${ve.join('')}</div></section></div>`;
+  };
+  pageUsuarios = function () {
+    const p = S.usTab === 'personas';
+    return `<div class="phead"><div><h1>Usuarios y permisos</h1></div><div class="tools"><button class="btn" data-backup title="Cada lunes: guárdalo en OneDrive, carpeta «Respaldos Centro de coordinación»">Descargar respaldo</button></div></div>
+      <div class="stack usx" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('usTab', [['personas', 'Personas'], ['permisos', 'Perfiles y permisos']])}${p ? `<div class="tools pnav"><button class="btn sm" data-usnew>${ic('plus')}Agregar persona</button></div>` : ''}</div></section>${p ? personas() : permisos()}</div>`;
+  };
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-usnew]')) return;
+    openDlg(`<form class="dlg" id="f-invite"><header><h2>Agregar persona</h2>${closeBtn}</header>
+      <div class="field"><label for="i-name">Nombre completo</label><input class="input" id="i-name" name="name" required placeholder="Nombre y ambos apellidos"></div>
+      <div class="field"><label for="i-mail">Correo del estudio</label><input class="input" id="i-mail" name="mail" type="email" required pattern="[^@\\s]+@[Pp][Rr][Ii][Ee][Tt][Oo]\\.[Cc][Ll]" title="Usa un correo terminado en @prieto.cl" placeholder="nombre@prieto.cl"></div>
+      <div class="two"><div class="field"><label for="i-sigla">Iniciales</label><input class="input" id="i-sigla" name="sigla" required maxlength="4" pattern="[A-Za-zÑñ]{2,4}" title="De 2 a 4 letras, por ejemplo MOB" placeholder="Ej. MOB" style="text-transform:uppercase"></div><div class="field"><label for="i-role">Perfil</label><select class="input" id="i-role" name="role">${Object.values(PROF).map(l => `<option ${l === 'Asociado' ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Agregar</button></footer></form>`);
+  });
+
+  // Historial: los cambios agrupados por día
+  pageHistorial = function () {
+    const gente = [...new Set(S.log.map(x => x.who))], q = w => w === 'sys' ? 'Sistema' : P(w).code, l = S.log.filter(x => S.hWho === 'todos' || x.who === S.hWho);
+    let dia = '';
+    const filas = l.map(x => { const [d, h] = x.when.split(' '), [act, det] = x.text.split(/ \((.*)\)$/), g = d === dia ? '' : `<div class="gs">${d === TODAY ? 'Hoy' : cap(longDate(d)) + (d.slice(0, 4) === TODAY.slice(0, 4) ? '' : ' de ' + d.slice(0, 4))}</div>`; dia = d;
+      return g + `<div class="li lr" data-lr="hst"><span class="g">${h || ''}</span><span class="q">${esc(q(x.who))}</span><span class="tx" title="${esc(x.text)}"><b>${esc(act)}</b>${det ? `<small>${esc(det)}</small>` : ''}</span></div>`; });
+    return `<div class="phead"><div><h1>Historial de cambios</h1></div></div>
+      <div class="bd hst"><section class="card">${cab('Cambios en la página', 'Qué se cambió, quién lo hizo y a qué hora.', `<select class="btn sm" id="h-who" aria-label="Filtrar por persona"><option value="todos">Todas</option>${gente.map(w => `<option value="${w}" ${S.hWho === w ? 'selected' : ''}>${q(w)}</option>`).join('')}</select>`)}${filas.length ? lista('h', filas) : '<div class="empty">Aún no hay cambios registrados.</div>'}</section></div>`;
+  };
+
+  const st = document.createElement('style');
+  st.textContent = `.usx .tabstrip .seg button{width:auto!important}.us2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.us2>.card,.usper{margin:0!important;align-content:start}
+.lr[data-lr="usp"]{--lc:minmax(0,1.2fr) minmax(0,1fr) 110px 150px 172px}.lr[data-lr="usp"] .c-fin{display:flex;gap:8px}.lr[data-lr="usp"] .c-fin .btn.sm{width:124px;justify-content:center;padding-inline:0}.lr[data-lr="usp"] .c-fin .btn.iconbtn{width:36px;min-width:0;height:28px}.lr[data-lr="usp"] select{width:100%}
+.lr[data-lr="usm"]{--lc:minmax(0,1fr) repeat(6,104px);column-gap:10px!important}.lr[data-lr="usv"]{--lc:minmax(0,1fr) repeat(3,96px);column-gap:10px!important}.lr[data-lr="usq"]{--lc:minmax(0,1fr)}.lr.lr.lr[data-lr="usq"] small{white-space:normal;display:block}
+.usx .dcab.lr.lr.lr{height:auto!important;min-height:0!important;padding:12px 0 10px!important;border-top:0!important;border-bottom:1px solid var(--line);font-size:13px;color:var(--g-gray)}.us2 .lr :is(.si,.no){font-size:var(--fs-cell);font-weight:600}.us2 .si{color:var(--st-ok,var(--ok))}.us2 .no{color:var(--g-gray)}.disp.usper .sw span{margin-left:0}.disp.usper .sw input:not(:checked)+span::before{color:var(--g-gray)}.usx .dcab.lr.lr.lr>span{white-space:normal;overflow:visible;line-height:1.3}
+.lr[data-lr="usp"] select.btn{-webkit-appearance:none;appearance:none;padding:0 28px 0 12px;font-family:inherit;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/13px}
+.lr[data-lr="hst"]{--lc:52px 64px minmax(0,1fr)}.lr:is([data-lr="hst"],[data-lr="usp"]) .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr="hst"] .q{font-size:var(--fs-cell);font-weight:600}
+@media (max-width:1200px){.us2{grid-template-columns:minmax(0,1fr)}}@media (max-width:1200px) and (min-width:761px){.lr[data-lr="usm"]{--lc:minmax(0,1fr) repeat(6,84px)}.lr[data-lr="usp"]{--lc:minmax(0,1fr) minmax(0,1fr) 96px 138px 172px}}
+@media (max-width:760px){.lr.lr.lr[data-lr="usp"]>:is(.tx,.g){flex:1 1 100%}.usx .dcab.dcab.dcab.dcab{display:none!important}.lr.lr.lr[data-lr="usm"]>.tx{flex:1 1 100%}.usper .sw::before{content:attr(title);display:block;font-size:12px;color:var(--g-gray)}.lr.lr.lr[data-lr="usm"]>.sw{flex:1 1 45%}.lr.lr.lr[data-lr="usv"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="usv"]>[data-l]{flex:1 1 28%}.us2 [data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:500;color:var(--g-gray)}.lr.lr.lr[data-lr="hst"]{flex-wrap:nowrap}}`;
   document.head.appendChild(st);
 })();
 
