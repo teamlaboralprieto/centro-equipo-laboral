@@ -2029,7 +2029,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .pick:hover input { border-color: var(--g-gray); }
 .pick input:checked { background: var(--g-gray) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/12px no-repeat; border-color: var(--g-gray); }
 .pick input:focus-visible { outline: 2px solid #C7D6F4; outline-offset: 1px; }
-.cab select.btn { -webkit-appearance: none; appearance: none; padding-right: 28px; font-family: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 13px; cursor: pointer; }
+.cab select.btn, #rg-v { -webkit-appearance: none; appearance: none; padding-right: 28px; font-family: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 13px; cursor: pointer; }
 .mas { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .mas:hover { color: var(--ink); }
 .ini .duo .lr[data-lr="ini"] { --lc: 76px minmax(0, 1fr); }
@@ -2378,7 +2378,9 @@ const encargados = () => { const p = S.planes.find(x => x.anio === S.anio), m = 
 const actSt = a => a.enc ? (a.hecha ? ['Falta registrar', 'warn'] : a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta', 'warn'] : ['Por hacer', '']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'neutral'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
 // Encargado de cada categoría (según los encargados del documento; el resto, los encargados del plan)
 const CAT_LEAD = { nws: 'CSS', rnk: 'CRB / VFM' };
-const catLead = k => CAT_LEAD[k] || 'CRB / BRG';
+// Primero lo que dice el Word cargado: el tema de la categoría y, si no lo nombra, quien actualiza el plan
+const CAT_TEMA = { nws: /newsletter/i, rnk: /ranking/i, pre: /prensa/i, spk: /speaker/i, red: /internacional/i, gre: /gremial/i, cap: /captaci/i, fid: /fideliza/i, vc: /venta cruzada/i };
+const catLead = k => (encargados().find(([t]) => CAT_TEMA[k].test(t)) || [])[1] || CAT_LEAD[k] || (encargados().find(([t]) => /plan comercial/i.test(t)) || [])[1] || 'CRB / BRG';
 const catDone = k => planActs().filter(a => a.cat === k && a.status === 'realizada').length;
 const catPct = c => c.meta ? Math.min(100, Math.round(catDone(c.k) / c.meta * 100)) : 0;
 const pilPct = i => { const cs = CATS.filter(c => c.pil === i); return Math.round(cs.reduce((s, c) => s + catPct(c), 0) / cs.length); };
@@ -5515,26 +5517,31 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       ${lista('Actividades realizadas', p.real.map(a => fila(a)), 5, 'Aún no tiene actividades realizadas.')}${lista('Actividades pendientes', p.pen.map(a => fila(a, estado(a))), alto, 'No tiene actividades pendientes.')}</article>`).join('')}</div>`;
   };
 
-  /* Reglas: los tres pilares desplegados, con un cuadro por categoría; al final, un cuadro por encargado */
+  /* Reglas: los tres pilares desplegados, con un cuadro por categoría que dice quién está a cargo. El filtro muestra un pilar o lo de un encargado */
+  S.rV = 'todas';
+  const aCargo = c => String(catLead(c.k)).split(/\s*\/\s*/).filter(Boolean);
+  const filtroReglas = () => { const op = (k, l) => `<option value="${esc(k)}" ${k === S.rV ? 'selected' : ''}>${esc(l)}</option>`, ids = [...new Set(CATS.flatMap(aCargo))].sort();
+    return `<div class="tools"><select class="btn sm" id="rg-v" aria-label="Filtrar las reglas">${op('todas', 'Todas las reglas')}<optgroup label="Por pilar">${PILLARS.map(([p], i) => op('p:' + i, p)).join('')}</optgroup><optgroup label="Por encargado">${ids.map(w => op('w:' + w, w)).join('')}</optgroup></select></div>`; };
   cRules = function () {
-    const titulo = (t, frase, color = '') => `<header class="rg-t">${color ? `<i class="dtp-c ${color}"></i>` : ''}<h2>${t}</h2><span>${frase}</span></header>`;
+    const titulo = (t, frase, color) => `<header class="rg-t"><i class="dtp-c ${color}"></i><h2>${t}</h2><span>${frase}</span></header>`;
     const lista = (cl, t, l) => `<div class="${cl}"><h3>${t}</h3>${l.length ? `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>El plan no indica exclusiones.</p>'}</div>`;
     const regla = c => { const R = RULES[c.k], ex = planActs().filter(a => a.cat === c.k && hecha(a)).sort((a, b) => b.date.localeCompare(a.date))[0];
-      return `<article class="card regla">${cab(c.name, `Meta del año: ${c.meta} actividades.`)}${lista('si', 'Cuenta', R.si)}${lista('no', 'No cuenta', R.no)}<div class="ej">${ex ? `<h3>Ejemplo</h3><button type="button" data-cact="${ex.id}">${esc(ex.desc)}</button>` : ''}</div></article>`; };
-    const enc = encargados();
-    return `${PILLARS.map(([p, w], i) => `<section class="rg">${titulo(p, `Vale ${w}% del plan`, PIL_C[i])}<div class="reglas">${CATS.filter(c => c.pil === i).map(regla).join('')}</div></section>`).join('')}
-      <section class="rg">${titulo('Encargados del plan', `Dudas: ${esc(unir(planLeads().map(codeName)))}`)}${enc.length ? `<div class="rg-e">${enc.map(([t, w]) => `<article class="card"><span>${esc(t)}</span><b>${esc(unir(w.split(/\s*\/\s*/)))}</b></article>`).join('')}</div>` : '<div class="card"><div class="empty">El plan no indica encargados.</div></div>'}</section>`;
+      return `<article class="card regla">${cab(c.name, `Meta: ${c.meta} al año · A cargo de ${esc(unir(aCargo(c)))}`)}${lista('si', 'Cuenta', R.si)}${lista('no', 'No cuenta', R.no)}<div class="ej">${ex ? `<h3>Ejemplo</h3><button type="button" data-cact="${ex.id}">${esc(ex.desc)}</button>` : ''}</div></article>`; };
+    const v = S.rV, ver = CATS.filter(c => v === 'todas' || (v[0] === 'p' ? c.pil === +v.slice(2) : aCargo(c).includes(v.slice(2))));
+    if (!ver.length) return '<div class="card"><div class="empty">No hay reglas con este filtro.</div></div>';
+    return PILLARS.map(([p, w], i) => { const l = ver.filter(c => c.pil === i); return l.length ? `<section class="rg">${titulo(p, `Vale ${w}% del plan`, PIL_C[i])}<div class="reglas">${l.map(regla).join('')}</div></section>` : ''; }).join('');
   };
 
   pageComercial = function () {
     const anios = S.planes.length > 1 ? cabSel('c-anio', 'Año del plan', S.planes.map(p => [p.anio, `Plan ${p.anio}`]), S.anio) : '';
     return `<div class="phead"><div><h1>Plan comercial</h1></div><div class="tools">${upd('comercial')}${anios}<button class="btn" data-futnew>${ic('plus')}Actividad futura</button><button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
-      <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
+      <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : S.cTab === 'reglas' ? filtroReglas() : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
   };
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-cst]')) { pon('todas'); render(); }
   });
+  document.addEventListener('change', e => { if (e.target.id === 'rg-v') { S.rV = e.target.value; render(); document.getElementById('rg-v')?.focus(); } });
   document.addEventListener('change', e => { const m = /^cf-(realizada|hacer|sinreg)$/.exec(e.target.id || ''); if (m) { S.cF[m[1]] = e.target.value; render(); document.getElementById(e.target.id)?.focus(); } });
 
   const st = document.createElement('style');
@@ -5554,7 +5561,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .reglas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);gap:0 20px}.regla.regla{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:16px;margin:0;font-size:13px;line-height:1.45}.regla h3{margin:0 0 8px;font-size:13px;font-weight:600}
 .regla ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}.regla li{position:relative;padding-left:18px}.regla li::before{content:"";position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:2px;background:var(--st-ok)}.regla .no li::before{background:var(--st-crit)}.regla p:not(.conector){margin:0;color:var(--g-gray)}.regla .no,.regla .ej:not(:empty){border-top:1px solid var(--line);padding-top:14px}
 .regla .ej button{border:0;background:none;padding:0;font:inherit;color:var(--g-gray);text-align:left;cursor:pointer}.regla .ej button:hover{text-decoration:underline;text-underline-offset:3px}
-.rg-e{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}.rg-e .card{display:grid;gap:6px;margin:0}.rg-e span{font-size:13px;color:var(--g-gray)}.rg-e b{font-size:15px;font-weight:600}
+#rg-v{width:250px;min-width:0;text-align:left;text-overflow:ellipsis}
 @media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
 @media (max-width:1000px){.reglas{grid-template-columns:minmax(0,1fr)}.reglas{grid-template-rows:none;gap:20px}.regla.regla{grid-row:auto;grid-template-rows:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
 @media (max-width:760px){.bd.pcb{height:auto}#people-row{grid-auto-columns:100%}.pficha .list{height:auto!important;max-height:300px;grid-auto-rows:auto}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
