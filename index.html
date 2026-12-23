@@ -2094,44 +2094,39 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .ini .duo .lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr); }
 .ini .duo .lr[data-lr="ini"] > :is(.c-opt, .c-fin) { display: none !important; }
 @media (min-width: 761px) { .solo-m { display: none; } }
-/* Base de Datos: calendario o lista arriba y control del día abajo, sin alargar la hoja */
-.bd { display: grid; grid-template-rows: minmax(0, 1fr); gap: 20px; height: max(660px, calc(100vh - 124px)); }
-.bd.con-ctl { grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); }
+/* Base de Datos: un recuadro con tres vistas (hoy, semana y lista), sin alargar la hoja */
+.bd { display: grid; height: max(620px, calc(100vh - 124px)); }
 .bd > .card { display: flex; flex-direction: column; min-height: 0; margin: 0 !important; padding-bottom: 6px !important; }
-.bd .cab { flex: none; gap: 6px 12px; }
-.bd .cab .conector { grid-column: 1; }
-.bd .filtros { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
-.bd .cab .btn { min-width: 0; height: 28px; }
-.bd .cab select.btn { width: 126px; }
-.bd .cab .fl { width: 28px; padding: 0; } .bd .cab .fl svg { width: 14px; height: 14px; }
-.bd .filtros label { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
-.bd .filtros input.btn { width: 132px; font-family: inherit; cursor: text; }
-.bd .seg { height: 28px; } .bd .seg button { padding: 0 14px; }
-.bd .list, .sem-d { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; position: relative; }
-.bd .caja { flex: 1; min-height: 0; position: relative; }
-.bd .caja > * { position: absolute; inset: 0 0 auto; max-height: 100%; }
-.bd .list { max-height: round(down, 100%, 50px); padding: 0 4px 0 0 !important; align-content: start; grid-auto-rows: max-content; scrollbar-gutter: stable; right: -12px !important; scroll-snap-type: y proximity; } .bd .list > * { scroll-snap-align: start; }
-.lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 108px; cursor: pointer; }
-@media (min-width: 761px) { .bd .lr.lr.lr[data-lr="bd"] { height: 50px !important; min-height: 50px !important; } }
-.lr[data-lr="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.lr[data-lr="bd"] > .time.crit { color: var(--st-crit) !important; } .lr[data-lr="bd"] > .time.warn { color: var(--st-warn) !important; }
-.lr[data-lr="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
-.lr[data-lr="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); } .lr[data-lr="bd"] > .c-fin { overflow: visible; }
-.bd .c-fin .btn { width: 108px; padding-inline: 0; justify-content: center; }
+.bd .cab { flex: none; } .bd .seg { height: 28px; } .bd .seg button { padding: 0; width: 74px; }
+.bd .barra { flex: none; display: flex; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--g-line, var(--line)); }
+.bd .barra > div { display: flex; gap: 8px; align-items: center; } .bd .barra .btn { height: 28px; min-width: 0; justify-content: center; }
+.bd .barra select.btn { width: 126px; -webkit-appearance: none; appearance: none; padding: 0 28px 0 12px; font-family: inherit; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 13px; }
+.bd .barra .fl { width: 28px; padding: 0; } .bd .barra .fl svg { width: 14px; height: 14px; }
+.bd .barra label { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; } .bd .barra input.btn { width: 132px; font-family: inherit; cursor: text; }
+.bd .caja { flex: 1; min-height: 0; position: relative; } .bd .caja > * { position: absolute; inset: 0 0 auto; }
+.bd .list, .sem-d { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
+.bd .list { max-height: round(down, 100%, 56px); margin: 0 !important; padding: 0 4px 0 0 !important; right: -12px !important; align-content: start; grid-auto-rows: max-content; } .bd .list > * { scroll-snap-align: start; }
+.lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr); cursor: pointer; }
+.lr[data-lr="bdhoy"] { --lc: 20px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) 108px; cursor: pointer; }
+.lr[data-lr^="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.lr[data-lr^="bd"] > .time.crit { color: var(--st-crit) !important; } .lr[data-lr^="bd"] > .time.warn { color: var(--st-warn) !important; }
+.lr[data-lr^="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
+.lr[data-lr^="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); }
+.bd .c-fin { overflow: visible !important; justify-self: end; } .bd .c-fin .btn { width: 108px; padding-inline: 0; justify-content: center; }
 .sem { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -14px; }
 .sem > section { display: flex; flex-direction: column; min-height: 0; padding: 0 6px 0 14px; } .sem > section + section { border-left: 1px solid var(--g-line, var(--line)); }
-.sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 12px 8px 8px 0; font-size: 13px; color: var(--g-gray); }
-.sem header b { font-size: 13.5px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; }
-.sem .hoy header span { color: var(--st-warn); font-weight: 600; }
-.sem-d.sem-d { max-height: round(down, 100%, 88px); padding-right: 8px; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
-.ev-s { display: grid; grid-template: 20px 22px 20px / 48px minmax(0, 1fr) auto; align-content: center; align-items: center; width: 100%; height: 88px; padding: 0; border: 0; border-top: 1px solid var(--g-line, var(--line)); background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
-.ev-s > .pill { grid-column: 2 / -1; justify-self: start; max-width: 100%; } .ev-s > b { grid-column: 1 / -1; } .ev-s > small { grid-column: 1 / 3; } .ev-s > .s { grid-column: 3; }
-
-.ev-s b { font-size: 13.5px; font-weight: 600; } .ev-s :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ev-s small { font-size: 12.5px; color: var(--g-gray); }
-.ev-s .h { flex: none; font-size: 13px; font-weight: 600; color: var(--g-gray); } .ev-s.hl { background: color-mix(in oklch, var(--st-warn) 10%, transparent); box-shadow: 0 0 0 4px color-mix(in oklch, var(--st-warn) 10%, transparent); }
-.sem .sin { margin: 0; padding: 12px 0; border-top: 1px solid var(--g-line, var(--line)); font-size: 13px; color: var(--g-gray); }
-@media (max-width: 1100px) { .bd.bd { display: flex; flex-direction: column; height: auto; } .bd .caja { flex: none; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list { max-height: 560px; } .sem { min-height: 420px; } .sem-d.sem-d { max-height: 352px; } .bd .cab .filtros { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; } .bd .cab .conector { grid-column: 1 / -1; grid-row: 2; } .lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 108px; } }
-@media (max-width: 760px) { .sem { display: block; margin: 0; } .sem > section { padding: 0; border: 0 !important; } .sem-d.sem-d { overflow: visible; padding: 0; max-height: none; } .lr.lr.lr[data-lr="bd"] > .tx { flex: 1 1 55%; } .lr[data-lr="bd"] > .h:empty { display: none; } }
+.sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px 0; font-size: 13px; color: var(--g-gray); }
+.sem header b { font-size: 14px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; } .sem .hoy header span { color: var(--st-warn); font-weight: 600; }
+.sem-d { max-height: round(down, 100%, 112px); padding-right: 8px; }
+.ev-s { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 21px; align-content: center; align-items: center; width: 100%; height: 112px; padding: 0; border: 0; border-top: 1px solid var(--g-line, var(--line)); background: none; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
+.ev-s > .h { display: flex; align-items: center; font-weight: 600; } .ev-s em { font-style: normal; font-weight: 400; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
+.ev-s > b { font-size: 13.5px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s > small { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-s .mk { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; line-height: 1; color: #FFFFFF; } .ev-s .mk svg { width: 11px; height: 11px; stroke-width: 3; }
+.ev-s .mk.ok { background: var(--ok); } .ev-s .mk.crit { background: var(--st-crit); } .ev-s .mk.warn { background: var(--st-warn); }
+.ev-s.hl { background: color-mix(in oklch, var(--st-warn) 10%, transparent); }
+.sem .sin { margin: 0; padding: 14px 0; border-top: 1px solid var(--g-line, var(--line)); font-size: 13px; color: var(--g-gray); }
+@media (max-width: 1100px) { .bd .barra { flex-wrap: wrap; } .bd .barra > div { flex-wrap: wrap; } }
+@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { display: block; margin: 0; } .sem > section { padding: 0; border: 0 !important; } .sem-d { overflow: visible; padding: 0; } .sem header { padding-right: 0; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 128px; }
 @media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
@@ -2701,38 +2696,37 @@ function pageTribunales() {
           ${[['en_tabla', 'Causas en Tabla', 'warn'], ['pendientes', 'Pendientes', ''], ['alegadas', 'Alegadas', '']].map(([k, l, c]) => { const it = list.filter(a => apClass(a) === k); return it.length ? `<div class="gsub ${c}" role="row">${l}<span class="num">${it.length}</span></div>${it.map(apRow).join('')}` : ''; }).join('')}</div>` : '<div class="empty">No hay recursos con este filtro.</div>'}</section>
       </div>${availPanel()}</div>`;
   }
-  const mon = add(monday(TODAY), S.week * 7), lista = S.tribView === 'lista';
-  const from = lista ? (S.bFrom || mon) : mon, to = lista ? (S.bTo || add(mon, 13)) : add(mon, 4);
+  const mon = add(monday(TODAY), S.week * 7), lista = S.tribView === 'lista', hoy = S.tribView === 'hoy';
+  const from = hoy ? TODAY : lista ? (S.bFrom || mon) : mon, to = hoy ? TODAY : lista ? (S.bTo || add(mon, 13)) : add(mon, 4);
   const pass = e => (S.bWho === 'todos' || e.who === S.bWho) && (S.bCourt === 'todos' || e.court === S.bCourt) && (S.bType === 'todos' || e.type === S.bType) && (S.bCli === 'todos' || evClient(e) === S.bCli);
   const evs = EVENTS.filter(e => e.date >= from && e.date <= to && pass(e));
   const isAud = e => AUD.has(e.type), quien = e => e.who === me() ? 'Tú' : P(e.who).name, hora = e => e.time || (isAud(e) ? '' : 'Vence');
   const byDay = d => evs.filter(e => e.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  const range = []; for (let d = from; d <= to; d = add(d, 1)) if (![0, 6].includes(pd(d).getDay()) || lista && byDay(d).length) range.push(d);
-  // Semana: una columna por día, con los eventos separados por líneas
-  const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${esc(evCar(e))} · ${e.rit} · ${esc(e.court)}">
-      <span class="h">${hora(e)}</span><span class="pill ${evC(e)}">${EVK[e.type]}</span><b>${esc(evCar(e))}</b><small>${quien(e)}</small><span class="s">${evStatus(e)}</span></button>`;
-  const semana = `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
-  // Lista: las mismas columnas que Pendientes, con la fecha en cada fila
+  const range = []; for (let d = from; d <= to; d = add(d, 1)) if (![0, 6].includes(pd(d).getDay()) || (lista || hoy) && byDay(d).length) range.push(d);
+  // Modalidad (cómo se hace) y estado (qué pasó) son datos distintos: cada uno tiene su lugar
+  const modalidad = e => !isAud(e) ? '—' : e.mode ? cap(e.mode) : 'Sin definir';
+  const estado = e => stLabel(e) ? evStatus(e) : e.date > TODAY ? '' : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : '<span class="pill crit">Sin informar</span>';
+  const marca = e => { const s = stLabel(e); return s ? `<i class="mk ${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${s[2] === 'ok' ? ic('check') : s[2] === 'crit' ? '×' : '•'}</i>` : ''; };
+  // Semana: una columna por día y un dato por línea, siempre en el mismo orden
+  const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${e.rit} · ${esc(e.court)}">
+      <span class="h">${hora(e) || 'Sin hora'}${isAud(e) && e.mode ? `<em>${cap(e.mode)}</em>` : ''}${marca(e)}</span><b>${esc(evCar(e))}</b><span class="pill ${evC(e)}">${EVK[e.type]}</span><small>${quien(e)}</small></button>`;
+  const semana = () => `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
+  // Lista y Hoy comparten las filas; Hoy cambia la fecha por la acción de pedir el estado
   const cuando = e => e.date === TODAY ? ['Hoy', 'warn'] : [`${DIA[pd(e.date).getDay()]} ${short(e.date)}`, e.date < TODAY && !stLabel(e) ? 'crit' : ''];
-  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-evrow="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${evCheck(e)}<span class="time ${c}">${f}</span><span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="c-fin">${evStatus(e)}</span></div>`; };
-  const enLista = range.flatMap(byDay);
-  const listado = enLista.length ? `<div class="caja"><div class="list agenda" data-sc="bdlista">${enLista.map(filaEv).join('')}</div></div>` : '<div class="empty">No hay eventos en estas fechas con los filtros elegidos.</div>';
-  // Control del día (lo ve todo el equipo): qué informó cada responsable sobre los eventos de hoy
-  const hoyEv = EVENTS.filter(e => e.date === TODAY).sort((x, y) => (x.time || '99').localeCompare(y.time || '99')), ctl = S.bCtl === 'sin' ? hoyEv.filter(e => !stLabel(e)) : hoyEv;
-  const filaCtl = e => `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-ctlrow="${e.id}" tabindex="0" role="button" aria-label="Estado de ${esc(evCar(e))}">${evCheck(e)}<span class="time warn">Hoy</span><span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span>
-      <span class="c-fin">${stLabel(e) ? evStatus(e) : e.who === me() || !pideEstado() ? '<span class="pill warn">Sin informar</span>' : e.asked ? '<span class="readonly">Solicitado</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}">Pedir estado</button>`}</span></div>`;
-  const control = `<section class="card">${cab('Control del día', 'Eventos de hoy de todo el equipo y lo que informó cada responsable.', cabSel('b-ctl', 'Filtrar el control del día', [['todos', 'Todos'], ['sin', 'Sin informar']], S.bCtl || 'todos'))}
-    ${ctl.length ? `<div class="caja"><div class="list agenda" data-sc="bdctl">${ctl.map(filaCtl).join('')}</div></div>` : `<div class="empty">${hoyEv.length ? 'Todos los eventos de hoy están informados.' : 'Hoy no hay eventos.'}</div>`}</section>`;
+  const pedir = e => stLabel(e) || e.who === me() || !pideEstado() ? '' : e.asked ? '<span class="readonly">Solicitado</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}">Pedir estado</button>`;
+  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="${hoy ? 'bdhoy' : 'bd'}" ${hoy ? 'data-ctlrow' : 'data-evrow'}="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${evCheck(e)}${hoy ? '' : `<span class="time ${c}">${f}</span>`}<span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="g">${modalidad(e)}</span><span>${estado(e)}</span>${hoy ? `<span class="c-fin">${pedir(e)}</span>` : ''}</div>`; };
+  const enLista = range.flatMap(byDay).filter(e => !hoy || S.bCtl !== 'sin' || !stLabel(e));
+  const listado = () => enLista.length ? `<div class="caja"><div class="list agenda" data-sc="bd${hoy ? 'hoy' : 'lista'}">${enLista.map(filaEv).join('')}</div></div>` : `<div class="empty">${hoy ? (S.bCtl === 'sin' && evs.length ? 'Todos los eventos de hoy están informados.' : 'No hay eventos para hoy.') : 'No hay eventos en estas fechas con los filtros elegidos.'}</div>`;
   const people = [...new Set(EVENTS.map(e => e.who))], courts = [...new Set(EVENTS.map(e => e.court))].sort(), clients = [...new Set(EVENTS.map(evClient).filter(Boolean))].sort();
   const sel = (id, key, todos, opts) => cabSel(id, 'Filtrar por ' + todos.toLowerCase(), [['todos', todos], ...opts.map(([v, l]) => [esc(v), esc(l)])], esc(S[key]));
   const filtrado = ['bWho', 'bCourt', 'bType', 'bCli'].some(k => S[k] !== 'todos');
-  const nav = lista ? `<label>Desde <input class="btn sm" type="date" id="b-from" value="${from}"></label><label>Hasta <input class="btn sm" type="date" id="b-to" value="${to}"></label>`
+  const nav = hoy ? cabSel('b-ctl', 'Filtrar por estado', [['todos', 'Todos'], ['sin', 'Por informar']], S.bCtl || 'todos')
+    : lista ? `<label>Desde <input class="btn sm" type="date" id="b-from" value="${from}"></label><label>Hasta <input class="btn sm" type="date" id="b-to" value="${to}"></label>`
     : `<button type="button" class="btn sm fl" data-week="-1" aria-label="Semana anterior">${ic('prev')}</button><button type="button" class="btn sm" data-week="0" title="Volver a esta semana">${S.week ? short(mon) + ' – ' + short(add(mon, 4)) : 'Esta semana'}</button><button type="button" class="btn sm fl" data-week="1" aria-label="Semana siguiente">${ic('next')}</button>`;
-  return head + `<div class="bd con-ctl"><section class="card"><header class="cab"><h2>${lista ? 'Lista por fechas' : 'Calendario semanal'}</h2>
-      <div class="filtros">${nav}<div class="seg" role="group" aria-label="Cómo ver"><button type="button" data-set="tribView:semana" aria-pressed="${!lista}">Semana</button><button type="button" data-set="tribView:lista" aria-pressed="${lista}">Lista</button></div></div>
-      <p class="conector">Audiencias y plazos del equipo, según el Excel de juicios.</p>
-      <div class="filtros f2">${filtrado ? '<button type="button" class="mas" data-bclear>Limpiar</button>' : ''}${sel('b-who', 'bWho', 'Personas', people.map(w => [w, P(w).name]))}${sel('b-court', 'bCourt', 'Tribunales', courts.map(c => [c, c]))}${sel('b-type', 'bType', 'Tipos', Object.entries(EVK))}${sel('b-cli', 'bCli', 'Clientes', clients.map(c => [c, c]))}</div></header>
-    ${lista ? listado : semana}</section>${control}</div>`;
+  const V = S.tribView, [titulo, frase] = hoy ? ['Control del día', 'Eventos de hoy y lo que informó cada responsable.'] : lista ? ['Lista por fechas', 'Audiencias y plazos del equipo entre las fechas que elijas.'] : ['Calendario semanal', 'Audiencias y plazos del equipo, según el Excel de juicios.'];
+  return head + `<div class="bd"><section class="card">${cab(titulo, frase, `<div class="seg" role="group" aria-label="Cómo ver">${[['hoy', 'Hoy'], ['semana', 'Semana'], ['lista', 'Lista']].map(([k, l]) => `<button type="button" data-set="tribView:${k}" aria-pressed="${V === k}">${l}</button>`).join('')}</div>`)}
+      <div class="barra"><div>${nav}</div><div>${filtrado ? '<button type="button" class="mas" data-bclear>Limpiar</button>' : ''}${sel('b-who', 'bWho', 'Personas', people.map(w => [w, P(w).name]))}${sel('b-court', 'bCourt', 'Tribunales', courts.map(c => [c, c]))}${sel('b-type', 'bType', 'Tipos', Object.entries(EVK))}${sel('b-cli', 'bCli', 'Clientes', clients.map(c => [c, c]))}</div></div>
+    ${hoy || lista ? listado() : semana()}</section></div>`;
 }
 
 S.toDel = [];
