@@ -2061,7 +2061,6 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .cab .upd { margin: 0; font-size: inherit; }
 .ini .card { gap: 10px; }
 
-.ini .asg .btn { min-width: 118px; justify-content: center; }
 .wall[data-wopen] { cursor: pointer; }
 .wall[data-wopen]:hover { border-color: var(--ink-2); }
 .wall-ok { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
@@ -2070,13 +2069,16 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
 .com small { font-size: 12px; color: var(--ink-2); }
-.ini .lr[data-lr="agenda"] { --lc: 62px minmax(0, 1fr) 120px !important; }
-.ini .duo .lr[data-lr="agenda"] { --lc: 62px minmax(0, 1fr) !important; }
-.ini .duo .lr[data-lr="agenda"] > .c-opt { display: none !important; }
-.lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
-.lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 132px; }
+.lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr) 128px 76px; cursor: pointer; }
+.lr[data-lr="ini"]:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.lr[data-lr="ini"] > .c-fin { justify-self: end; text-align: right; font-size: var(--fs-cell); font-weight: 500; color: var(--g-gray); }
+.ini .duo .lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr); }
+.ini .duo .lr[data-lr="ini"] > :is(.c-opt, .c-fin) { display: none !important; }
+@media (min-width: 761px) { .solo-m { display: none; } }
+.lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 128px; }
+@media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
-  .ini .lr[data-lr="agenda"] > .c-opt { display: none; }
+  .ini .lr[data-lr="ini"] > .c-opt { display: none; }
   .ini .lr.lr.lr > .tx { flex: 1 1 40%; }
 }
 </style>
@@ -2429,35 +2431,37 @@ function pageInicio() {
     .sort((p, q) => (p.time || '99').localeCompare(q.time || '99'));
   // Fila de agenda (solo informa: se marca como hecho en su detalle o en Pendientes); al presionarla abre su detalle; en los eventos la carátula va primero
   const evTime = t => { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && e.time ? e.time : ''; };
-  const kindPill = typePill;
-  // Lo que te encargaron otras personas y aún no marcas como recibido; al marcarlo pasa al recuadro que le corresponde
+  // Lo que te encargaron otras personas y aún no abres; al abrirlo queda como recibido y pasa al recuadro de su fecha
   const porRecibir = t => t.by && t.by !== id && t.by !== 'sistema' && !t.ack;
-  const asg = [...a.filter(porRecibir).map(t => ({ k: 'task', id: t.id, title: t.origin === 'alegato' ? 'Alegar ' + t.client : t.origin === 'bbdd' ? `${t.title}: ${t.client}` : t.title, by: P(t.by).name, byIni: ini(P(t.by).name), due: t.due })),
-    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && !(x.acks || []).includes(id)).map(x => ({ k: 'cact', id: x.id, title: x.desc, by: x.by, byIni: x.by, due: x.date }))];
+  const quien = c => (TEAM.find(t => t.code === c) || { name: c || '' }).name.split(' ')[0];
+  const asg = [...a.filter(porRecibir).map(t => ({ due: t.due, time: evTime(t), t, abre: 'task:' + t.id, fin: first(t.by) })),
+    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && !(x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', c: x, abre: 'cact:' + x.id, fin: quien(x.by) }))];
   // Por fecha, cada pendiente va en un solo recuadro; «Urgencia alta» los reúne todos, tengan la fecha que tengan
   const it = t => ({ due: t.due, time: evTime(t), alta: t.urg === 'alta', t });
   const mios = [...a.filter(t => !porRecibir(t)).map(it),
     ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && (x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', alta: false, c: x }))]
     .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
   const lead = x => !x.due ? 'Sin fecha' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
-  const fila = (x, enAlta) => { const alta = x.alta && enAlta !== true ? ' · <span class="c-crit">Urgencia alta</span>' : '';
-    if (x.c) return `<div class="li lr" data-lr="agenda" data-cact="${x.c.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(x.c.desc)}</b><small>${esc(x.c.client)}</small></span><span class="c-opt"><span class="pill teal">Plan Comercial</span></span></div>`;
-    const t = x.t, bb = t.origin === 'bbdd' || t.origin === 'alegato', head = bb ? t.client : t.title;
-    return `<div class="li lr" data-lr="agenda" data-tedit="${t.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(head)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ` · ${t.rit}` : ''}${alta}</small></span><span class="c-opt">${kindPill(t)}</span></div>`; };
+  // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y dato final
+  const linea = (attr, cuando, titulo, sub, tipo, fin) => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time">${cuando}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
+  const fila = x => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
+    const fin = x.fin ? esc(x.fin) : x.alta ? '<span class="c-crit">Urgente</span>' : '';
+    return linea(x.abre ? `data-asg="${x.abre}"` : t ? `data-tedit="${t.id}"` : `data-cact="${x.c.id}"`, lead(x), t ? (bb ? t.client : t.title) : x.c.desc,
+      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin); };
   // Cada recuadro lleva título, texto conector y su lista
-  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(x => fila(x, cls === 'alta')).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
+  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const en7 = add(TODAY, 7), venc = mios.filter(x => x.due && x.due < TODAY);
   const out = [...outOn(TODAY)].sort((p, q) => (p.type === 'teletrabajo') - (q.type === 'teletrabajo') || p.to.localeCompare(q.to));
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
     <div class="grid2 ini">
       <div class="stack">
-        <div class="card">${cab('Audiencias del equipo', 'Quién va a cada audiencia o alegato de hoy.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => `<div class="li wrap lr" data-lr="aud" ${x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`} tabindex="0" role="button"><span class="time">${x.time || ''}</span><span class="tx"><b>${esc(x.car)}</b><small>${esc(x.sub)}${x.o.mode ? ' · ' + cap(x.o.mode) : ''}</small></span><span class="pill ${x.pill}">${x.label}</span><span class="who-chip ${x.who === id ? 'me' : ''}" title="Persona a cargo">${x.who ? (x.who === id ? 'Tú' : first(x.who)) : 'Sin asignar'}</span></div>`).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
-        <div class="card asg">${cab('Te asignaron', 'Trabajo que te encargaron y aún no marcas como recibido.', cabBtn('data-go="pendientes"', 'Ver pendientes'))}${asg.length ? `<div class="list">${asg.map(x => `<div class="li lr" data-lr="asghoy" ${x.k === 'task' ? `data-tedit="${x.id}"` : `data-cact="${x.id}"`} tabindex="0" role="button"><span class="av sm" title="${esc(x.by)}">${esc(x.byIni)}</span><span class="tx"><b>${esc(x.title)}</b><small>De ${esc(x.by)}${x.due ? ` · ${x.due < TODAY ? 'venció el' : 'para el'} ${short(x.due)}` : ''}</small></span><button class="btn sm" data-ack="${x.k}:${x.id}">Recibido</button></div>`).join('')}</div>` : '<div class="empty">No tienes encargos nuevos.</div>'}</div>
+        <div class="card">${cab('Audiencias del equipo', 'Quién va a cada audiencia o alegato de hoy.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => linea(x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`, x.time || 'Sin hora', x.car, `<span class="solo-m">${x.label} · </span>` + esc(x.sub) + (x.o.mode ? ' · ' + cap(x.o.mode) : ''), `<span class="pill ${x.pill}">${x.label}</span>`, x.who ? (x.who === id ? 'Tú' : esc(first(x.who))) : 'Sin asignar')).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
+        ${caja('Te asignaron', 'Trabajo nuevo que te encargaron. Al abrirlo, pasa a tus pendientes.', asg, 'No tienes encargos nuevos.', 'asg')}
         ${caja('Vencidos', 'Se pasaron de fecha. Conviene resolverlos primero.', venc, 'No tienes nada vencido.', venc.length ? 'venc' : '', 5)}
         ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
           ${caja('Próximos 7 días', 'Lo que vence desde mañana.', mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
-          ${caja('Urgencia alta', 'Todo lo tuyo marcado como urgente.', a.filter(t => t.urg === 'alta').map(it).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), 'No tienes pendientes con urgencia alta.', 'alta')}
+          ${caja('Urgencia alta', 'Todo lo tuyo marcado como urgente.', a.filter(t => t.urg === 'alta').map(t => ({ ...it(t), alta: false })).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), 'No tienes pendientes con urgencia alta.', 'alta')}
         </div>
       </div>
       <div class="stack">
@@ -3551,6 +3555,17 @@ addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
 function go(p) { const page = p.split(':')[0]; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
+// Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó
+function acusar(ref) {
+  const [k, idv] = ref.split(':');
+  if (k === 'task') { const x = S.tasks.find(q => q.id === +idv); x.ack = true; x.ackAt = TODAY; if (x.ap) { const ap = S.appeals.find(q => q.id === x.ap); if (ap) ap.ack = true; }
+    notify(x.by, `${P(me()).name} acusó recibo: «${x.origin === 'alegato' ? 'Alegar ' + x.client : x.title}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); render(); return toast(`Recibido: se avisó a ${P(x.by).name}`); }
+  const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; render(); return toast(`Recibido: se avisó a ${x.by}`);
+}
+function abrirEncargo(ref) {
+  const [k, idv] = ref.split(':'); acusar(ref);
+  return k === 'task' ? editDialog(S.tasks.find(q => q.id === +idv)) : actDetail(S.cacts.find(q => q.id === +idv));
+}
 function assignAppeal(a, who) {
   S.tasks = S.tasks.filter(t => t.ap !== a.id);
   a.who = who || null; a.ack = false;
@@ -3587,6 +3602,7 @@ document.addEventListener('click', e => {
   const cRow = e.target.closest('[data-cact]'); if (cRow && !e.target.closest('[data-cdone],[data-cdoneask]')) return actDetail(S.cacts.find(x => x.id === +cRow.dataset.cact));
   const cWho = e.target.closest('tr[data-cwho]'); if (cWho) { Object.assign(S, { cWho: cWho.dataset.cwho, cTab: 'actividades', cSt: 'todas', cQ: '', cPil: 'todos', cCat: 'todos' }); render(); document.getElementById('c-lower').scrollIntoView({ block: 'start' }); return; }
   const cg = e.target.closest('[data-cargo]'); if (cg && !e.target.closest('[data-assign]')) return cargoDialog(cg.dataset.cargo);
+  const gRow = e.target.closest('[data-asg]'); if (gRow) return abrirEncargo(gRow.dataset.asg);
   const wRow = e.target.closest('[data-wopen]'); if (wRow && !e.target.closest('button, a')) return wallOpen(S.wall.find(x => x.id === +wRow.dataset.wopen));
   const aRow = e.target.closest('[data-aprow]'); if (aRow) return apDialog(S.appeals.find(x => x.id === +aRow.dataset.aprow));
   const bRow = e.target.closest('[data-evrow]'); if (bRow && !e.target.closest('button')) return evDialog(EVENTS.find(x => x.id === +bRow.dataset.evrow));
@@ -3677,10 +3693,7 @@ document.addEventListener('click', e => {
   if (d.cexport !== undefined) return toast('Descargaría el plan comercial 2026 con el formato del documento Word (en la versión real)');
   if (d.cst) { Object.assign(S, { cSt: d.cst, cTab: 'actividades' }); render(); document.getElementById('c-lower').scrollIntoView({ block: 'start' }); return; }
   if (d.ccat) { Object.assign(S, { cCat: d.ccat, cPil: String(CAT(d.ccat).pil), cTab: 'actividades', cSt: 'realizada', cQ: '', cWho: 'todos' }); render(); return; }
-  if (d.ack) { const [k, idv] = d.ack.split(':');
-    if (k === 'task') { const x = S.tasks.find(q => q.id === +idv); x.ack = true; x.ackAt = TODAY; if (x.ap) { const ap = S.appeals.find(q => q.id === x.ap); if (ap) ap.ack = true; }
-      notify(x.by, `${P(me()).name} acusó recibo: «${x.origin === 'alegato' ? 'Alegar ' + x.client : x.title}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); render(); return toast(`Recibido: se avisó a ${P(x.by).name}`); }
-    const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; render(); return toast(`Recibido: se avisó a ${x.by}`); }
+  if (d.ack) return acusar(d.ack);
   if (d.wread) { const w = S.wall.find(q => q.id === +d.wread); w.reads = [...new Set([...(w.reads || []), me()])]; return render(); }
   if (d.delcom) { const w = S.wall.find(q => (q.coms || []).some(c => c.id === +d.delcom)); return askConfirm('¿Borrar este comentario?', 'Desaparece del aviso para todo el equipo.', 'Borrar', async () => {
     try { await db(`comentarios_aviso?id=eq.${+d.delcom}`, { method: 'DELETE', prefer: 'return=minimal' }); w.coms = w.coms.filter(c => c.id !== +d.delcom); render(); wallOpen(w); toast('Comentario borrado'); } catch (err) { toast('No se pudo borrar: ' + err.message); } }); }
@@ -3713,6 +3726,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-aprow]:not(button)')) { e.preventDefault(); return apDialog(S.appeals.find(x => x.id === +e.target.dataset.aprow)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.li[data-ev]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.ev)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-evrow]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.evrow)); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-asg]')) { e.preventDefault(); return abrirEncargo(e.target.dataset.asg); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-wopen]')) { e.preventDefault(); return wallOpen(S.wall.find(x => x.id === +e.target.dataset.wopen)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-tedit]')) { e.preventDefault(); return editDialog(S.tasks.find(x => x.id === +e.target.dataset.tedit)); }
   if (e.key === 'Enter' && e.target.matches('.drow[data-doc]')) return docDetail(S.docs.find(x => x.id === +e.target.dataset.doc));
