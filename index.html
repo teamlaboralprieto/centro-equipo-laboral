@@ -2062,15 +2062,14 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .ini .card { gap: 10px; }
 .ini .card.alta .lr[data-lr="agenda"] { --lc: 62px minmax(0, 1fr) 28px !important; }
 .ini .asg .btn { min-width: 118px; justify-content: center; }
-.wall-f { display: flex; justify-content: flex-start; flex-wrap: nowrap; gap: 8px; margin-top: 2px; }
-.wall-f .readonly { flex: 1; min-width: 0; }
-.wall-f .link { font-size: 13px; flex: none; }
-.wall-f .check { flex: none; } .wall-f .check:disabled { cursor: default; opacity: 1; }
-.wall-x { border: 0; background: none; padding: 2px 6px; font: inherit; font-size: 13px; line-height: 1; color: var(--ink-2); cursor: pointer; border-radius: 6px; }
-.wall-x:hover { background: var(--sunk); color: var(--ink); }
-.wall-c { display: grid; gap: 6px; border-top: 1px solid var(--g-line, var(--line)); padding-top: 8px; }
-.wall .com, .com { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
-#f-wcom { display: flex; gap: 8px; align-items: center; } #f-wcom .input { flex: 1; min-width: 0; }
+.wall[data-wopen] { cursor: pointer; }
+.wall[data-wopen]:hover { border-color: var(--ink-2); }
+.wall-ok { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.wall-ok:disabled { color: var(--ink-2); cursor: default; }
+.wall-b { display: grid; gap: 8px; } .wall-b h3 { font-size: 13px; font-weight: 600; }
+.wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
+.com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.com small { font-size: 12px; color: var(--ink-2); }
 .lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 132px; }
 @media (max-width: 760px) {
@@ -3361,34 +3360,34 @@ function renderSearch() {
   box.innerHTML = r.length ? r.map(x => `<button type="button" data-gact="${x.act}"><span class="lab">${esc(x.k)}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('') : '<div class="empty">Sin resultados. Prueba con el RIT, el rol o el apellido.</div>';
 }
 
-// Aviso del muro: texto, una línea con el check, las iniciales de quienes leyeron y «Comentar», y los comentarios debajo
-const wallHead = (w, menu) => `<div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${esc(P(w.who).name)}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time} · hasta el ${short(w.until || add(w.date, 6))}</small></span>${w.pinned ? '<span class="pill warn"><i class="ico pin"></i>Fijado</span>' : ''}${menu && (w.who === me() || isSup()) ? `<button type="button" class="wall-x" data-wopt="${w.id}" aria-label="Opciones del aviso" title="Opciones">⋯</button>` : ''}</div>
+// Aviso del muro: en la tarjeta van quién lo publicó, la fecha, el texto y el check; al presionarla se ven lecturas y comentarios
+const wallHead = w => `<div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${esc(P(w.who).name)}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time}</small></span></div>
       <p>${esc(w.text)}</p>${w.link ? `<a class="wall-att" href="${esc(w.link.url || '#')}" ${w.link.url ? 'target="_blank" rel="noopener"' : 'data-fakeatt'}>${ic('documentos')}${esc(w.link.name)}</a>` : ''}`;
-const comLi = (c, borra) => `<p class="com"><b title="${esc(P(c.who).name)}, ${esc(stamp(c.at))}">${esc(P(c.who).code)}</b> ${esc(c.text)}${borra ? ` <button type="button" class="wall-x" data-delcom="${c.id}" aria-label="Borrar comentario" title="Borrar comentario">✕</button>` : ''}</p>`;
-// Opciones del aviso (quien lo publicó y supervisión): fijar, borrar y quitar comentarios
-function wallOptDialog(w) {
-  const coms = w.coms || [];
-  openDlg(`<div class="dlg"><header><h2>Opciones del aviso</h2>${closeBtn}</header>
-    <div class="wall">${wallHead(w)}</div>${isSup() && coms.length ? `<div class="wall-c">${coms.map(c => comLi(c, true)).join('')}</div>` : ''}
-    <footer>${isSup() ? `<button type="button" class="btn" data-wpin="${w.id}">${w.pinned ? 'Desfijar' : 'Fijar arriba'}</button>` : ''}<button type="button" class="btn" data-delwall="${w.id}">Borrar aviso</button></footer></div>`);
+const comLi = c => `<div class="com"><p><b title="${esc(P(c.who).name)}">${esc(P(c.who).code)}</b> ${esc(c.text)}</p><small>${stamp(c.at)}${c.who === me() || isSup() ? ` · <button type="button" class="link" data-delcom="${c.id}">Borrar</button>` : ''}</small></div>`;
+function wallOpen(w) {
+  const coms = w.coms || [], reads = w.reads || [], bloque = (t, x) => `<div class="wall-b"><h3>${t}</h3>${x}</div>`;
+  openDlg(`<form class="dlg" id="f-wcom" data-id="${w.id}"><header><h2>Aviso</h2>${closeBtn}</header>
+    <div class="wall ${w.pinned ? 'pinned' : ''}">${wallHead(w)}</div>
+    ${bloque('Lo han leído', `<p class="conector">${reads.length ? reads.map(x => `<span title="${esc(P(x).name)}">${esc(P(x).code)}</span>`).join(', ') : 'Nadie todavía.'}</p>`)}
+    ${S.comOk ? bloque('Comentarios', `${coms.map(comLi).join('') || '<p class="conector">Sin comentarios todavía.</p>'}<div class="wall-n"><input class="input" name="text" maxlength="400" autocomplete="off" aria-label="Tu comentario" placeholder="Escribe un comentario"><button class="btn">Comentar</button></div>`) : ''}
+    ${w.who === me() || isSup() ? `<footer>${isSup() ? `<button type="button" class="btn" data-wpin="${w.id}">${w.pinned ? 'Desfijar' : 'Fijar arriba'}</button>` : ''}<button type="button" class="btn" data-delwall="${w.id}">Borrar aviso</button></footer>` : ''}</form>`);
 }
 async function comentar(w, texto) {
   if (!w.dbid) return toast('El aviso todavía se está guardando. Intenta de nuevo en unos segundos.');
-  const b = document.querySelector('#f-wcom .btn'); if (b) b.disabled = true;
+  const b = document.querySelector('#f-wcom .wall-n .btn'); if (b) b.disabled = true;
   try {
     const [row] = await db('comentarios_aviso', { method: 'POST', prefer: 'return=representation', body: { aviso_id: w.dbid, texto } });
     (w.coms ||= []).push(comDe(row));
     notify(w.who, `${P(me()).name} comentó tu aviso`, 'inicio');
-    S.wcom = null; render(); toast('Comentario publicado');
+    render(); wallOpen(w); toast('Comentario publicado');
   } catch (err) { console.error(err); if (b) b.disabled = false; toast('No se pudo comentar: ' + err.message); }
 }
 function wallCard() {
   const live = S.wall.filter(w => (w.until || add(w.date, 6)) >= TODAY).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.date + b.time).localeCompare(a.date + a.time));
-  const item = w => { const reads = w.reads || [], read = reads.includes(me()), coms = w.coms || [], abierto = S.wcom === w.id;
-    return `<div class="wall ${w.pinned ? 'pinned' : ''}">${wallHead(w, true)}
-      <div class="wall-f"><button type="button" class="check ${read ? 'on' : ''}" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}" aria-label="Confirmar lectura" title="${read ? 'Ya lo leíste' : 'Confirmar lectura'}">${ic('check')}</button><span class="readonly">${reads.length ? reads.map(x => `<span title="${esc(P(x).name)}">${esc(P(x).code)}</span>`).join(' · ') : 'Confirmar lectura'}</span>${S.comOk && !abierto ? `<button type="button" class="link" data-wcom="${w.id}">Comentar</button>` : ''}</div>
-      ${coms.length || abierto ? `<div class="wall-c">${coms.map(c => comLi(c, c.who === me())).join('')}${abierto ? `<form id="f-wcom" data-id="${w.id}"><input class="input" name="text" maxlength="400" autocomplete="off" aria-label="Tu comentario" placeholder="Escribe un comentario"><button class="btn sm">Enviar</button></form>` : ''}</div>` : ''}</div>`; };
-  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo. Marca el check al leerlos.', cabBtn('data-new-wall', 'Nuevo aviso'))}
+  const item = w => { const read = (w.reads || []).includes(me());
+    return `<div class="wall ${w.pinned ? 'pinned' : ''}" data-wopen="${w.id}" tabindex="0" role="button" aria-label="Abrir aviso de ${esc(P(w.who).name)}">${wallHead(w)}
+      <button type="button" class="wall-ok" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}">${read ? 'Leído' : 'Confirmar lectura'}<span class="check ${read ? 'on' : ''}" aria-hidden="true">${ic('check')}</span></button></div>`; };
+  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo. Presiona uno para comentar.', cabBtn('data-new-wall', 'Nuevo aviso'))}
     <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
 function wallDialog() {
@@ -3585,6 +3584,7 @@ document.addEventListener('click', e => {
   const cRow = e.target.closest('[data-cact]'); if (cRow && !e.target.closest('[data-cdone],[data-cdoneask]')) return actDetail(S.cacts.find(x => x.id === +cRow.dataset.cact));
   const cWho = e.target.closest('tr[data-cwho]'); if (cWho) { Object.assign(S, { cWho: cWho.dataset.cwho, cTab: 'actividades', cSt: 'todas', cQ: '', cPil: 'todos', cCat: 'todos' }); render(); document.getElementById('c-lower').scrollIntoView({ block: 'start' }); return; }
   const cg = e.target.closest('[data-cargo]'); if (cg && !e.target.closest('[data-assign]')) return cargoDialog(cg.dataset.cargo);
+  const wRow = e.target.closest('[data-wopen]'); if (wRow && !e.target.closest('button, a')) return wallOpen(S.wall.find(x => x.id === +wRow.dataset.wopen));
   const aRow = e.target.closest('[data-aprow]'); if (aRow) return apDialog(S.appeals.find(x => x.id === +aRow.dataset.aprow));
   const bRow = e.target.closest('[data-evrow]'); if (bRow && !e.target.closest('button')) return evDialog(EVENTS.find(x => x.id === +bRow.dataset.evrow));
   const encR = e.target.closest('[data-encdet]'); if (encR && !e.target.closest('button')) return encDetail(S.tasks.find(x => x.id === +encR.dataset.encdet));
@@ -3679,10 +3679,8 @@ document.addEventListener('click', e => {
       notify(x.by, `${P(me()).name} acusó recibo: «${x.origin === 'alegato' ? 'Alegar ' + x.client : x.title}»`, x.origin === 'alegato' ? 'causas' : 'pendientes'); render(); return toast(`Recibido: se avisó a ${P(x.by).name}`); }
     const x = S.cacts.find(q => q.id === +idv); x.acks = [...(x.acks || []), me()]; render(); return toast(`Recibido: se avisó a ${x.by}`); }
   if (d.wread) { const w = S.wall.find(q => q.id === +d.wread); w.reads = [...new Set([...(w.reads || []), me()])]; return render(); }
-  if (d.wcom) { S.wcom = +d.wcom; render(); return document.querySelector('#f-wcom input').focus(); }
-  if (d.wopt) return wallOptDialog(S.wall.find(q => q.id === +d.wopt));
   if (d.delcom) { const w = S.wall.find(q => (q.coms || []).some(c => c.id === +d.delcom)); return askConfirm('¿Borrar este comentario?', 'Desaparece del aviso para todo el equipo.', 'Borrar', async () => {
-    try { await db(`comentarios_aviso?id=eq.${+d.delcom}`, { method: 'DELETE', prefer: 'return=minimal' }); w.coms = w.coms.filter(c => c.id !== +d.delcom); render(); toast('Comentario borrado'); } catch (err) { toast('No se pudo borrar: ' + err.message); } }); }
+    try { await db(`comentarios_aviso?id=eq.${+d.delcom}`, { method: 'DELETE', prefer: 'return=minimal' }); w.coms = w.coms.filter(c => c.id !== +d.delcom); render(); wallOpen(w); toast('Comentario borrado'); } catch (err) { toast('No se pudo borrar: ' + err.message); } }); }
   if (d.wpin) { const w = S.wall.find(q => q.id === +d.wpin); w.pinned = !w.pinned; if (dlg.open) dlg.close(); render(); return toast(w.pinned ? 'Aviso fijado arriba del muro' : 'Aviso desfijado'); }
   if (d.test) return testView(S.tests.find(q => q.id === +d.test));
   if (d.tread) { const x = S.tests.find(q => q.id === +d.tread); x.reads = [...new Set([...x.reads, me()])]; if (dlg.open) dlg.close(); render(); return toast(`Marcaste como leído el testamento de ${P(x.who).name}`); }
@@ -3712,6 +3710,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-aprow]:not(button)')) { e.preventDefault(); return apDialog(S.appeals.find(x => x.id === +e.target.dataset.aprow)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.li[data-ev]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.ev)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-evrow]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.evrow)); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-wopen]')) { e.preventDefault(); return wallOpen(S.wall.find(x => x.id === +e.target.dataset.wopen)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-tedit]')) { e.preventDefault(); return editDialog(S.tasks.find(x => x.id === +e.target.dataset.tedit)); }
   if (e.key === 'Enter' && e.target.matches('.drow[data-doc]')) return docDetail(S.docs.find(x => x.id === +e.target.dataset.doc));
   if (e.key === 'Escape') { if (S.notifOpen) { S.notifOpen = false; renderTop(); } } });
@@ -3824,7 +3823,7 @@ document.addEventListener('submit', e => {
     else S.tests.push({ id: ++seq, who, by: me(), from: v('from'), to: v('to'), text: v('text'), reads: [] });
     dlg.close(); S.page = 'ausencias'; history.replaceState(null, '', '#ausencias'); render(); return toast(`Testamento de vacaciones de ${P(who).name} publicado para todo el equipo`);
   }
-  if (f.id === 'f-wcom') { if (!v('text')) { S.wcom = null; return render(); } return comentar(S.wall.find(w => w.id === +f.dataset.id), v('text')); }
+  if (f.id === 'f-wcom') { if (!v('text')) return toast('Escribe tu comentario'); return comentar(S.wall.find(w => w.id === +f.dataset.id), v('text')); }
   if (f.id === 'f-wall') {
     if (!v('text')) return toast('Escribe el aviso antes de publicar');
     const now = new Date(), dur = v('dur');
