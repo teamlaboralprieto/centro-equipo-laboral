@@ -2713,7 +2713,7 @@ S.toDel = [];
 // Estado de un encargo según lo que hizo la persona
 const encSt = t => t.done ? ['Terminado', 'ok'] : t.due && t.due < TODAY ? ['Vencido', 'crit'] : t.prog ? ['En curso', 'neutral'] : t.ack ? ['Recibido', 'neutral'] : ['Sin acuso', 'warn'];
 // Quién conviene para un encargo: disponible ese día y con menos carga relativa
-const suggestFor = due => TEAM.filter(x => !x.sup && x.id !== me() && (!due || feriado(due) && !dayAbs(x.id, due) || dayCap(x.id, due) > 0)).map(x => { const c = weekCap(x.id, monday(TODAY)) || 1; return [x, load(x.id).hrs / c]; }).sort((a, b) => a[1] - b[1])[0];
+const suggestFor = due => TEAM.filter(x => !x.sup && x.id !== me() && (due ? feriado(due) && !dayAbs(x.id, due) || dayCap(x.id, due) > 0 : weekCap(x.id, monday(TODAY)) > 0)).map(x => { const c = weekCap(x.id, monday(TODAY)) || 1; return [x, load(x.id).hrs / c]; }).sort((a, b) => a[1] - b[1])[0];
 /* ===== Equipo: ausencias (todos) y carga (socio y directores) ===== */
 function countWorkdays(a, b) { let n = 0, d = a; while (d <= b) { const w = pd(d).getDay(); if (w > 0 && w < 6) n++; d = add(d, 1); } return n; }
 const ABSC = { vacaciones: 'var(--c-blue-fill)', permiso: 'var(--c-pink-fill)', viaje: 'var(--c-violet-fill)', teletrabajo: 'var(--c-teal-fill)' };
@@ -5560,6 +5560,71 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 @media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
 @media (max-width:1000px){.reglas{grid-template-columns:minmax(0,1fr)}.reglas{grid-template-rows:none;gap:20px}.regla.regla{grid-row:auto;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);padding-top:20px}.regla+.regla::before{content:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
 @media (max-width:760px){.bd.pcb{height:auto}#people-row{grid-auto-columns:100%}.pficha .list{height:auto!important;max-height:300px;grid-auto-rows:auto}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
+  document.head.appendChild(st);
+})();
+
+/* ----- Carga del equipo: cada dato en una sola pestaña y con las mismas filas y fichas de las otras secciones ----- */
+(() => {
+  S.encV = 'todos';
+  const _equipo = pageEquipo, f9 = x => x.due || '9', porFecha = (a, b) => f9(a).localeCompare(f9(b));
+  const cuadro = (k, titulo, frase, boton, filas, vacio) => `<section class="card">${cab(titulo, frase, boton)}${filas.length ? `<div class="caja"><div class="list" data-sc="cg${k}">${filas.join('')}</div></div>` : `<div class="empty">${vacio}</div>`}</section>`;
+  const alto = (max, ...l) => Math.min(max, Math.max(2, ...l.map(x => x.length))); // filas a la vista; si hay más, la lista se desliza
+  const rango = a => a.from === a.to ? 'El ' + short(a.from) : `Del ${short(a.from)} al ${short(a.to)}`;
+  const deBase = t => t.origin === 'bbdd' || t.origin === 'alegato', asunto = t => esc(deBase(t) ? t.client : t.title);
+  const gris = x => `<span class="g">${x}</span>`, dia = d => `<span class="g ${tonoFecha(d)}">${fecha(d)}</span>`;
+  const gente = () => { const r = t => /^Socio/.test(t.role) ? 0 : /^Director/.test(t.role) ? 1 : /^Asociad/.test(t.role) ? 2 : 3; return [...TEAM].sort((x, y) => r(x) - r(y)); };
+
+  // Resumen: cuánto tiene cada persona y quién no está
+  const resumen = (mon, fri) => {
+    const carga = gente().map(p => { const x = cargaStat(p.id), n = x.cap ? Math.min(100, x.hrs / x.cap * 100) : x.hrs ? 100 : 0;
+      return `<div class="li lr" data-lr="cgh" data-cargo="${p.id}" tabindex="0" role="button" aria-label="Ver la carga de ${esc(p.code)}"><span class="tx"><b>${esc(p.code)}</b></span><span class="sbar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${n}%"></i></span>${gris(x.cap ? `${x.hrs} de ${x.cap} h` : `${x.hrs} h`)}<span class="pill ${x.lv[0]}">${x.lv[1]}</span></div>`; });
+    const vuelve = a => { let d = add(a.to, 1); while ([0, 6].includes(pd(d).getDay()) || feriado(d)) d = add(d, 1); return d; };
+    const fuera = S.abs.filter(a => a.type !== 'teletrabajo' && a.req !== 'rechazada' && a.from <= add(fri, 7) && a.to >= TODAY).sort((x, y) => x.from.localeCompare(y.from))
+      .map(a => `<div class="li lr" data-lr="aus"><span class="tx"><b>${esc(P(a.who).code)}</b><small>${rango(a)}${a.part ? (a.part === 'am' ? ', en la mañana' : ', en la tarde') : ''}</small></span><span><span class="pill ${absPill(a.type)}">${ABS[a.type]}</span></span>${gris(a.from > TODAY ? 'Sale ' + short(a.from) : 'Vuelve ' + short(vuelve(a)))}</div>`);
+    return `<div class="bd par" style="--n:${alto(12, carga, fuera)}">${cuadro('hrs', 'Carga de la semana', 'Horas asignadas a cada persona, sobre las que tiene disponibles.', '', carga, 'Aún no hay personas en el equipo.')}${cuadro('fue', 'Fuera estas dos semanas', 'Ausencias de esta semana y la próxima, sin contar teletrabajo.', '', fuera, 'Todo el equipo está disponible.')}</div>`;
+  };
+
+  // Por persona: la misma ficha de Plan comercial
+  const personas = (mon, fri) => {
+    const f = gente().map(p => { const x = cargaStat(p.id), l = active(p.id).sort(porFecha);
+      return { p, x, sem: l.filter(t => t.due && t.due <= fri), desp: l.filter(t => !t.due || t.due > fri), abs: S.abs.filter(a => a.who === p.id && a.type !== 'teletrabajo' && a.req !== 'rechazada' && a.from <= fri && a.to >= mon) }; });
+    const fila = t => `<div class="li lr" data-lr="pcf" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${asunto(t)}"><span class="tx" title="${asunto(t)}"><b>${asunto(t)}</b><small>${esc(deBase(t) ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}</small></span>${dia(t.due)}</div>`;
+    const lista = (t, l, n, vacio) => `<section><h3>${t}</h3><div class="list" style="height:${n * 56}px">${l.map(fila).join('') || `<p class="nada">${vacio}</p>`}</div></section>`;
+    const n1 = alto(5, ...f.map(x => x.sem)), n2 = alto(3, ...f.map(x => x.desp));
+    return `<div class="people-grid" id="people-row" tabindex="0" aria-label="Carga de cada persona">${f.map(({ p, x, sem, desp, abs }) => `<article class="card pficha">${cab(esc(p.code), `<span>${esc(p.role.split(' · ')[0])}</span>${abs.map(a => `<span>${ABS[a.type]}: ${rango(a).toLowerCase()}</span>`).join('')}`, `<button class="btn sm" data-assign="${p.id}" aria-label="Asignar un pendiente a ${esc(p.code)}">Asignar</button>`)}
+      <section><h3>Carga de la semana</h3><div class="ppilar pdat"><div><span>Horas asignadas</span><b>${x.cap ? `${x.hrs} de ${x.cap} h` : `${x.hrs} h`}</b></div><div><span>Nivel de carga</span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></div><div><span>Pendientes vencidos</span><b class="${x.venc ? 'crit' : ''}">${x.venc}</b></div></div></section>
+      ${lista('Vencidos y de esta semana', sem, n1, 'Sin pendientes esta semana.')}${lista('Después de esta semana', desp, n2, 'Sin pendientes más adelante.')}</article>`).join('')}</div>`;
+  };
+
+  // Encargos: lo que falta asignar, lo que hay que cambiar de persona y cómo va lo encargado
+  const encargos = fri => {
+    const falta = S.toDel.filter(x => x.by === me()).sort(porFecha).map(x => { const sg = suggestFor(x.due);
+      return `<div class="li lr" data-lr="cge"><span class="tx" title="${esc(x.title)}"><b>${esc(x.title)}</b><small>${esc(x.client)}${sg ? ` · Sugerido: ${esc(sg[0].code)}` : ''}</small></span>${dia(x.due)}<span class="c-fin"><button class="btn sm" data-encargar="${x.id}">Asignar</button><button class="btn iconbtn" data-todel-del="${x.id}" aria-label="Quitar ${esc(x.title)}" title="Quitar"><i class="ico x"></i></button></span></div>`; });
+    const choca = S.tasks.filter(t => !t.done && t.who && t.due && t.due >= TODAY && t.due <= add(fri, 7) && dayCap(t.who, t.due) === 0).sort(porFecha)
+      .map(t => `<div class="li lr" data-lr="cge"><span class="tx" title="${asunto(t)}"><b>${asunto(t)}</b><small>${esc(P(t.who).code)} · ${porQueNo(t.who, t.due)}</small></span>${dia(t.due)}<span class="c-fin"><button class="btn sm" data-reasg="${t.id}">Reasignar</button></span></div>`);
+    const mios = S.tasks.filter(t => t.by === me() && t.origin === 'asignado').sort((a, b) => a.done - b.done || porFecha(a, b)), ids = [...new Set(mios.map(t => t.who))].sort((a, b) => P(a).code.localeCompare(P(b).code));
+    const v = S.encV[0] === 'w' && !ids.includes(S.encV.slice(2)) ? 'todos' : S.encV, op = (k, l) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`;
+    const fil = `<select class="btn sm" id="enc-v" aria-label="Filtrar encargos">${op('todos', 'Todos')}<optgroup label="Por estado">${['Sin acuso', 'Recibido', 'En curso', 'Vencido', 'Terminado'].map(e => op('e:' + e, e)).join('')}</optgroup><optgroup label="Por persona">${ids.map(w => op('w:' + w, P(w).code)).join('')}</optgroup></select>`;
+    const seg = mios.filter(t => v === 'todos' || (v[0] === 'e' ? encSt(t)[0] === v.slice(2) : t.who === v.slice(2))).map(t => { const [l, c] = encSt(t);
+      return `<div class="li lr" data-lr="cgs" data-encdet="${t.id}" tabindex="0" role="button" aria-label="Ver el encargo ${esc(t.title)}"><span class="tx" title="${esc(t.title)}"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span><span class="q">${esc(P(t.who).code)}</span>${t.done ? gris(fecha(t.due)) : dia(t.due)}<span class="pill ${c}">${l}</span><span class="c-fin">${t.done ? '' : t.reminded === TODAY ? gris('Recordado') : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`; });
+    return `<div class="bd par" style="--n:${alto(4, falta, choca)}">${cuadro('fal', 'Por asignar', 'Pendientes que creaste y que aún no tienen responsable.', `<button class="btn sm" data-todel-new>${ic('plus')}Agregar</button>`, falta, 'No tienes nada por asignar.')}${cuadro('cho', 'Por reasignar', 'Caen en un día en que su responsable no está.', '', choca, 'Ningún pendiente cae en una ausencia o feriado.')}</div>
+      <div class="bd par uno" style="--n:${alto(8, seg)}">${cuadro('seg', 'Seguimiento de encargos', 'Lo que encargaste al equipo, con su fecha y su estado.', fil, seg, v === 'todos' ? 'No has encargado pendientes.' : 'No hay encargos con este filtro.')}</div>`;
+  };
+
+  pageEquipo = function () {
+    if (S.eqTab !== 'carga') return _equipo();
+    const mon = monday(TODAY), fri = add(mon, 4), T = S.cgTab;
+    return `<div class="phead"><div><h1>Carga del equipo</h1><span class="readonly">Semana del ${short(mon)} al ${short(fri)}</span></div><div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Asignar pendiente</button></div></div>
+      <div class="cor aus cgx"><section class="panel tabstrip"><div class="panel-bar">${tabs('cgTab', [['resumen', 'Resumen'], ['personas', 'Por persona'], ['encargos', 'Encargos']])}${T === 'personas' ? `<div class="tools"><button class="btn iconbtn" data-pscroll="-1" aria-label="Personas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Personas siguientes">${ic('next')}</button></div>` : ''}</div></section>${T === 'personas' ? personas(mon, fri) : T === 'encargos' ? encargos(fri) : resumen(mon, fri)}</div>`;
+  };
+  document.addEventListener('change', e => { if (e.target.id === 'enc-v') { S.encV = e.target.value; render(); document.getElementById('enc-v')?.focus(); } });
+
+  const st = document.createElement('style');
+  st.textContent = `.lr[data-lr="cgh"]{--lc:52px minmax(0,1fr) 88px 72px;cursor:pointer}.lr[data-lr="cge"]{--lc:minmax(0,1fr) 84px auto}.lr[data-lr="cgs"]{--lc:minmax(0,1fr) 60px 100px 100px 110px;cursor:pointer}
+.lr[data-lr^="cg"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.cgx .lr .g.crit{color:var(--st-crit)}.cgx .lr .g.warn{color:var(--st-warn)}.lr[data-lr="cgs"] .q{font-size:var(--fs-cell);font-weight:600}
+.cgx .lr .c-fin{display:flex;gap:8px;justify-content:flex-end}.lr:is([data-lr="cgh"],[data-lr="cgs"]):hover .tx b{text-decoration:underline;text-underline-offset:3px}
+.bd.par.uno.uno{grid-template-columns:minmax(0,1fr)}.ppilar.pdat>div{grid-template-columns:minmax(0,1fr) auto}.cgx .tabstrip .seg button{width:auto!important}.cgx .lr .c-fin .btn.iconbtn{width:36px;min-width:0}.lr[data-lr="cge"]:has([data-todel-del]){--lc:minmax(0,1fr) 84px 140px}.pdat b.crit{color:var(--st-crit)}
+@media (max-width:760px){.lr.lr.lr[data-lr="cgh"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="cgh"]>.tx{flex:0 0 44px}.lr.lr.lr[data-lr="cgh"]>.sbar{display:block;flex:1 1 40px}.lr.lr.lr[data-lr="cgh"]>.g{flex:0 0 78px;margin:0}.lr.lr.lr[data-lr="cgh"]>.pill{flex:0 0 58px;margin:0}.lr.lr.lr:is([data-lr="cge"],[data-lr="cgs"])>.c-fin{margin-left:auto}}`;
   document.head.appendChild(st);
 })();
 
