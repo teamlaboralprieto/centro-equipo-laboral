@@ -2120,12 +2120,22 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .sem-d { max-height: round(down, 100%, 124px); scrollbar-gutter: stable; }
 .ev-s { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 20px; align-content: center; align-items: center; width: 100%; height: 116px; margin-bottom: 8px; padding: 0 10px; border: 1px solid #E6E6E8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
 .ev-s:hover { border-color: #C9C9CE; }
-.ev-s > .h { font-weight: 600; white-space: nowrap; overflow: hidden; } .ev-s em { font-style: normal; font-weight: 400; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
+.ev-s > .h { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev-s em { font-style: normal; font-weight: 400; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
 .ev-s > b { font-size: 13.5px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s :is(small, .g) { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-s.hl { border-color: var(--st-warn); }
 .sem .sin { margin: 0; padding: 22px 0; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; text-align: center; color: var(--g-gray); }
+.cor .seg button { width: 104px; } .cor .barra select.btn { width: 150px; } .ev-s > span:has(> .pill) { min-width: 0; }
+.lr[data-lr="bdrec"] { --lc: 76px minmax(0, 1.9fr) minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1fr) 124px; cursor: pointer; }
+.lr[data-lr="bddisp"] { --lc: minmax(0, 1.5fr) repeat(5, minmax(0, 1fr)); } .lr[data-lr="bddisp"]:hover .tx b { text-decoration: none; } .lr[data-lr="bddisp"] .g { font-size: var(--fs-cell); color: var(--g-gray); }
+.lr[data-lr="bdrec"] .g { font-size: var(--fs-cell); color: var(--g-gray); }
+.disp { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; padding-top: 12px; }
+.disp > div { display: flex; flex-direction: column; min-height: 0; } .disp .dcab { flex: none; padding: 6px 16px 10px 0; border-top: 0 !important; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--g-gray); } .disp .dcab .hoy { color: var(--accent-ink); font-weight: 600; }
+.disp form { overflow-y: auto; padding: 6px 0 8px 28px; border-left: 1px solid var(--line); } .disp form .tit { font-size: 14px; font-weight: 600; } .disp form p { margin: 4px 0 10px; font-size: 13px; color: var(--g-gray); }
+.disp .dia { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--line); cursor: pointer; } .disp .dia.off { cursor: default; } .disp .dia .tx { display: grid; min-width: 0; } .disp .dia b { font-size: 13.5px; font-weight: 600; } .disp .dia :is(small, .g), .disp footer small { font-size: 13px; color: var(--g-gray); }
+.disp .dia input { position: absolute; opacity: 0; pointer-events: none; } .disp .sw { flex: none; width: 92px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-2, var(--line)); border-radius: 99px; font-size: 12.5px; font-weight: 600; } .disp .sw::before { content: "No puedo"; color: var(--st-crit); } .disp input:checked + .sw::before { content: "Puedo"; color: var(--st-ok, var(--ok)); } .disp input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
+.disp footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); } .disp footer .btn { flex: none; width: 92px; justify-content: center; padding-inline: 0; }
 @media (max-width: 1100px) { .bd .barra { flex-wrap: wrap; } .bd .barra > div { flex-wrap: wrap; } }
-@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { grid-template-columns: minmax(0, 1fr); } .sem > section { padding-right: 10px; } .sem-d { overflow: visible; } .sem .sin { margin: 0 0 10px; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { grid-template-columns: minmax(0, 1fr); } .sem > section { padding-right: 10px; } .sem-d { overflow: visible; } .sem .sin { margin: 0 0 10px; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } .disp { grid-template-columns: minmax(0, 1fr); } .disp form { padding-left: 0; border-left: 0; } .disp .dcab.dcab.dcab.dcab { display: none !important; } .disp [data-d] { display: grid; gap: 2px; } .disp [data-d]::before { content: attr(data-d); font-size: 12px; color: var(--g-gray); } .lr.lr.lr[data-lr="bddisp"] > .tx { flex-basis: 100%; } }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 128px; }
 @media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
@@ -2589,51 +2599,11 @@ function availNow(who, day) {
   const i = Math.round((pd(day) - pd(monday(TODAY))) / 864e5), row = S.alegNow[who];
   return row ? (row[i] ? 'si' : 'no') : null;
 }
-function availPanel() {
-  const people = TEAM.filter(p => p.id !== 'av');
-  const now = [0, 1, 2, 3, 4].map(i => add(monday(TODAY), i)), next = [0, 1, 2, 3, 4].map(i => add(NEXT_MON, i));
-  const mine = S.alegAvail[me()], answered = people.filter(p => S.alegAvail[p.id]).length;
-  const cell = v => v === 'asig' ? '<span class="av-asig" title="Asignado a alegar"><i class="ico ck"></i></span>' : v === 'si' ? '<span class="av-ok" title="Puede alegar"><i class="ico ck"></i></span>' : v === 'no' ? '<span class="av-no" title="No puede alegar"><i class="ico x"></i></span>' : '<span class="av-na" title="Sin responder">·</span>';
-  const table = (days, fn) => `<div class="tablewrap" style="box-shadow:none"><table class="avtable"><thead><tr><th>Persona</th>${days.map(d => `<th class="c ${d === TODAY ? 'tdh' : ''}">${DIA[pd(d).getDay()][0].toUpperCase()}${pd(d).getDate()}</th>`).join('')}</tr></thead><tbody>
-    ${people.map(p => `<tr><td style="white-space:nowrap">${p.id === me() ? '<b>Tú</b>' : first(p.id)}</td>${days.map(d => `<td class="c ${d === TODAY ? 'tdc' : ''}">${cell(fn(p.id, d))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return `<aside class="stack avail" aria-label="Disponibilidad para alegar">
-    <div class="card"><h2><span>Esta semana <span class="pill">En curso · solo lectura</span></span></h2>
-      <small class="muted">${short(now[0])} al ${short(now[4])} · disponibilidad y alegatos ya asignados</small>
-      ${table(now, availNow)}
-      <div class="legend"><span>${cell('si')} Puede</span><span>${cell('no')} No puede</span><span>${cell('asig')} Asignado</span></div>
-    </div>
-    <div class="card next-week"><h2><span>Próxima semana</span></h2>
-      <small class="muted">Marca los días en que puedes alegar.</small>
-      <form id="f-avail" class="stack" style="gap:10px"><div class="avdays">${next.map((d, i) => { const fer = feriado(d), away = fer || awayOn(me(), d), hs = EVENTS.filter(x => x.who === me() && x.date === d && AUD.has(x.type));
-        return `<label class="avday ${away ? 'off' : ''}"><input type="checkbox" name="d${i}" ${away ? 'disabled' : (!mine || mine[i]) ? 'checked' : ''}><span class="avd">${DIAL[pd(d).getDay()]} ${pd(d).getDate()}</span><span class="avn">${away ? `<span class="pill">${fer ? 'Feriado' : 'Ausente'}</span>` : hs.map(x => `<span class="pill ${evC(x)}">${EVK[x.type]}${x.time ? ' ' + x.time : ''}</span>`).join('')}</span></label>`; }).join('')}</div>
-        <div class="tools" style="justify-content:space-between"><small class="muted">${mine ? '<i class="ico ck"></i>Enviada. Puedes cambiarla hasta el viernes.' : ''}</small><button class="btn sm primary">${mine ? 'Actualizar' : 'Enviar'}</button></div></form>
-      <div class="stack" style="gap:8px"><span class="lab">Respuestas del equipo</span>${table(next, availOn)}</div>
-    </div>
-  </aside>`;
-}
 const AP_RES = { acogido: ['Acogido', 'ok'], rechazado: ['Rechazado', 'crit'], pendiente_fallo: ['Pendiente de fallo', 'warn'] };
 const AP_ALEG = { alegado: ['Alegado', 'ok'], no_alegado: ['No alegado', 'crit'] };
 const AP_TYPES = ['Por definir', 'Nulidad', 'Apelación', 'Unificación de jurisprudencia', 'Queja', 'Protección', 'Otro'];
 const apDate = a => a.hearing ? DIA[pd(a.hearing).getDay()] + ' ' + short(a.hearing) + (a.hearing.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + a.hearing.slice(0, 4) : '') : '';
 const apPill = (map, k, empty = '') => k && map[k] ? `<span class="pill ${map[k][1]}">${map[k][0]}</span>` : empty;
-// Filas por pestaña. Orden: Rol · Corte · Carátula · RIT y luego los datos propios de cada pestaña
-function apRow(a) {
-  const cls = apClass(a), mode = S.apClass === 'todas' ? 'all' : cls, onlyRit = /^RIT /.test(a.car);
-  // Una columna por dato: Rol · Corte · Carátula y luego las propias de cada pestaña
-  const cell = (t, sub) => `<span class="tx"><span class="c1">${t}</span>${sub ? `<small>${sub}</small>` : ''}</span>`;
-  const base = `<span class="check ${cls === 'alegadas' ? 'on' : ''}" aria-hidden="true">${ic('check')}</span>
-    <span class="tx"><b>Rol ${a.rol}</b>${onlyRit ? '' : `<small>${esc(a.car)}</small>`}</span><span class="c1">${a.court}</span>`;
-  const person = a.who ? `<span class="c2">${a.who === me() ? 'Tú' : P(a.who).name}</span>` : '';
-  const lastDate = d => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '';
-  // Columnas finales de cada pestaña; solo se dibujan las que la pestaña usa
-  const [pc, dc, sc] = mode === 'all' ? [person || '<span class="c2">Sin asignar</span>', a.hearing ? lastDate(a.hearing) : 'Sin fecha', cls === 'en_tabla' ? apPill(AP_ST, vistaSt(a)) : cls === 'alegadas' ? '<span class="pill ok">Alegada</span>' : a.susp ? '<span class="pill crit">Suspendida</span>' : '<span class="pill">Pendiente</span>']
-    : cls === 'en_tabla' ? [`${cell(a.sala ? esc(a.sala) : '')}${cell(a.num ? a.num + '°' : '')}${cell(esc(a.relator || ''))}${person || cell('Sin asignar')}`, null, apPill(AP_ST, vistaSt(a))]
-    : cls === 'alegadas' ? [person, lastDate(a.hearing), a.alegResult === 'no_alegado' ? apPill(AP_ALEG, 'no_alegado') : apPill(AP_RES, a.result || 'pendiente_fallo')]
-    : [null, lastDate(a.hist[a.hist.length - 1]), null];
-  const cols = (pc === null ? '' : mode === 'en_tabla' ? pc : `<span>${pc}</span>`) + (dc === null ? '' : `<span class="c2">${dc}</span>`) + (sc === null ? '' : `<span>${sc}</span>`);
-  const lrOn = mode === 'all' || mode === 'alegadas';
-  return `<div class="carow m-${mode} ${lrOn ? 'lr' : ''} ${cls === 'alegadas' ? 'done' : ''}" ${lrOn ? 'data-lr="rec"' : ''} data-aprow="${a.id}" tabindex="0" role="button" aria-label="Abrir la causa Rol ${a.rol}">${base}${cols}</div>`;
-}
 // Formulario de la causa según su pestaña
 function apDialog(a) {
   const admin = can('aleg'), mine = a.who === me(), cls = apClass(a), task = S.tasks.find(t => t.ap === a.id);
@@ -2666,31 +2636,41 @@ function apDialog(a) {
 // Suspendida: vuelve a Pendientes y libera a quien alegaba, hasta que el archivo de salas traiga otra fecha
 function apBackToPending(a) { if (a.hearing) a.hist = [...a.hist, a.hearing]; a.susp = a.hearing; a.hearing = null; a.status = 'suspendido'; a.result = null; assignAppeal(a, null); }
 function evClient(e) { return e.client || ''; }
-// Semana de causas en tabla: un día por columna, una tarjeta por causa
-function apWeekView(list) {
-  const mon = add(monday(TODAY), S.apWeek * 7), days = [0, 1, 2, 3, 4].map(i => add(mon, i));
-  const card = a => `<button type="button" class="ev apev ${a.who === me() ? 'mine' : ''}" data-aprow="${a.id}"><b>Rol ${a.rol}</b><small class="apcar">${esc(/^RIT /.test(a.car) ? '' : a.car)}</small><small>${a.court}</small><small>${[a.sala ? a.sala + ' Sala' : '', a.num ? 'Lugar ' + a.num + '°' : ''].filter(Boolean).join(', ')}</small><small>${a.who ? (a.who === me() ? 'Tú' : P(a.who).name) : 'Sin asignar'}</small>${apPill(AP_ST, vistaSt(a))}</button>`;
-  const nav = `<div class="panel-bar pad apweekbar"><div class="tools"><button class="btn iconbtn" data-inc="apWeek:-1" aria-label="Semana anterior">${ic('prev')}</button><button class="btn" data-inc="apWeek:reset">${S.apWeek ? short(mon) + ' – ' + short(add(mon, 4)) : 'Esta semana'}</button><button class="btn iconbtn" data-inc="apWeek:1" aria-label="Semana siguiente">${ic('next')}</button></div></div>`;
-  return nav + `<div class="week inpanel">${days.map(d => { const it = list.filter(a => a.hearing === d).sort((x, y) => (x.num || 99) - (y.num || 99));
-    return `<section class="day ${d === TODAY ? 'today' : ''}"><div class="dh"><b>${DIAL[pd(d).getDay()]}${d === TODAY ? ' · hoy' : ''}</b><span>${short(d)}</span></div>${it.map(card).join('') || '<div class="empty">Sin causas</div>'}</section>`; }).join('')}</div>`;
+// Recursos Corte: un recuadro con tres vistas (semana, causas y disponibilidad), igual que Base de Datos
+function pageCortes() {
+  const V = S.apView || 'semana', mon = add(monday(TODAY), S.apWeek * 7);
+  const quien = a => a.who ? `<span class="g">${a.who === me() ? 'Tú' : P(a.who).name}</span>` : apClass(a) === 'en_tabla' ? '<span class="pill crit">Sin asignar</span>' : '<span class="g">Sin asignar</span>';
+  const pass = a => (S.apCourt === 'todas' || a.court === S.apCourt) && ((S.apWho || 'todos') === 'todos' || (S.apWho === 'sin' ? !a.who : a.who === S.apWho));
+  const causa = a => /^RIT /.test(a.car) ? 'Sin carátula' : a.car, lugar = a => [a.sala ? esc(a.sala) + ' Sala' : '', a.num ? 'N° ' + a.num : ''].filter(Boolean);
+  const estado = a => { const c = apClass(a); return c === 'en_tabla' ? apPill(AP_ST, vistaSt(a)) : c === 'pendientes' ? (a.susp ? '<span class="pill crit">Suspendida</span>' : '<span class="g">Sin fecha</span>') : a.alegResult === 'no_alegado' ? apPill(AP_ALEG, 'no_alegado') : apPill(AP_RES, a.result || 'pendiente_fallo'); };
+  const semana = () => `<div class="sem">${[0, 1, 2, 3, 4].map(i => add(mon, i)).map(d => { const it = S.appeals.filter(a => a.hearing === d && pass(a)).sort((x, y) => (x.sala || '').localeCompare(y.sala || '') || (x.num || 99) - (y.num || 99));
+    return `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}${d === TODAY ? ' · Hoy' : ''}</b><span>${short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="rc${d}">${it.map(a => { const [x, y] = lugar(a);
+      return `<button type="button" class="ev-s ${apClass(a) === 'alegadas' ? 'done' : ''}" data-aprow="${a.id}" title="Rol ${a.rol} · ${esc(a.court)}${a.num ? ' · Lugar ' + a.num + ' de la tabla' : ''}"><span class="h">${x || 'Sin sala'}${y ? `<em>${y}</em>` : ''}</span><b>${esc(causa(a))}</b><small>${a.rol} · ${esc(a.court.replace(/^C\.A\. de /, ''))}</small><span>${quien(a)}</span><span class="s">${estado(a)}</span></button>`; }).join('') || '<p class="sin">Sin causas</p>'}</div></div></section>`; }).join('')}</div>`;
+  const orden = ['en_tabla', 'pendientes', 'alegadas'];
+  const lista = () => { const it = S.appeals.filter(a => (S.apClass === 'todas' || apClass(a) === S.apClass) && pass(a)).sort((a, b) => orden.indexOf(apClass(a)) - orden.indexOf(apClass(b)) || (apClass(a) === 'alegadas' ? (b.hearing || '').localeCompare(a.hearing || '') : (a.hearing || '9').localeCompare(b.hearing || '9')) || (a.num || 99) - (b.num || 99));
+    return it.length ? `<div class="caja"><div class="list agenda" data-sc="rclista">${it.map(a => { const l = lugar(a), h = a.hearing;
+      return `<div class="li lr ${apClass(a) === 'alegadas' ? 'done' : ''}" data-lr="bdrec" data-aprow="${a.id}" tabindex="0" role="button" aria-label="Ver ${esc(causa(a))}"><span class="time ${h === TODAY ? 'warn' : ''}">${h === TODAY ? 'Hoy' : h ? `${DIA[pd(h).getDay()]} ${short(h)}${h.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + h.slice(0, 4) : ''}` : '—'}</span><span class="tx"><b>${esc(causa(a))}</b><small>Rol ${a.rol} · ${esc(a.court)}</small></span><span class="g">${a.type && a.type !== 'Por definir' ? esc(a.type) : '—'}</span><span class="g">${l.join(' · ') || '—'}</span><span>${quien(a)}</span><span class="c-fin">${estado(a)}</span></div>`; }).join('')}</div></div>` : '<div class="empty">No hay causas con los filtros elegidos.</div>'; };
+  const sig = (S.avSem || 'proxima') === 'proxima', dias = [0, 1, 2, 3, 4].map(i => add(sig ? NEXT_MON : monday(TODAY), i));
+  const AVT = { asig: '<span class="pill accent">Alega</span>', si: '<span class="pill ok">Puede</span>', no: '<span class="pill crit">No puede</span>', fuera: '<span class="g">Ausente</span>' };
+  const disponibilidad = () => { const mine = S.alegAvail[me()], next = [0, 1, 2, 3, 4].map(i => add(NEXT_MON, i));
+    return `<div class="disp"><div><div class="lr dcab" data-lr="bddisp"><span>Persona</span>${dias.map(d => `<span class="${d === TODAY ? 'hoy' : ''}">${d === TODAY ? 'Hoy' : cap(DIA[pd(d).getDay()])} ${pd(d).getDate()}</span>`).join('')}</div><div class="caja"><div class="list" data-sc="rcdisp">${TEAM.filter(p => p.id !== 'av').map(p => `<div class="li lr" data-lr="bddisp"><span class="tx"><b>${p.id === me() ? 'Tú' : p.name}</b></span>${dias.map(d => { const v = (sig ? availOn : availNow)(p.id, d); return `<span data-d="${cap(DIA[pd(d).getDay()])} ${pd(d).getDate()}">${feriado(d) ? '<span class="g">Feriado</span>' : AVT[v] || '<span class="g">Pendiente</span>'}</span>`; }).join('')}</div>`).join('')}</div></div></div>
+      <form id="f-avail"><b class="tit">Tu próxima semana</b><p>Indica qué días puedes alegar. Presiona un día para cambiarlo.</p>${next.map((d, i) => { const fer = feriado(d), away = fer || awayOn(me(), d), hs = EVENTS.filter(x => x.who === me() && x.date === d && AUD.has(x.type));
+        return `<label class="dia ${away ? 'off' : ''}"><span class="tx"><b>${cap(DIAL[pd(d).getDay()])} ${pd(d).getDate()}</b><small>${hs.map(x => `${EVK[x.type]}${x.time ? ' ' + x.time : ''}`).join(', ') || 'Sin audiencias'}</small></span>${away ? `<span class="g">${fer ? 'Feriado' : 'Ausente'}</span>` : `<input type="checkbox" name="d${i}" ${!mine || mine[i] ? 'checked' : ''}><span class="sw"></span>`}${away ? `<input type="checkbox" name="d${i}" disabled>` : ''}</label>`; }).join('')}
+        <footer><small>${mine ? 'Ya la enviaste. Puedes cambiarla hasta el viernes.' : 'Todavía no la envías.'}</small><button class="btn sm">${mine ? 'Actualizar' : 'Enviar'}</button></footer></form></div>`; };
+  const [titulo, frase] = { semana: ['Causas en tabla', 'Recursos que se ven cada día en las Cortes, según la tabla cargada.'], lista: ['Listado de causas', 'Recursos en tabla, pendientes de fecha y ya alegados.'], disp: ['Disponibilidad para alegar', 'Días en que cada persona puede tomar un alegato.'] }[V];
+  const nav = V === 'semana' ? `<button type="button" class="btn sm fl" data-inc="apWeek:-1" aria-label="Semana anterior">${ic('prev')}</button><button type="button" class="btn sm" data-inc="apWeek:reset" title="Volver a esta semana">${S.apWeek ? short(mon) + ' – ' + short(add(mon, 4)) : 'Esta semana'}</button><button type="button" class="btn sm fl" data-inc="apWeek:1" aria-label="Semana siguiente">${ic('next')}</button>`
+    : V === 'lista' ? cabSel('c-est', 'Filtrar por situación', [['en_tabla', 'En tabla'], ['pendientes', 'Pendientes'], ['alegadas', 'Alegadas'], ['todas', 'Todas']], S.apClass)
+    : cabSel('c-sem', 'Qué semana ver', [['proxima', 'Próxima semana'], ['actual', 'Esta semana']], S.avSem || 'proxima');
+  const gente = [...new Set(S.appeals.map(a => a.who).filter(Boolean))], cortes = [...new Set(S.appeals.map(a => a.court))].sort();
+  const filtros = V === 'disp' ? '' : `${S.apCourt !== 'todas' || (S.apWho || 'todos') !== 'todos' ? '<button type="button" class="mas" data-apclear>Limpiar</button>' : ''}${cabSel('c-who', 'Filtrar por persona', [['todos', 'Personas'], ['sin', 'Sin asignar'], ...gente.map(w => [w, esc(P(w).name)])], S.apWho || 'todos')}${cabSel('ap-court', 'Filtrar por Corte', [['todas', 'Cortes'], ...cortes.map(c => [esc(c), esc(c)])], esc(S.apCourt))}`;
+  return `<div class="bd cor"><section class="card">${cab(titulo, frase, `<div class="seg" role="group" aria-label="Cómo ver">${[['semana', 'Semana'], ['lista', 'Causas'], ['disp', 'Disponibilidad']].map(([k, l]) => `<button type="button" data-set="apView:${k}" aria-pressed="${V === k}">${l}</button>`).join('')}</div>`)}
+      <div class="barra"><div>${nav}</div><div>${filtros}</div></div>${V === 'semana' ? semana() : V === 'lista' ? lista() : disponibilidad()}</section></div>`;
 }
 function pageTribunales() {
   const head = S.tribTab === 'cortes'
     ? `<div class="phead"><div><h1>Recursos Corte</h1>${upd('cortes')}</div>${can('carga_salas', ME.yo) ? '<div class="tools"><button class="btn primary" data-slcarga>Cargar causas en tabla</button></div>' : ''}</div>`
     : `<div class="phead"><div><h1>Base de Datos</h1>${upd('plazos')}</div>${can('carga', ME.yo) ? '<div class="tools"><button class="btn primary" data-xlcarga>Cargar Excel de juicios</button></div>' : ''}</div>`;
-  if (S.tribTab === 'cortes') {
-    const courts = [...new Set(S.appeals.map(a => a.court))].sort();
-    const cls = [['en_tabla', 'Causas en Tabla'], ['todas', 'Todas'], ['pendientes', 'Pendientes'], ['alegadas', 'Alegadas']];
-    const list = S.appeals.filter(a => (S.apClass === 'todas' || apClass(a) === S.apClass) && (S.apCourt === 'todas' || a.court === S.apCourt))
-      .sort((a, b) => { const o = ['en_tabla', 'pendientes', 'alegadas']; return o.indexOf(apClass(a)) - o.indexOf(apClass(b)) || (a.hearing || '9').localeCompare(b.hearing || '9'); });
-    const un = unassigned().length;
-    return head + `
-      <div class="split apsplit"><div class="stack" style="gap:14px">
-        <section class="panel"><div class="panel-bar">${tabs('apClass', cls.map(([k, l]) => [k, l, k === 'todas' ? S.appeals.length : S.appeals.filter(a => apClass(a) === k).length]))}<div class="tools"><select class="input sm" id="ap-court" aria-label="Filtrar por Corte"><option value="todas">Todas las Cortes</option>${courts.map(c => `<option ${S.apCourt === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
-        ${S.apClass === 'en_tabla' ? apWeekView(list) : list.length ? `<div class="rows ptable aptable" role="table" aria-label="Recursos">
-          ${[['en_tabla', 'Causas en Tabla', 'warn'], ['pendientes', 'Pendientes', ''], ['alegadas', 'Alegadas', '']].map(([k, l, c]) => { const it = list.filter(a => apClass(a) === k); return it.length ? `<div class="gsub ${c}" role="row">${l}<span class="num">${it.length}</span></div>${it.map(apRow).join('')}` : ''; }).join('')}</div>` : '<div class="empty">No hay recursos con este filtro.</div>'}</section>
-      </div>${availPanel()}</div>`;
-  }
+  if (S.tribTab === 'cortes') return head + pageCortes();
   const mon = add(monday(TODAY), S.week * 7), lista = S.tribView === 'lista', hoy = S.tribView === 'hoy';
   const from = hoy ? TODAY : lista ? (S.bFrom || mon) : mon, to = hoy ? TODAY : lista ? (S.bTo || add(mon, 13)) : add(mon, 4);
   const pass = e => (S.bWho === 'todos' || e.who === S.bWho) && (S.bCourt === 'todos' || e.court === S.bCourt) && (S.bType === 'todos' || e.type === S.bType) && (S.bCli === 'todos' || evClient(e) === S.bCli);
@@ -3616,7 +3596,7 @@ function pnavUpd() {
 addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
-function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
+function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; if (page === 'causas' && S.page !== page) S.apView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
 const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
@@ -3782,6 +3762,7 @@ document.addEventListener('click', e => {
   if (d.docfav) { const id = +d.docfav, arr = S.favs[me()] || (S.favs[me()] = []); const on = !arr.includes(id); S.favs[me()] = on ? [...arr, id] : arr.filter(x => x !== id);
     if (dlg.open) docDetail(S.docs.find(x => x.id === id)); else document.getElementById('doc-body').innerHTML = docBody(); return; }
   if (d.docshare) { const x = S.docs.find(k => k.id === +d.docshare); dlg.close(); return shareDialog(x); }
+  if (d.apclear !== undefined) { Object.assign(S, { apWho: 'todos', apCourt: 'todas' }); return render(); }
   if (d.bclear !== undefined) { Object.assign(S, { bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos' }); return render(); }
   if (d.ireend) { const x = S.invites.find(q => q.id === +d.ireend); return toast(`Invitación reenviada a ${x.name}`); }
   if (d.icancel) { const x = S.invites.find(q => q.id === +d.icancel); return askConfirm('¿Anular la invitación?', `${x.name} ya no podrá crear su cuenta con ese enlace.`, 'Anular', () => { S.invites = S.invites.filter(q => q !== x); render(); toast(`Invitación a ${x.name} anulada`); }); }
@@ -3824,11 +3805,10 @@ document.addEventListener('change', e => {
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (d.perm) { const [pid, k] = d.perm.split(':'); S.perm[pid] = S.perm[pid] || {}; S.perm[pid][k] = t.checked ? 1 : 0; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `${t.checked ? 'Dio' : 'Quitó'} el permiso «${PERMS.find(x => x[0] === k)[1]}» a ${P(pid).name}` }); render(); return toast(`${P(pid).name}: ${t.checked ? 'ahora tiene' : 'ya no tiene'} el permiso «${PERMS.find(x => x[0] === k)[1]}»`); }
   if (d.prof) { S.prof[d.prof] = t.value; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `Cambió el perfil de ${P(d.prof).name} a ${PROF[t.value]}` }); render(); return toast(`${P(d.prof).name} ahora tiene el perfil ${PROF[t.value]}`); }
-  const bKey = { 'b-who': 'bWho', 'b-court': 'bCourt', 'b-type': 'bType', 'b-cli': 'bCli', 'b-from': 'bFrom', 'b-to': 'bTo', 'b-ctl': 'bCtl', 'h-who': 'hWho' }[t.id]; if (bKey) { S[bKey] = t.value; render(); document.getElementById(t.id)?.focus(); return; }
+  const bKey = { 'b-who': 'bWho', 'b-court': 'bCourt', 'b-type': 'bType', 'b-cli': 'bCli', 'b-from': 'bFrom', 'b-to': 'bTo', 'b-ctl': 'bCtl', 'h-who': 'hWho', 'c-est': 'apClass', 'c-sem': 'avSem', 'c-who': 'apWho', 'ap-court': 'apCourt' }[t.id]; if (bKey) { S[bKey] = t.value; render(); document.getElementById(t.id)?.focus(); return; }
   if (t.id === 'w-dur') { document.getElementById('w-until-f').hidden = t.value !== 'fecha'; return; }
   if (t.form && t.form.id === 'f-abs' && t.name === 'type') { document.getElementById('a-place-f').hidden = t.value !== 'viaje'; document.getElementById('a-test-f').hidden = t.value !== 'vacaciones'; document.getElementById('a-notice').textContent = absNotice(t.value); }
   if (t.id === 'a-test') { document.getElementById('a-test-text').hidden = !t.checked; return; }
-  if (t.id === 'ap-court') { S.apCourt = t.value; return render(); }
   if (t.id === 'enc-who' || t.id === 'enc-cli' || t.id === 'enc-at') { S[{ 'enc-who': 'encWho', 'enc-cli': 'encCli', 'enc-at': 'encAt' }[t.id]] = t.value; return render(); }
   if (t.id === 'cf-pil') { S.cPil = t.value; S.cCat = 'todos'; return render(); }
   const cKey = { 'cf-cat': 'cCat', 'cf-who': 'cWho' }[t.id]; if (cKey) { S[cKey] = t.value; document.getElementById('c-list').innerHTML = cListBody(); return; }
