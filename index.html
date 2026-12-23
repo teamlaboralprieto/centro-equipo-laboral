@@ -5181,35 +5181,31 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
   .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .ptabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-  .ptabs button{display:grid;gap:4px;align-content:start;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
-  .ptabs button:hover{border-color:var(--ink-3)}
-  .ptabs b{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;color:var(--ink)}.ptabs b span{font-size:12px;font-weight:600;color:var(--ink-2)}
-  .ptabs small{font-size:12.5px;line-height:1.4;color:var(--ink-2)}
-  .ptabs button[aria-selected="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-  .pbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) 100px 124px 68px 106px 68px 96px}
-  @media (max-width:1240px){.lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) 96px 116px 60px 100px 60px;column-gap:10px!important}.lr.lr.lr[data-lr="pend"]>.meta>:last-child,.pcols.pcols.pcols>:last-child{display:none}}
+  .ptabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .ptabs button{border:0;border-left:1px solid var(--line);background:none;font:600 13.5px/1.3 inherit;font-family:inherit;color:var(--ink-2);min-height:48px;padding:8px 10px;cursor:pointer}
+  .ptabs button:first-child{border-left:0}.ptabs button:hover{color:var(--ink)}
+  .ptabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+  .pbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pbar p{flex:1;min-width:220px;margin:0;font-size:13.5px;color:var(--ink-2)}
+  .plist,.psec{display:grid;gap:16px;min-width:0}.plist:has(.psec){gap:36px}
+  .psec>header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:2px solid var(--ink)}.psec h2{font-size:17px;font-weight:600;margin:0}.psec header p{margin:0;font-size:13px;color:var(--ink-2)}
+  /* Columnas del mismo ancho; las que un tipo no usa se quitan, y la urgencia va al final para no dejar huecos */
+  .lr.lr.lr[data-lr="pend"]{--w:108px;--lc:24px minmax(0,1fr) repeat(6,var(--w));column-gap:14px!important}
+  .lr.lr.lr[data-lr="pend"]>.meta>:nth-child(2){order:9}
+  @media (min-width:761px){.k-evento .lr.lr.lr[data-lr="pend"],.k-otro .lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) repeat(5,var(--w))}
+    .k-evento .lr.lr.lr>.meta>:nth-child(2),.k-otro .lr.lr.lr>.c-sub{display:none}}
+  @media (min-width:761px) and (max-width:1320px){.lr.lr.lr[data-lr="pend"]{--w:102px;--lc:24px minmax(0,1fr) repeat(5,var(--w));column-gap:10px!important}.k-evento .lr.lr.lr[data-lr="pend"],.k-otro .lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) repeat(4,var(--w))}
+    .lr.lr.lr[data-lr="pend"]>.meta>:nth-child(5){display:none}}
   .plist .row.lr{padding:0 16px!important;min-height:56px;border-top:1px solid var(--g-line,var(--line))}.pgr-l>.row.lr:first-child{border-top:0}
   .lr.lr.lr>.c-sub{justify-self:center;text-align:center;overflow:visible}
-  .c-sub .pillbtn{margin:0;width:60px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
-  .plist .pcols.pcols.pcols{padding:0 16px!important;min-height:36px;font-size:12px;font-weight:500;color:var(--ink-2);border:0;background:none}
+  .c-sub .pillbtn{margin:0;width:92px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
   .plist .evsub{padding:6px 16px 12px 58px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
   .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
   @media (min-width:761px){.plist .row.lr>.meta>span,.plist .row.lr>.meta>span>*{line-height:20px!important;vertical-align:top}.plist .row.lr>.meta>span{height:20px}}
   .pgr-t.pgr-t{font-size:14px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:8px}.pgr-t small{font-size:12.5px;font-weight:500;color:var(--ink-2)}
   .pgr.crit .pgr-t{color:var(--st-crit)}.pgr.warn .pgr-t{color:var(--st-warn)}
-  .pv-A{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .pv-A .pgr-t{padding:0 16px;min-height:40px;align-items:center;background:#FAFAFA;border-block:1px solid var(--line)}
-  .pv-B{display:grid;gap:16px}.pv-B>.pcols.pcols.pcols{margin-bottom:-12px;border:1px solid transparent}
-  .pv-B .pgr{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .pv-B .pgr-t{padding:0 16px;min-height:44px;align-items:center;border-bottom:1px solid var(--line)}
-  .pv-C{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .pv-C .pgr{display:grid;grid-template-columns:150px minmax(0,1fr);border-top:1px solid var(--line)}
-  .pv-C .pgr-t{flex-direction:column;gap:2px;padding:18px 16px;border-right:1px solid var(--line);background:#FAFAFA}
-  .pv-C>.pcols.pcols.pcols{margin-left:150px}
-  @media (max-width:1100px){.ptabs{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
-  @media (max-width:760px){.ptabs{grid-template-columns:1fr 1fr;gap:8px}.plist .pcols.pcols.pcols{display:none!important}.plist .row.lr{padding:10px 12px!important}.plist .evsub{padding-left:46px}.pv-C .pgr{grid-template-columns:1fr}.pv-C .pgr-t{padding:10px 16px;border-right:0}.c-sub:empty{display:none}}`;
+  .pgr{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .pgr-t.pgr-t{padding:0 16px;min-height:44px;align-items:center;border-bottom:1px solid var(--line)}
+  @media (max-width:760px){.ptabs{grid-template-columns:1fr}.ptabs button{min-height:42px;border-left:0;border-top:1px solid var(--line);text-align:left;padding-left:16px}.ptabs button:first-child{border-top:0}.plist .row.lr{padding:10px 12px!important}.plist .evsub{padding-left:46px}.c-sub:empty,.plist .row.lr>.meta>:nth-child(5){display:none!important}.pbar p{flex-basis:100%}}`;
   document.head.appendChild(css);
   // Pestañas: nombre y una frase que dice qué se encuentra en cada una
   const PT = [['evento', 'Eventos judiciales', 'Audiencias, plazos y alegatos de tus causas.'], ['asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.'],
@@ -5251,7 +5247,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const key = t.ev + '|' + t.who, open = EXP.has(key), n = kids.filter(k => k.done).length, mine = t.who === me();
     if (!kids.length && !mine) return h;
     // El contador va en su propia columna; al presionarlo se abre o se cierra la lista
-    const btn = `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : n === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${n} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${n}/${kids.length}${DOWN}</button>`;
+    const btn = `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : n === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${n} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${n}/${kids.length} listos${DOWN}</button>`;
     h = h.replace('<span class="c-sub"></span>', `<span class="c-sub">${btn}</span>`);
     return open ? h + `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : h;
   }
@@ -5265,25 +5261,25 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     // Un pendiente de evento va debajo de su evento si el evento está en la lista
     const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
     const isKid = t => kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who);
-    const top = pool.filter(t => !isKid(t)), live = top.filter(t => !t.done);
+    const top = pool.filter(t => !isKid(t));
     const shown = S.ptab === 'todos' ? top : top.filter(t => tabOf(t) === S.ptab);
-    const G = S.pord === 'pri' ? porPri : porDia, map = new Map();
-    shown.filter(t => !t.done || doneToday(t)).forEach(t => { const [o, k, l, c] = G(t); if (!map.has(k)) map.set(k, { o, l, c, its: [] }); map.get(k).its.push(t); });
     const kidsFor = t => kindOf(t) === 'evento' && t.ev ? kidsOf(t.ev, t.who) : null;
-    const groups = [...map.entries()].sort((a, b) => a[1].o - b[1].o).map(([k, g]) => {
-      const its = g.its.sort((p, q) => (p.ord ?? 1e9) - (q.ord ?? 1e9) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q));
-      const [l1, l2] = g.l.split(' · ');
-      return `<section class="pgr ${g.c}"><h2 class="pgr-t">${l1}${l2 ? `<small>${l2}</small>` : ''}</h2><div class="pgr-l">${its.map(t => fila(t, team, k, kidsFor(t))).join('')}</div></section>`;
-    }).join('');
+    // Lista de recuadros, uno por fecha (o por urgencia); «pre» distingue los grupos de cada sección al arrastrar
+    const lista = (its0, pre = '') => { const G = S.pord === 'pri' ? porPri : porDia, map = new Map();
+      its0.filter(t => !t.done || doneToday(t)).forEach(t => { const [o, k, l, c] = G(t); if (!map.has(k)) map.set(k, { o, l, c, its: [] }); map.get(k).its.push(t); });
+      return [...map.entries()].sort((a, b) => a[1].o - b[1].o).map(([k, g]) => {
+        const its = g.its.sort((p, q) => (p.ord ?? 1e9) - (q.ord ?? 1e9) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q)), [l1, l2] = g.l.split(' · ');
+        return `<section class="pgr ${g.c}"><h3 class="pgr-t">${l1}${l2 ? `<small>${l2}</small>` : ''}</h3><div class="pgr-l">${its.map(t => fila(t, team, pre + k, kidsFor(t))).join('')}</div></section>`;
+      }).join(''); };
     const done = shown.filter(t => t.done && !doneToday(t));
-    const n = k => top.filter(t => !t.done && (k === 'todos' || tabOf(t) === k)).length;
-    const cols = `<div class="lr pcols" data-lr="pend" aria-hidden="true"><span></span><span>Asunto</span><span class="c-sub">Subpendientes</span><span>Tipo</span><span>Urgencia</span><span class="c-vence">Vence</span><span>Tiempo</span><span>Origen</span></div>`;
-    return `<div class="phead"><div><h1>${team ? 'Pendientes de los asociados' : 'Mis pendientes'}</h1><p class="meta">${team ? 'Lo que cada asociado tiene por hacer.' : 'Lo que tienes por hacer. Elige un tipo para ver solo esa lista.'}</p></div>
+    const secciones = S.pdiv === 'B', vacio = '<div class="empty">No hay pendientes de este tipo.</div>', sel = PT.find(([k]) => k === S.ptab);
+    const cuerpo = secciones ? PT.filter(([k]) => k !== 'todos').map(([k, l, f]) => `<section class="psec ${k === 'evento' ? 'k-evento' : 'k-otro'}"><header><h2>${l}</h2><p>${f}</p></header>${lista(top.filter(t => tabOf(t) === k), k) || vacio}</section>`).join('') : lista(shown) || vacio;
+    return `<div class="phead"><div><h1>${team ? 'Pendientes de los asociados' : 'Mis pendientes'}</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
-    <div class="ptabs" role="tablist" aria-label="Tipo de pendiente">${PT.map(([k, l, f]) => `<button role="tab" data-set="ptab:${k}" aria-selected="${S.ptab === k}"><b>${l}<span>${n(k)}</span></b><small>${team ? f.replace(' de tus causas', '') : f}</small></button>`).join('')}</div>
-    <div class="pbar"><span class="pord">Ordenar por</span><div class="seg" role="group" aria-label="Ordenar por"><button data-set="pord:dia" aria-pressed="${S.pord !== 'pri'}">Día</button><button data-set="pord:pri" aria-pressed="${S.pord === 'pri'}">Prioridad</button></div>
+    ${secciones ? '' : `<div class="ptabs" role="tablist" aria-label="Tipo de pendiente">${PT.map(([k, l]) => `<button role="tab" data-set="ptab:${k}" aria-selected="${S.ptab === k}">${l}</button>`).join('')}</div>`}
+    <div class="pbar"><p>${secciones ? 'Cada tipo de pendiente tiene su propia sección.' : sel[2]}</p><span class="pord">Ordenar por</span><div class="seg" role="group" aria-label="Ordenar por"><button data-set="pord:dia" aria-pressed="${S.pord !== 'pri'}">Día</button><button data-set="pord:pri" aria-pressed="${S.pord === 'pri'}">Prioridad</button></div>
       ${isSup() ? `<div class="seg" role="group" aria-label="Qué pendientes ver"><button data-view="mios" aria-pressed="${!team}">Míos</button><button data-view="equipo" aria-pressed="${team}">Asociados</button></div>` : ''}</div>
-    ${groups ? `<div class="plist pv-${S.pv || 'B'}">${cols}${groups}</div>` : '<div class="card"><div class="empty">No hay pendientes de este tipo.</div></div>'}
+    <div class="plist ${secciones || S.ptab === 'todos' ? '' : S.ptab === 'evento' ? 'k-evento' : 'k-otro'}">${cuerpo}</div>
     ${done.length ? `<details class="fold"><summary>Completados (${done.length})</summary><div class="rows">${done.map(t => fila(t, team, '', kidsFor(t))).join('')}</div></details>` : ''}`;
   };
   // (Sin uso: lista de pendientes dentro del cartel del evento)
