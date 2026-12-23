@@ -2062,9 +2062,14 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .cab .upd { margin: 0; font-size: inherit; }
 .ini .card { gap: 10px; }
 
-.wall[data-wopen] { cursor: pointer; }
+.wall[data-wopen] { cursor: pointer; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+/* El texto parte bajo la fecha y queda entre la foto y los botones */
+.wall-c { display: grid; gap: 8px; min-width: 0; align-self: start; }
+.wall-c > p, .wall-c > .wall-att { margin-left: 34px; }
+.wall-c > p { text-align: justify; line-height: 1.45; }
+@media (max-width: 760px) { .wall-c > p { text-align: left; } }
 .wall[data-wopen]:hover { border-color: var(--ink-2); }
-.wall-a { display: flex; justify-content: flex-end; gap: 8px; }
+.wall-a { display: grid; gap: 8px; }
 .wall-i { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .wall-i svg { width: 18px; height: 18px; }
 .wall-i:hover:not(:disabled) { border-color: var(--ink-2); color: var(--ink); }
@@ -2482,18 +2487,18 @@ function pageInicio() {
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
     <div class="grid2 ini">
       <div class="stack">
-        <div class="card">${cab('Audiencias del equipo', 'Quién va a cada audiencia o alegato de hoy.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => linea(x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`, x.time || 'Sin hora', x.car, `<span class="solo-m">${x.label} · </span>` + esc(x.sub) + (x.o.mode ? ' · ' + cap(x.o.mode) : ''), `<span class="pill ${x.pill}">${x.label}</span>`, x.who ? (x.who === id ? 'Tú' : esc(first(x.who))) : 'Sin asignar')).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
-        ${caja('Te asignaron', 'Trabajo nuevo y quién te lo encargó. Selecciona lo que ya viste.', accion('asg', 'Acusar recibo'), asg, 'No tienes encargos nuevos.', { cls: 'asg' })}
-        ${caja('Vencidos', 'Se pasaron de fecha. Selecciona lo que ya terminaste.', accion('venc', 'Marcar como completados'), venc, 'No tienes nada vencido.', { cls: venc.length ? 'venc' : '', max: 5, venc: true })}
-        ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', cabBtn('data-go="pendientes"', 'Ver pendientes'), mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
+        <div class="card">${cab('Audiencias del equipo', 'Revisa quién va hoy a cada audiencia y alegato.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => linea(x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`, x.time || 'Sin hora', x.car, `<span class="solo-m">${x.label} · </span>` + esc(x.sub) + (x.o.mode ? ' · ' + cap(x.o.mode) : ''), `<span class="pill ${x.pill}">${x.label}</span>`, x.who ? (x.who === id ? 'Tú' : esc(first(x.who))) : 'Sin asignar')).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
+        ${caja('Te asignaron', 'Encargos nuevos. Selecciónalos para avisar que los recibiste.', accion('asg', 'Acusar recibo'), asg, 'No tienes encargos nuevos.', { cls: 'asg' })}
+        ${caja('Vencidos', 'Su plazo ya pasó. Selecciona los que terminaste para cerrarlos.', accion('venc', 'Marcar como completados'), venc, 'No tienes nada vencido.', { cls: venc.length ? 'venc' : '', max: 5, venc: true })}
+        ${caja('Para hoy', 'Lo que debes terminar hoy y cuánto tiempo te tomará.', cabBtn('data-go="pendientes"', 'Ver pendientes'), mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
-          ${caja('Próximos pendientes', `Lo que vence en los próximos ${S.iniDias} días.`, cabSel('ini-dias', 'Cuántos días mostrar', [[7, '7 días'], [14, '14 días'], [21, '21 días']], S.iniDias), mios.filter(x => x.due > TODAY && x.due <= add(TODAY, S.iniDias)), `Nada con fecha en los próximos ${S.iniDias} días.`, { max: 8 })}
-          ${caja('Por urgencia', `Todo lo tuyo con urgencia ${URGT}.`, cabSel('ini-urg', 'Qué urgencia mostrar', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], S.iniUrg), a.filter(t => t.urg === S.iniUrg).map(it).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), `No tienes pendientes con urgencia ${URGT}.`, { cls: 'alta', max: 8 })}
+          ${caja('Próximos pendientes', 'Elige cuántos días adelante quieres ver.', cabSel('ini-dias', 'Cuántos días mostrar', [[7, '7 días'], [14, '14 días'], [21, '21 días']], S.iniDias), mios.filter(x => x.due > TODAY && x.due <= add(TODAY, S.iniDias)), `Nada con fecha en los próximos ${S.iniDias} días.`, { max: 8 })}
+          ${caja('Por urgencia', 'Elige qué nivel de urgencia quieres ver.', cabSel('ini-urg', 'Qué urgencia mostrar', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], S.iniUrg), a.filter(t => t.urg === S.iniUrg).map(it).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), `No tienes pendientes con urgencia ${URGT}.`, { cls: 'alta', max: 8 })}
         </div>
       </div>
       <div class="stack">
         ${wallCard()}
-        <div class="card">${cab('Fuera hoy', 'Quiénes están ausentes o en teletrabajo.', cabBtn('data-go="ausencias"', 'Ver ausencias'))}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : x.to === TODAY ? 'Solo hoy' : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Nadie está ausente ni en teletrabajo hoy.</div>'}</div></div>
+        <div class="card">${cab('Fuera hoy', 'Quién no está hoy en la oficina y hasta cuándo.', cabBtn('data-go="ausencias"', 'Ver ausencias'))}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : x.to === TODAY ? 'Solo hoy' : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Nadie está ausente ni en teletrabajo hoy.</div>'}</div></div>
         ${notasCard()}
       </div>
     </div>`;
@@ -3419,9 +3424,9 @@ async function comentar(w, texto) {
 function wallCard() {
   const live = S.wall.filter(w => (w.until || add(w.date, 6)) >= TODAY).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.date + b.time).localeCompare(a.date + a.time));
   const item = w => { const read = (w.reads || []).includes(me());
-    return `<div class="wall ${w.pinned ? 'pinned' : ''}" data-wopen="${w.id}" tabindex="0" role="button" aria-label="Abrir aviso de ${esc(P(w.who).name)}">${wallHead(w)}
-      <div class="wall-a"><button type="button" class="wall-i ${read ? 'on' : ''}" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}" aria-label="${read ? 'Ya lo leíste' : 'Confirmar lectura'}" title="${read ? 'Ya lo leíste' : 'Confirmar lectura'}">${ic('check2')}</button>${S.comOk ? `<button type="button" class="wall-i" data-wreply="${w.id}" aria-label="Responder" title="Responder">${ic('reply')}</button>` : ''}</div></div>`; };
-  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo.', cabBtn('data-new-wall', 'Nuevo aviso'))}
+    return `<div class="wall ${w.pinned ? 'pinned' : ''}" data-wopen="${w.id}" tabindex="0" role="button" aria-label="Abrir aviso de ${esc(P(w.who).name)}"><div class="wall-c">${wallHead(w)}</div>
+      <div class="wall-a">${S.comOk ? `<button type="button" class="wall-i" data-wreply="${w.id}" aria-label="Responder" title="Responder">${ic('reply')}</button>` : ''}<button type="button" class="wall-i ${read ? 'on' : ''}" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}" aria-label="${read ? 'Ya lo leíste' : 'Confirmar lectura'}" title="${read ? 'Ya lo leíste' : 'Confirmar lectura'}">${ic('check2')}</button></div></div>`; };
+  return `<div class="card">${cab('Muro de avisos', 'Publica avisos al equipo, responde y confirma lectura.', cabBtn('data-new-wall', 'Nuevo aviso'))}
     <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
 function wallDialog() {
@@ -4924,7 +4929,7 @@ S.notas = [];
 @media (max-width:1300px){.notas{grid-template-columns:minmax(0,1fr)}}`;
   document.head.appendChild(st); })();
 const NCOL = ['amarillo', 'verde', 'azul', 'rosa'];
-const notasCard = () => `<div class="card" id="notas-card">${cab('Mis notas', 'Tus apuntes personales. Solo tú los ves.', S.notas ? cabBtn('data-notanew', 'Nueva nota') : '')}
+const notasCard = () => `<div class="card" id="notas-card">${cab('Mis notas', 'Anota tus recordatorios. Solo tú los ves.', S.notas ? cabBtn('data-notanew', 'Nueva nota') : '')}
   ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar.</div>'
   : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
     <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Borrar nota" aria-label="Borrar nota">✕</button></footer></div>`).join('')}</div>`}</div>`;
