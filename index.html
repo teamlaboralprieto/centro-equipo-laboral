@@ -2060,6 +2060,11 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .cab .conector { grid-column: 1 / -1; }
 .cab .upd { margin: 0; font-size: inherit; }
 .ini .card { gap: 10px; }
+.ini .card.alta .lr[data-lr="agenda"] { --lc: 62px minmax(0, 1fr) 28px !important; }
+.ini .wall-f { display: grid !important; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 8px; }
+.ini .wall-f .tools { width: 100%; margin: 0; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ini .wall-f .btn { width: 100%; min-width: 0; justify-content: center; }
+.ini .wall-f .btn:disabled { opacity: 1; color: var(--ink-2); cursor: default; }
 .ini .asg .btn { min-width: 118px; justify-content: center; }
 .lr[data-lr="asghoy"] { --lc: 28px minmax(0, 1fr) auto; }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 132px; }
@@ -2427,15 +2432,15 @@ function pageInicio() {
   const mios = [...a.filter(t => !porRecibir(t)).map(it),
     ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && (x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', alta: false, c: x }))]
     .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
-  const lead = x => !x.due ? '—' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
-  const fila = x => { const alta = x.alta ? ' · <span class="c-crit">Urgencia alta</span>' : '';
+  const lead = x => !x.due ? 'Sin fecha' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
+  const fila = (x, enAlta) => { const alta = x.alta && enAlta !== true ? ' · <span class="c-crit">Urgencia alta</span>' : '';
     if (x.c) return `<div class="li lr" data-lr="agenda" data-cact="${x.c.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(x.c.desc)}</b><small>${esc(x.c.client)}</small></span><span class="c-opt"><span class="pill teal">Plan Comercial</span></span></div>`;
     const t = x.t, bb = t.origin === 'bbdd' || t.origin === 'alegato', head = bb ? t.client : t.title;
     return `<div class="li lr" data-lr="agenda" data-tedit="${t.id}" tabindex="0" role="button"><span class="time">${lead(x)}</span><span class="tx"><b>${esc(head)}</b><small>${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ` · ${t.rit}` : ''}${alta}</small></span><span class="c-opt">${kindPill(t)}</span><button class="check" data-toggle="${t.id}" aria-pressed="false" aria-label="Marcar como hecho: ${esc(head)}">${ic('check')}</button></div>`; };
   // Cada recuadro lleva título, texto conector y su lista
-  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
+  const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(x => fila(x, cls === 'alta')).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const en7 = add(TODAY, 7), venc = mios.filter(x => x.due && x.due < TODAY);
-  const out = outOn(TODAY).filter(x => x.type !== 'teletrabajo'), tele = outOn(TODAY).filter(x => x.type === 'teletrabajo');
+  const out = [...outOn(TODAY)].sort((p, q) => (p.type === 'teletrabajo') - (q.type === 'teletrabajo') || p.to.localeCompare(q.to));
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
     <div class="grid2 ini">
       <div class="stack">
@@ -2445,12 +2450,12 @@ function pageInicio() {
         ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
           ${caja('Próximos 7 días', 'Lo que viene, para que puedas adelantarlo.', mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
-          ${caja('Urgencia alta', 'No vence pronto, pero es urgente.', mios.filter(x => x.alta && (!x.due || x.due > en7)), 'Nada más con urgencia alta.')}
+          ${caja('Urgencia alta', 'Lo urgente sin fecha o a más de 7 días.', mios.filter(x => x.alta && (!x.due || x.due > en7)), 'Nada más con urgencia alta.', 'alta')}
         </div>
       </div>
       <div class="stack">
         ${wallCard()}
-        <div class="card">${cab('Fuera hoy', 'Quiénes no están disponibles y hasta cuándo.', cabBtn('data-go="ausencias"', 'Ver ausencias'))}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Todo el equipo disponible hoy.</div>'}</div>${tele.length ? `<p class="readonly" style="margin-top:8px">En teletrabajo: ${tele.map(x => x.who === id ? 'Tú' : P(x.who).name).join(', ')}</p>` : ''}</div>
+        <div class="card">${cab('Fuera hoy', 'Quiénes están ausentes o en teletrabajo.', cabBtn('data-go="ausencias"', 'Ver ausencias'))}<div class="list">${out.map(x => `<div class="li lr" data-lr="fuerahoy"><span class="av sm">${ini(P(x.who).name)}</span><span class="tx"><b>${x.who === id ? 'Tú' : P(x.who).name}</b><small>${x.part ? (x.part === 'am' ? 'Solo en la mañana' : 'Solo en la tarde') : x.to === TODAY ? 'Solo hoy' : 'Hasta el ' + short(x.to)}${x.place ? ' · ' + esc(x.place) : ''}</small></span><span class="pill ${absPill(x.type)}">${ABS[x.type]}</span></div>`).join('') || '<div class="empty">Nadie está ausente ni en teletrabajo hoy.</div>'}</div></div>
         ${notasCard()}
       </div>
     </div>`;
@@ -3357,7 +3362,7 @@ function wallCard() {
     return `<div class="wall ${w.pinned ? 'pinned' : ''}"><div class="wall-h"><span class="av sm">${ini(P(w.who).name)}</span><span class="tx"><b>${P(w.who).name}</b><small>${w.date === TODAY ? 'hoy' : short(w.date)}, ${w.time} · hasta el ${short(w.until || add(w.date, 6))}</small></span>${w.pinned ? '<span class="pill warn"><i class="ico pin"></i>Fijado</span>' : ''}</div>
       <p>${esc(w.text)}</p>${w.link ? `<a class="wall-att" href="${esc(w.link.url || '#')}" ${w.link.url ? 'target="_blank" rel="noopener"' : ''} ${w.link.url ? '' : 'data-fakeatt'}>${ic('documentos')}${esc(w.link.name)}</a>` : ''}
       <div class="wall-f"><span class="readonly" title="${names.join(', ') || 'Nadie aún'}">Leído por ${names.length}${names.length ? ': ' + names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : ''}</span>
-        <span class="tools">${read ? '<span class="pill ok"><i class="ico ck"></i>Leído</span>' : cabBtn(`data-wread="${w.id}"`, 'Marcar leído')}${isSup() ? cabBtn(`data-wpin="${w.id}"`, w.pinned ? 'Desfijar' : 'Fijar') : ''}${w.who === me() ? cabBtn(`data-delwall="${w.id}"`, 'Borrar') : ''}</span></div></div>`; };
+        <span class="tools">${cabBtn(read ? 'disabled' : `data-wread="${w.id}"`, read ? 'Leído' : 'Marcar leído')}${isSup() ? cabBtn(`data-wpin="${w.id}"`, w.pinned ? 'Desfijar' : 'Fijar') : ''}${w.who === me() ? cabBtn(`data-delwall="${w.id}"`, 'Borrar') : ''}</span></div></div>`; };
   return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo.', cabBtn('data-new-wall', 'Nuevo aviso'))}
     <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
