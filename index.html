@@ -2063,8 +2063,11 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 
 .wall[data-wopen] { cursor: pointer; }
 .wall[data-wopen]:hover { border-color: var(--ink-2); }
-.wall-ok { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
-.wall-ok:disabled { color: var(--ink-2); cursor: default; }
+.wall-a { display: flex; justify-content: flex-end; gap: 8px; }
+.wall-i { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.wall-i svg { width: 18px; height: 18px; }
+.wall-i:hover:not(:disabled) { border-color: var(--ink-2); color: var(--ink); }
+.wall-i.on { color: #1D9BF0; } .wall-i:disabled { cursor: default; opacity: 1; }
 .wall-b { display: grid; gap: 8px; } .wall-b h3 { font-size: 13px; font-weight: 600; }
 .wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
@@ -2395,7 +2398,7 @@ const I = {
   documentos: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   comercial: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-  x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', check2: '<path d="m2 12.8 4.3 4.3L15.4 7.4"/><path d="m11.3 16.2.9.9L21.8 7.4"/>', reply: '<path d="M10 5.5 3.5 11.5 10 17.5v-3.7c5 0 8.300 1.500 10.500 5-.6-5.500-4-9.300-10.500-9.700z" fill="currentColor" stroke-width="1.200"/>',
   prev: '<path d="m15 6-6 6 6 6"/>', next: '<path d="m9 6 6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
@@ -2433,21 +2436,19 @@ function pageInicio() {
   const evTime = t => { const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && e.time ? e.time : ''; };
   // Lo que te encargaron otras personas y aún no abres; al abrirlo queda como recibido y pasa al recuadro de su fecha
   const porRecibir = t => t.by && t.by !== id && t.by !== 'sistema' && !t.ack;
-  const quien = c => (TEAM.find(t => t.code === c) || { name: c || '' }).name.split(' ')[0];
-  const asg = [...a.filter(porRecibir).map(t => ({ due: t.due, time: evTime(t), t, abre: 'task:' + t.id, fin: first(t.by) })),
-    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && !(x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', c: x, abre: 'cact:' + x.id, fin: quien(x.by) }))];
+  const asg = [...a.filter(porRecibir).map(t => ({ due: t.due, time: evTime(t), t, abre: 'task:' + t.id })),
+    ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && !(x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', c: x, abre: 'cact:' + x.id }))];
   // Por fecha, cada pendiente va en un solo recuadro; «Urgencia alta» los reúne todos, tengan la fecha que tengan
   const it = t => ({ due: t.due, time: evTime(t), alta: t.urg === 'alta', t });
   const mios = [...a.filter(t => !porRecibir(t)).map(it),
     ...S.cacts.filter(x => x.asg === code && x.status !== 'realizada' && (x.acks || []).includes(id)).map(x => ({ due: x.date, time: '', alta: false, c: x }))]
     .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
   const lead = x => !x.due ? 'Sin fecha' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
-  // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y dato final
+  // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y persona a cargo
   const linea = (attr, cuando, titulo, sub, tipo, fin) => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time">${cuando}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
   const fila = x => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
-    const fin = x.fin ? esc(x.fin) : x.alta ? '<span class="c-crit">Urgente</span>' : '';
     return linea(x.abre ? `data-asg="${x.abre}"` : t ? `data-tedit="${t.id}"` : `data-cact="${x.c.id}"`, lead(x), t ? (bb ? t.client : t.title) : x.c.desc,
-      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin); };
+      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', ''); };
   // Cada recuadro lleva título, texto conector y su lista
   const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const en7 = add(TODAY, 7), venc = mios.filter(x => x.due && x.due < TODAY);
@@ -2461,7 +2462,7 @@ function pageInicio() {
         ${caja('Para hoy', 'Lo que tiene que quedar listo durante el día.', mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
           ${caja('Próximos 7 días', 'Lo que vence desde mañana.', mios.filter(x => x.due > TODAY && x.due <= en7), 'Nada con fecha en los próximos 7 días.')}
-          ${caja('Urgencia alta', 'Todo lo tuyo marcado como urgente.', a.filter(t => t.urg === 'alta').map(t => ({ ...it(t), alta: false })).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), 'No tienes pendientes con urgencia alta.', 'alta')}
+          ${caja('Urgencia alta', 'Todo lo tuyo marcado como urgente.', a.filter(t => t.urg === 'alta').map(it).sort((p, q) => (p.due || '9').localeCompare(q.due || '9')), 'No tienes pendientes con urgencia alta.', 'alta')}
         </div>
       </div>
       <div class="stack">
@@ -3393,8 +3394,8 @@ function wallCard() {
   const live = S.wall.filter(w => (w.until || add(w.date, 6)) >= TODAY).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.date + b.time).localeCompare(a.date + a.time));
   const item = w => { const read = (w.reads || []).includes(me());
     return `<div class="wall ${w.pinned ? 'pinned' : ''}" data-wopen="${w.id}" tabindex="0" role="button" aria-label="Abrir aviso de ${esc(P(w.who).name)}">${wallHead(w)}
-      <button type="button" class="wall-ok" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}">${read ? 'Leído' : 'Confirmar lectura'}<span class="check ${read ? 'on' : ''}" aria-hidden="true">${ic('check')}</span></button></div>`; };
-  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo. Presiona uno para comentar.', cabBtn('data-new-wall', 'Nuevo aviso'))}
+      <div class="wall-a"><button type="button" class="wall-i ${read ? 'on' : ''}" ${read ? 'disabled' : `data-wread="${w.id}"`} aria-pressed="${read}" aria-label="${read ? 'Ya lo leíste' : 'Confirmar lectura'}" title="${read ? 'Ya lo leíste' : 'Confirmar lectura'}">${ic('check2')}</button>${S.comOk ? `<button type="button" class="wall-i" data-wreply="${w.id}" aria-label="Responder" title="Responder">${ic('reply')}</button>` : ''}</div></div>`; };
+  return `<div class="card">${cab('Muro de avisos', 'Mensajes para todo el equipo.', cabBtn('data-new-wall', 'Nuevo aviso'))}
     <div class="stack" style="gap:10px">${live.map(item).join('') || '<div class="empty">Sin avisos vigentes.</div>'}</div></div>`;
 }
 function wallDialog() {
@@ -3694,6 +3695,7 @@ document.addEventListener('click', e => {
   if (d.cst) { Object.assign(S, { cSt: d.cst, cTab: 'actividades' }); render(); document.getElementById('c-lower').scrollIntoView({ block: 'start' }); return; }
   if (d.ccat) { Object.assign(S, { cCat: d.ccat, cPil: String(CAT(d.ccat).pil), cTab: 'actividades', cSt: 'realizada', cQ: '', cWho: 'todos' }); render(); return; }
   if (d.ack) return acusar(d.ack);
+  if (d.wreply) { wallOpen(S.wall.find(q => q.id === +d.wreply)); return document.querySelector('#f-wcom .input').focus(); }
   if (d.wread) { const w = S.wall.find(q => q.id === +d.wread); w.reads = [...new Set([...(w.reads || []), me()])]; return render(); }
   if (d.delcom) { const w = S.wall.find(q => (q.coms || []).some(c => c.id === +d.delcom)); return askConfirm('¿Borrar este comentario?', 'Desaparece del aviso para todo el equipo.', 'Borrar', async () => {
     try { await db(`comentarios_aviso?id=eq.${+d.delcom}`, { method: 'DELETE', prefer: 'return=minimal' }); w.coms = w.coms.filter(c => c.id !== +d.delcom); render(); wallOpen(w); toast('Comentario borrado'); } catch (err) { toast('No se pudo borrar: ' + err.message); } }); }
