@@ -5496,20 +5496,21 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     return `<div class="bd pcb pc3">${Object.keys(ETAPA).map(cuadro).join('')}</div>`;
   };
 
-  /* Por persona: rol, aporte al plan, todo lo que ha realizado y sus pendientes con su estado */
+  /* Por persona: cargo (y con quién lo comparte), todo lo que ha realizado y sus pendientes con su estado */
   const estado = a => a.enc && a.hecha ? ['Falta registrar', 'warn'] : a.origin === 'solicitada' ? ['Por aprobar', 'warn'] : a.date && a.date < TODAY ? ['Atrasada', 'crit'] : ['Por hacer', 'neutral'];
   cPeople = function () {
-    const acts = planActs(), f = [...new Set([...Object.keys(PLAN_ROLES), ...acts.flatMap(a => a.who)])].filter(inTeam).map(w => {
-      const de = e => acts.filter(a => a.who.includes(w) && enEtapa[e](a)).sort(orden[e]), rol = PLAN_ROLES[w];
-      return { w, pen: [...de('hacer'), ...de('sinreg')], real: de('realizada'), rol: rol ? `A cargo de ${rol.roles.join(' y ').toLowerCase()}` : 'Participa en el plan' }; })
+    const acts = planActs(), temas = encargados().map(([tema, s]) => [tema, s.split(/\s*\/\s*/)]);
+    const unir = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
+    const cargo = w => temas.filter(([, s]) => s.includes(w)).map(([tema, s]) => { const otros = s.filter(x => x !== w); return `<span>${esc(tema)}${otros.length ? `, compartido con ${esc(unir(otros))}` : ''}</span>`; }).join('') || '<span>Participa en el plan</span>';
+    const f = [...new Set([...temas.flatMap(x => x[1]), ...acts.flatMap(a => a.who)])].filter(inTeam).map(w => {
+      const de = e => acts.filter(a => a.who.includes(w) && enEtapa[e](a)).sort(orden[e]);
+      return { w, pen: [...de('hacer'), ...de('sinreg')], real: de('realizada'), cargo: cargo(w) }; })
       .sort((a, b) => b.pen.length - a.pen.length || b.real.length - a.real.length || a.w.localeCompare(b.w));
     if (!f.length) return '<div class="card"><div class="empty">Aún no hay actividades en este plan.</div></div>';
     const fila = (a, der) => `<div class="li lr" data-lr="pcf" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${der ? `${a.date ? fecha(a.date) : 'Sin fecha'} · ` : ''}${esc(cliL(a.client))}</small></span>${der ? `<span class="pill ${der[1]}">${der[0]}</span>` : `<span class="g">${a.date ? fecha(a.date) : 'Sin fecha'}</span>`}</div>`;
-    const eq = acts.filter(hecha).length; // aporte al plan: en cuántas de las realizadas por el equipo participó
     const alto = Math.min(5, Math.max(1, ...f.map(p => p.pen.length))); // mismo alto en todas las fichas; si alguien tiene más de cinco, su lista se desliza
     const lista = (t, l, max, vacio) => `<section><h3>${t}</h3><div class="list" data-sc="pcf" style="height:${max * 56}px">${l.join('') || `<p class="nada">${vacio}</p>`}</div></section>`;
-    return `<div class="people-grid" id="people-row" tabindex="0" aria-label="Fichas de cada persona en el plan comercial">${f.map(p => `<article class="card pficha">${cab(esc(p.w), esc(p.rol))}
-      <p class="aporte">${eq ? `Participó en <b>${p.real.length} de las ${eq}</b> actividades realizadas` : 'El equipo aún no registra actividades'}</p>
+    return `<div class="people-grid" id="people-row" tabindex="0" aria-label="Fichas de cada persona en el plan comercial">${f.map(p => `<article class="card pficha">${cab(esc(p.w), p.cargo)}
       ${lista('Realizadas', p.real.map(a => fila(a)), 5, 'Aún no tiene actividades realizadas.')}${lista('Pendientes', p.pen.map(a => fila(a, estado(a))), alto, 'No tiene actividades pendientes.')}</article>`).join('')}</div>`;
   };
 
@@ -5547,7 +5548,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .lr[data-lr^="pc"]:is([data-cact],[data-ccat]){cursor:pointer}.lr[data-lr^="pc"]:is([data-cact],[data-ccat]):hover .tx b{text-decoration:underline;text-underline-offset:3px}
 .paso.paso{display:grid;gap:4px;align-content:start;text-align:left;font:inherit;color:inherit;cursor:pointer;margin:0;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.paso b{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}.paso small{font-size:12px;color:var(--g-gray)}.paso:hover{background:#FAFAFA}.paso.paso[aria-pressed="true"]{background:var(--sunk);border-color:#A9A9AF}
 .bd.pc3{grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px}.pc3>.et-realizada{grid-row:1/3}.pc3 .cab select.btn{width:126px;min-width:0;text-overflow:ellipsis}.pc3 .cab select.btn.ancho{width:232px}
-.pficha.pficha{flex:0 0 max(320px,calc((100% - 32px)/3))!important;display:grid;gap:18px;align-content:start}.pficha h3{margin:0 0 4px;font-size:14px;font-weight:600}.pficha section+section{border-top:1px solid var(--line);padding-top:16px}.pficha .aporte{margin:0;font-size:13px;color:var(--g-gray)}.pficha .aporte b{color:var(--ink);font-weight:600}.pficha .aporte+section{border-top:1px solid var(--line);padding-top:16px}.pficha .list{overflow:hidden auto;scrollbar-width:thin;scrollbar-gutter:stable;margin-right:-10px!important;max-height:none;margin:0;align-content:start;grid-auto-rows:56px}.pficha .nada{margin:0;height:56px;display:flex;align-items:center;font-size:13px;color:var(--g-gray)}
+#people-row{display:grid;grid-auto-flow:column;grid-auto-columns:max(320px,calc((100% - 32px)/3));grid-template-rows:repeat(3,auto);row-gap:0}.pficha.pficha{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:18px;scroll-snap-align:start}.pficha .cab.cab{align-content:start;grid-template-rows:auto 1fr}.pficha .conector{display:grid;gap:2px;align-content:start}.pficha h3{margin:0 0 4px;font-size:14px;font-weight:600}.pficha section+section{border-top:1px solid var(--line);padding-top:16px}.pficha .list{overflow:hidden auto;scrollbar-width:thin;scrollbar-gutter:stable;margin-right:-10px!important;max-height:none;margin:0;align-content:start;grid-auto-rows:56px}.pficha .nada{margin:0;height:56px;display:flex;align-items:center;font-size:13px;color:var(--g-gray)}
 .lr[data-lr="pcf"]{--lc:minmax(0,1fr) auto}.lr[data-lr="pcf"] .g{text-align:right}
 .reglas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);column-gap:40px;padding-top:16px}.regla{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;position:relative;font-size:13px;line-height:1.45}.regla+.regla::before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:1px;background:var(--line)}
 .regla header{display:grid;gap:2px}.regla header b{font-size:14px;font-weight:600}.regla small{font-size:12px;color:var(--g-gray)}.regla>div{display:grid;gap:8px;align-content:start;justify-items:start}.regla>div>b{font-size:13px;font-weight:600}.regla .si>b,.regla .si svg{color:var(--st-ok)}.regla .no>b,.regla .no svg{color:var(--st-crit)}.regla .rl{gap:8px}.regla .nada{height:auto}
@@ -5555,7 +5556,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .pc-enc{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}.card .pc-enc>.lr.lr.lr:nth-child(-n+3){border-top:0}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) auto}
 @media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
 @media (max-width:1000px){.reglas,.pc-enc{grid-template-columns:minmax(0,1fr)}.reglas{display:block}.regla{display:grid;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.regla+.regla::before{content:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
-@media (max-width:760px){.bd.pcb{height:auto}.pficha.pficha{flex-basis:100%!important}.pficha .list{height:auto!important;max-height:300px;grid-auto-rows:auto}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
+@media (max-width:760px){.bd.pcb{height:auto}#people-row{grid-auto-columns:100%}.pficha .list{height:auto!important;max-height:300px;grid-auto-rows:auto}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
   document.head.appendChild(st);
 })();
 
