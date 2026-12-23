@@ -2147,6 +2147,25 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) .side .lbl { margin-top: 5px; padding: 7px 12px 3px !important; }
 }
 @media (min-width: 901px) and (max-height: 760px) { main > .pend.pend { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+/* Calendario semanal: cada día muestra todo; el recuadro crece hasta el día con más eventos y se baja con la barra de la página */
+main > .bd.bd:has(.sem), main > .cor.cor > .bd:has(.sem) { height: auto; min-height: max(440px, var(--hoja)); }
+.bd:has(.sem) > .card { min-height: inherit; box-sizing: border-box; }
+.bd .sem .caja { flex: 1 0 auto; } .bd .sem .caja > * { position: static; }
+.sem .sem-d.sem-d { max-height: none; overflow: visible; scroll-snap-type: none; padding-right: 10px; }
+/* Barras de desplazamiento: delgadas, grises y sin flechas en los extremos */
+@supports selector(::-webkit-scrollbar) {
+  :is(main, .list, .popover, .desp, .side, .gres, .fut-list, .facets, textarea) { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-button { display: none; width: 0; height: 0; } ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #C9C9CE; border-radius: 99px; } ::-webkit-scrollbar-thumb:hover { background: #A9A9B0; }
+  body .side::-webkit-scrollbar { display: none; }
+}
+/* Lista desplegable de filtros y formularios: recuadro blanco, filas de 34 px, sombreado gris */
+.desp { position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF; color: var(--ink); box-shadow: 0 12px 32px rgb(0 0 0 / .12); overflow: hidden auto; overscroll-behavior: contain; outline: 0; z-index: 90; }
+.desp-o { display: flex; align-items: center; min-height: 34px; box-sizing: border-box; padding: 7px 12px; border-radius: 8px; font: 500 13px/1.35 inherit; font-family: inherit; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.desp-o + .desp-o { margin-top: 2px; }
+.desp-o.en { background: var(--hover); } .desp-o[aria-selected="true"] { font-weight: 600; background: #EDEDEF; } .desp-o[aria-disabled="true"] { color: #A9A9B0; cursor: default; }
+.desp-g { padding: 10px 12px 6px; font-size: 13px; font-weight: 600; color: var(--ink); } .desp-g:not(:first-child) { margin-top: 6px; border-top: 1px solid var(--line); } .desp-g ~ .desp-o.hijo { color: var(--g-gray); } .desp-g ~ .desp-o.hijo[aria-selected="true"] { color: var(--ink); }
+select[aria-expanded="true"] { border-color: #C9C9CE !important; background-color: var(--hover) !important; }
 /* En pantallas angostas el menú va arriba y queda fijo mientras se baja */
 @media (max-width: 900px) { body:not(.auth) .side { position: sticky !important; top: 0 !important; z-index: 20; } }
 </style>
@@ -4726,7 +4745,7 @@ document.addEventListener('submit', () => { FORM_SUCIO = false; }, true);
 window.addEventListener('hashchange', () => { FORM_SUCIO = false; });
 function enPausa() {
   const f = document.activeElement, escribe = f && f.matches('textarea, input:not([type=checkbox]):not([type=radio])');
-  return !!ME.yo && !CARGANDO && !guardando && !pendienteGuardar && !document.hidden && !document.querySelector('dialog[open]') && !FORM_SUCIO
+  return !!ME.yo && !CARGANDO && !guardando && !pendienteGuardar && !document.hidden && !document.querySelector('dialog[open], .desp') && !FORM_SUCIO
     && !(escribe && f.closest('form, .nota, .evsub')) && Date.now() - ULT_ACT > (escribe ? 60000 : 3000);
 }
 let REFRESCANDO = false;
@@ -5734,6 +5753,62 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 @media (max-width:1200px){.us2{grid-template-columns:minmax(0,1fr)}}@media (max-width:1200px) and (min-width:761px){.lr[data-lr="usm"]{--lc:minmax(0,1fr) repeat(6,84px)}.lr[data-lr="usp"]{--lc:minmax(0,1fr) minmax(0,1fr) 96px 138px 172px}}
 @media (max-width:760px){.lr.lr.lr[data-lr="usp"]>:is(.tx,.g){flex:1 1 100%}.usx .dcab.dcab.dcab.dcab{display:none!important}.lr.lr.lr[data-lr="usm"]>.tx{flex:1 1 100%}.usper .sw::before{content:attr(title);display:block;font-size:12px;color:var(--g-gray)}.lr.lr.lr[data-lr="usm"]>.sw{flex:1 1 45%}.lr.lr.lr[data-lr="usv"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="usv"]>[data-l]{flex:1 1 28%}.us2 [data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:500;color:var(--g-gray)}.lr.lr.lr[data-lr="hst"]{flex-wrap:nowrap}}`;
   document.head.appendChild(st);
+})();
+
+/* ----- Listas desplegables: reemplazan la lista del sistema por una con la gráfica de la página.
+   El <select> sigue guardando el valor y avisando el cambio. En celulares se usa el selector propio del teléfono ----- */
+(() => {
+  let caja = null, sel = null, op = [], en = -1, busca = '', reloj = 0, x0 = 0, y0 = 0;
+  const tactil = matchMedia('(pointer: coarse)');
+  const aplica = s => s && s.matches('select') && !s.disabled && !s.multiple && !(s.size > 1) && !tactil.matches;
+  const marca = (i, ver = true) => { if (i < 0 || i >= op.length) return; if (op[en]) op[en].classList.remove('en'); en = i; op[en].classList.add('en'); caja.setAttribute('aria-activedescendant', op[en].id); if (ver) op[en].scrollIntoView({ block: 'nearest' }); };
+  const libre = (i, paso) => { while (op[i] && op[i].getAttribute('aria-disabled') === 'true') i += paso; return op[i] ? i : en; };
+  // Si la página se volvió a dibujar mientras la lista estaba abierta, el campo se busca por su id
+  const campo = s => s.isConnected ? s : s.id && document.getElementById(s.id);
+  function cerrar(foco) { if (!caja) return; const c = caja, s = campo(sel); caja = sel = null; op = []; en = -1; busca = ''; c.remove(); if (s) { s.removeAttribute('aria-expanded'); if (foco) s.focus({ preventScroll: true }); } }
+  function elegir(i) { const o = op[i]; if (!o || o.getAttribute('aria-disabled') === 'true') return; const s = campo(sel), n = +o.dataset.i, v = o.dataset.v; cerrar(true); if (!s) return;
+    const k = s.options[n] && s.options[n].value === v ? n : [...s.options].findIndex(x => x.value === v); if (k < 0 || k === s.selectedIndex) return;
+    s.selectedIndex = k; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }
+  // En los filtros cuyo botón muestra su nombre («Personas»), la primera opción se lee «Todas» o «Todos»
+  const todos = (s, o, i) => i || !s.matches('.btn') || !['', 'todos', 'todas'].includes(o.value) || /^tod/i.test(o.textContent.trim()) ? '' : /^(personas|cortes|causas|salas)/i.test(o.textContent.trim()) ? 'Todas' : 'Todos';
+  function abrir(s) {
+    cerrar(); sel = s; caja = document.createElement('div'); caja.className = 'desp'; caja.tabIndex = -1; caja.setAttribute('role', 'listbox');
+    const lb = s.getAttribute('aria-label') || (s.labels && s.labels[0] && s.labels[0].textContent.trim()); if (lb) caja.setAttribute('aria-label', lb);
+    let g = null;
+    [...s.options].forEach((o, i) => { if (o.hidden) return; const p = o.parentElement.matches('optgroup') ? o.parentElement : null;
+      if (p !== g) { g = p; if (p) { const t = document.createElement('div'); t.className = 'desp-g'; t.setAttribute('role', 'presentation'); t.textContent = p.label; caja.append(t); } }
+      const d = document.createElement('div'); d.className = 'desp-o' + (p ? ' hijo' : ''); d.id = 'desp-' + i; d.dataset.i = i; d.dataset.v = o.value; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', String(o.selected)); if (o.disabled || (p && p.disabled)) d.setAttribute('aria-disabled', 'true'); d.textContent = todos(s, o, i) || o.textContent.trim() || '—'; caja.append(d); op.push(d); });
+    (s.closest('dialog') || document.body).append(caja);
+    if (caja.showPopover) { caja.popover = 'manual'; caja.showPopover(); }
+    s.setAttribute('aria-expanded', 'true'); ubicar(); caja.focus({ preventScroll: true });
+    marca(Math.max(0, op.findIndex(d => +d.dataset.i === s.selectedIndex)));
+  }
+  // Se abre hacia abajo; hacia arriba solo si abajo no cabe y arriba hay más espacio
+  function ubicar() {
+    const b = sel.getBoundingClientRect(), W = innerWidth, H = innerHeight, ab = H - b.bottom - 16, ar = b.top - 16; x0 = b.left; y0 = b.top;
+    caja.style.minWidth = Math.max(b.width, 126) + 'px'; caja.style.maxWidth = Math.min(Math.max(b.width, 340), W - 24) + 'px'; caja.style.width = 'max-content'; caja.style.maxHeight = '340px';
+    const alto = caja.offsetHeight, sube = alto > ab && ar > ab; caja.style.maxHeight = Math.min(340, Math.max(120, sube ? ar : ab)) + 'px';
+    const h = caja.offsetHeight, w = caja.offsetWidth, x = b.left + w > W - 12 ? b.right - w : b.left;
+    caja.style.left = Math.max(12, x) + 'px'; caja.style.top = (sube ? b.top - 6 - h : b.bottom + 6) + 'px';
+  }
+  document.addEventListener('mousedown', e => {
+    if (caja && caja.contains(e.target)) { if (e.target !== caja) e.preventDefault(); return; }
+    const s = e.target.closest && e.target.closest('select'), misma = caja && s === sel; if (caja) cerrar();
+    if (e.button || !aplica(s)) return; e.preventDefault(); if (misma) s.focus(); else abrir(s);
+  }, true);
+  document.addEventListener('click', e => { if (!caja || !caja.contains(e.target)) return; e.stopPropagation(); const o = e.target.closest('.desp-o'); if (o) elegir(op.indexOf(o)); }, true);
+  document.addEventListener('mousemove', e => { if (!caja || !caja.contains(e.target)) return; const o = e.target.closest('.desp-o'); if (o && op[en] !== o && o.getAttribute('aria-disabled') !== 'true') marca(op.indexOf(o), false); });
+  document.addEventListener('keydown', e => {
+    if (!caja) { if (aplica(e.target) && !e.ctrlKey && !e.metaKey && ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'F4'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); abrir(e.target); } return; }
+    const k = e.key; if (k === 'Tab') { cerrar(true); return; } if (e.ctrlKey || e.metaKey) return; e.stopPropagation();
+    if (k === 'Escape') { e.preventDefault(); return cerrar(true); }
+    if (k === 'Enter' || (k === ' ' && !busca)) { e.preventDefault(); return elegir(en); }
+    const a = { ArrowDown: [en + 1, 1], ArrowUp: [en - 1, -1], Home: [0, 1], End: [op.length - 1, -1], PageDown: [Math.min(op.length - 1, en + 8), -1], PageUp: [Math.max(0, en - 8), 1] }[k];
+    if (a) { e.preventDefault(); return marca(libre(...a)); }
+    if (k.length === 1) { e.preventDefault(); clearTimeout(reloj); reloj = setTimeout(() => { busca = ''; }, 700); busca += fold(k); const i = op.findIndex(o => fold(o.textContent).startsWith(busca) && o.getAttribute('aria-disabled') !== 'true'); if (i >= 0) marca(i); }
+  }, true);
+  document.addEventListener('scroll', e => { if (!caja || e.target === caja) return; const s = campo(sel), b = s && s.getBoundingClientRect(); if (!b || Math.abs(b.top - y0) > 4 || Math.abs(b.left - x0) > 4) cerrar(); }, true);   // solo si el campo se movió
+  addEventListener('resize', () => cerrar()); addEventListener('blur', () => cerrar()); dlg.addEventListener('close', () => cerrar());
 })();
 
 /* ----- Inicio ----- */
