@@ -5457,6 +5457,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 (() => {
   S.cF = { realizada: 'todas', hacer: 'todas', sinreg: 'todas' };
   const f9 = a => a.date || '9';
+  const unir = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
   const pend = a => a.status === 'pendiente', hecha = a => a.status === 'realizada';
   const cat = c => `<span title="${esc(c.name)}"><span class="pill ${PIL_C[c.pil]}">${c.name}</span></span>`;
 
@@ -5500,7 +5501,6 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const estado = a => a.enc && a.hecha ? ['Falta registrar', 'warn'] : a.origin === 'solicitada' ? ['Por aprobar', 'warn'] : a.date && a.date < TODAY ? ['Atrasada', 'crit'] : ['Por hacer', 'neutral'];
   cPeople = function () {
     const acts = planActs(), temas = encargados().map(([tema, s]) => [tema, s.split(/\s*\/\s*/)]);
-    const unir = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0];
     const cargo = w => temas.filter(([, s]) => s.includes(w)).map(([tema, s]) => { const otros = s.filter(x => x !== w); return `<span>${esc(tema)}${otros.length ? `, compartido con ${esc(unir(otros))}` : ''}</span>`; }).join('') || '<span>Participa en el plan</span>';
     const f = [...new Set([...temas.flatMap(x => x[1]), ...acts.flatMap(a => a.who)])].filter(inTeam).map(w => {
       const de = e => acts.filter(a => a.who.includes(w) && enEtapa[e](a)).sort(orden[e]);
@@ -5523,7 +5523,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
         <div class="ej">${ex ? `<b>Ejemplo</b><button type="button" data-cact="${ex.id}">${esc(ex.desc)}<small>${esc(cliL(ex.client))}</small></button>` : ''}</div></article>`; };
     return `<div class="pc-3" role="group" aria-label="Pilar">${PILLARS.map(([p, w], i) => `<button type="button" class="card paso" data-rpil="${i}" aria-pressed="${i === s}"><b><i class="dtp-c ${PIL_C[i]}"></i>${p}</b><small>Vale ${w}% del plan</small></button>`).join('')}</div>
       <section class="card">${cab(PILLARS[s][0], 'Qué actividades suman a la meta de cada categoría y cuáles no.')}<div class="reglas">${CATS.filter(c => c.pil === s).map(regla).join('')}</div></section>
-      <section class="card">${cab('Encargados del plan', `Quién responde por cada tema. Las actividades se anotan en el Word de iManage y se suben con «Cargar plan comercial». Dudas: ${esc(planLeads().map(codeName).join(' o '))}.`)}<div class="list pc-enc">${enc.map(([t, w]) => `<div class="li lr" data-lr="pcenc"><span class="tx"><b>${esc(t)}</b></span><span class="g">${esc(w.split(' / ').map(codeName).join(' y '))}</span></div>`).join('') || '<div class="empty">El plan no indica encargados.</div>'}</div></section>`;
+      <section class="card">${cab('Encargados del plan', `Quién responde por cada tema. Las actividades se anotan en el Word de iManage y se suben con «Cargar plan comercial». Dudas: ${esc(planLeads().map(codeName).join(' o '))}.`)}<div class="list pc-enc">${enc.map(([t, w]) => `<div class="li lr" data-lr="pcenc"><span class="tx"><b>${esc(t)}</b></span><span class="g">${esc(unir(w.split(/\s*\/\s*/)))}</span></div>`).join('') || '<div class="empty">El plan no indica encargados.</div>'}</div></section>`;
   };
 
   pageComercial = function () {
@@ -5554,7 +5554,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .reglas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);column-gap:40px;padding-top:16px}.regla{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;position:relative;font-size:13px;line-height:1.45}.regla+.regla::before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:1px;background:var(--line)}
 .regla header{display:grid;gap:2px}.regla header b{font-size:14px;font-weight:600}.regla small{font-size:12px;color:var(--g-gray)}.regla>div{display:grid;gap:8px;align-content:start;justify-items:start}.regla>div>b{font-size:13px;font-weight:600}.regla .si>b,.regla .si svg{color:var(--st-ok)}.regla .no>b,.regla .no svg{color:var(--st-crit)}.regla .rl{gap:8px}.regla .nada{height:auto}
 .regla .ej{border-top:1px solid var(--line);padding-top:14px;justify-items:stretch}.regla .ej:empty{border:0}.regla .ej button{display:grid;gap:2px;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.regla .ej button:hover{text-decoration:underline;text-underline-offset:3px}
-.pc-enc{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}.card .pc-enc>.lr.lr.lr:nth-child(-n+3){border-top:0}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) auto}
+.pc-enc{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.card .pc-enc>.lr.lr.lr:nth-child(-n+2){border-top:0}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) auto}
 @media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
 @media (max-width:1000px){.reglas,.pc-enc{grid-template-columns:minmax(0,1fr)}.reglas{display:block}.regla{display:grid;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.regla+.regla::before{content:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
 @media (max-width:760px){.bd.pcb{height:auto}#people-row{grid-auto-columns:100%}.pficha .list{height:auto!important;max-height:300px;grid-auto-rows:auto}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
