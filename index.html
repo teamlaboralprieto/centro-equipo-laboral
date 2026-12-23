@@ -2072,7 +2072,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
 .com small { font-size: 12px; color: var(--ink-2); }
-.lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr) 128px 76px; cursor: pointer; }
+.lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr) 128px 86px; cursor: pointer; }
 .lr[data-lr="ini"]:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .lr[data-lr="ini"] > .c-fin { justify-self: end; text-align: right; font-size: var(--fs-cell); font-weight: 500; color: var(--g-gray); }
 .ini .duo .lr[data-lr="ini"] { --lc: 62px minmax(0, 1fr); }
@@ -2446,9 +2446,13 @@ function pageInicio() {
   const lead = x => !x.due ? 'Sin fecha' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
   // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y persona a cargo
   const linea = (attr, cuando, titulo, sub, tipo, fin) => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time">${cuando}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
+  // Cuarta columna: en «Te asignaron» y «Vencidos», cuánto falta o cuánto se pasó; en «Para hoy», el tiempo estimado
+  const plazo = x => { if (!x.due) return 'Sin plazo'; const n = Math.round((pd(x.due) - pd(TODAY)) / 864e5);
+    return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n > 0 ? `En ${n} días` : `Hace ${-n} día${n === -1 ? '' : 's'}`; };
+  const fin = x => x.abre || x.due < TODAY ? plazo(x) : x.t && x.t.hours ? fmtH(x.t.hours) : '';
   const fila = x => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
     return linea(x.abre ? `data-asg="${x.abre}"` : t ? `data-tedit="${t.id}"` : `data-cact="${x.c.id}"`, lead(x), t ? (bb ? t.client : t.title) : x.c.desc,
-      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', ''); };
+      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin(x)); };
   // Cada recuadro lleva título, texto conector y su lista
   const caja = (titulo, texto, list, vacio, cls = '', max = 99) => `<div class="card ${cls}">${cab(titulo, texto, cabBtn('data-go="pendientes"', 'Ver pendientes'))}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? '<p class="readonly">Hay más en Pendientes.</p>' : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const en7 = add(TODAY, 7), venc = mios.filter(x => x.due && x.due < TODAY);
