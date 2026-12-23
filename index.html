@@ -2108,8 +2108,11 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .bd .filtros input.btn { width: 132px; font-family: inherit; cursor: text; }
 .bd .seg { height: 28px; } .bd .seg button { padding: 0 14px; }
 .bd .list, .sem-d { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; position: relative; }
-.bd .list { flex: 1; min-height: 0; align-content: start; grid-auto-rows: max-content; scrollbar-gutter: stable; margin-right: -12px; padding-right: 4px; }
-.lr[data-lr="bd"] { --lc: 20px 72px minmax(0, 1fr) 124px 48px 150px 116px; cursor: pointer; }
+.bd .caja { flex: 1; min-height: 0; position: relative; }
+.bd .caja > * { position: absolute; inset: 0 0 auto; max-height: 100%; }
+.bd .list { max-height: round(down, 100%, 50px); padding: 0 4px 0 0 !important; align-content: start; grid-auto-rows: max-content; scrollbar-gutter: stable; right: -12px !important; scroll-snap-type: y proximity; } .bd .list > * { scroll-snap-align: start; }
+.lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 108px; cursor: pointer; }
+@media (min-width: 761px) { .bd .lr.lr.lr[data-lr="bd"] { height: 50px !important; min-height: 50px !important; } }
 .lr[data-lr="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .lr[data-lr="bd"] > .time.crit { color: var(--st-crit) !important; } .lr[data-lr="bd"] > .time.warn { color: var(--st-warn) !important; }
 .lr[data-lr="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
@@ -2120,14 +2123,15 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 12px 8px 8px 0; font-size: 13px; color: var(--g-gray); }
 .sem header b { font-size: 13.5px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; }
 .sem .hoy header span { color: var(--st-warn); font-weight: 600; }
-.sem-d { flex: 1; min-height: 0; padding-right: 8px; scrollbar-gutter: stable; }
-.ev-s { display: grid; gap: 3px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--g-line, var(--line)); background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; }
-.ev-s .a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; } .ev-s .a > * { flex: 0 1 auto; min-width: 0; }
+.sem-d.sem-d { max-height: round(down, 100%, 88px); padding-right: 8px; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
+.ev-s { display: grid; grid-template: 20px 22px 20px / 48px minmax(0, 1fr) auto; align-content: center; align-items: center; width: 100%; height: 88px; padding: 0; border: 0; border-top: 1px solid var(--g-line, var(--line)); background: none; font: inherit; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
+.ev-s > .pill { grid-column: 2 / -1; justify-self: start; max-width: 100%; } .ev-s > b { grid-column: 1 / -1; } .ev-s > small { grid-column: 1 / 3; } .ev-s > .s { grid-column: 3; }
+
 .ev-s b { font-size: 13.5px; font-weight: 600; } .ev-s :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ev-s small { font-size: 12.5px; color: var(--g-gray); }
 .ev-s .h { flex: none; font-size: 13px; font-weight: 600; color: var(--g-gray); } .ev-s.hl { background: color-mix(in oklch, var(--st-warn) 10%, transparent); box-shadow: 0 0 0 4px color-mix(in oklch, var(--st-warn) 10%, transparent); }
 .sem .sin { margin: 0; padding: 12px 0; border-top: 1px solid var(--g-line, var(--line)); font-size: 13px; color: var(--g-gray); }
-@media (max-width: 1100px) { .bd.bd { display: flex; flex-direction: column; height: auto; } .bd .list { max-height: 560px; } .sem { min-height: 420px; } .bd .cab .filtros { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; } .bd .cab .conector { grid-column: 1 / -1; grid-row: 2; } .lr[data-lr="bd"] { --lc: 20px 72px minmax(0, 1fr) 116px 44px 110px 112px; } }
-@media (max-width: 760px) { .sem { display: block; margin: 0; } .sem > section { padding: 0; border: 0 !important; } .sem-d { overflow: visible; padding: 0; } .lr.lr.lr[data-lr="bd"] > .tx { flex: 1 1 55%; } .lr[data-lr="bd"] > .h:empty { display: none; } }
+@media (max-width: 1100px) { .bd.bd { display: flex; flex-direction: column; height: auto; } .bd .caja { flex: none; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list { max-height: 560px; } .sem { min-height: 420px; } .sem-d.sem-d { max-height: 352px; } .bd .cab .filtros { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; } .bd .cab .conector { grid-column: 1 / -1; grid-row: 2; } .lr[data-lr="bd"] { --lc: 20px 68px 44px minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) 108px; } }
+@media (max-width: 760px) { .sem { display: block; margin: 0; } .sem > section { padding: 0; border: 0 !important; } .sem-d.sem-d { overflow: visible; padding: 0; max-height: none; } .lr.lr.lr[data-lr="bd"] > .tx { flex: 1 1 55%; } .lr[data-lr="bd"] > .h:empty { display: none; } }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 128px; }
 @media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
@@ -2218,6 +2222,8 @@ const stLabel = e => EVST(e).find(x => x[0] === e.state);
 const evStatus = e => { const s = stLabel(e); if (s) return `<span class="pill ${s[2]}">${s[2] === 'ok' ? '<i class="ico ck"></i>' : ''}${s[1]}</span>`;
   if (AUD.has(e.type)) return e.mode ? `<span class="pill slate">${cap(e.mode)}</span>` : '';
   return e.date < TODAY ? '<span class="pill crit">Sin informar</span>' : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : ''; };
+// Solo estas personas pueden pedir a otra que informe el estado de un evento
+const PIDE_ESTADO = new Set(['CRB', 'BRG']), pideEstado = () => PIDE_ESTADO.has(P(me()).code);
 const canMarkState = e => !AUD.has(e.type) || e.date === TODAY;
 // Quién puede informar el estado de un evento: su encargado o supervisión, y las audiencias solo el día
 const canInform = e => (e.who === me() || isSup()) && canMarkState(e);
@@ -2703,26 +2709,26 @@ function pageTribunales() {
   const byDay = d => evs.filter(e => e.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   const range = []; for (let d = from; d <= to; d = add(d, 1)) if (![0, 6].includes(pd(d).getDay()) || lista && byDay(d).length) range.push(d);
   // Semana: una columna por día, con los eventos separados por líneas
-  const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${esc(evCar(e))} · ${esc(e.court)}">
-      <span class="a"><span class="pill ${evC(e)}">${EVK[e.type]}</span><span class="h">${hora(e)}</span></span><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small><span class="a"><small>${quien(e)}</small>${evStatus(e)}</span></button>`;
-  const semana = `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></section>`).join('')}</div>`;
+  const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${esc(evCar(e))} · ${e.rit} · ${esc(e.court)}">
+      <span class="h">${hora(e)}</span><span class="pill ${evC(e)}">${EVK[e.type]}</span><b>${esc(evCar(e))}</b><small>${quien(e)}</small><span class="s">${evStatus(e)}</span></button>`;
+  const semana = `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
   // Lista: las mismas columnas que Pendientes, con la fecha en cada fila
   const cuando = e => e.date === TODAY ? ['Hoy', 'warn'] : [`${DIA[pd(e.date).getDay()]} ${short(e.date)}`, e.date < TODAY && !stLabel(e) ? 'crit' : ''];
-  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-evrow="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${evCheck(e)}<span class="time ${c}">${f}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="h">${hora(e)}</span><span class="g">${quien(e)}</span><span class="c-fin">${evStatus(e)}</span></div>`; };
+  const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-evrow="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${evCheck(e)}<span class="time ${c}">${f}</span><span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="c-fin">${evStatus(e)}</span></div>`; };
   const enLista = range.flatMap(byDay);
-  const listado = enLista.length ? `<div class="list agenda" data-sc="bdlista">${enLista.map(filaEv).join('')}</div>` : '<div class="empty">No hay eventos en estas fechas con los filtros elegidos.</div>';
-  // Control del día (supervisión): qué informó cada responsable sobre los eventos de hoy
+  const listado = enLista.length ? `<div class="caja"><div class="list agenda" data-sc="bdlista">${enLista.map(filaEv).join('')}</div></div>` : '<div class="empty">No hay eventos en estas fechas con los filtros elegidos.</div>';
+  // Control del día (lo ve todo el equipo): qué informó cada responsable sobre los eventos de hoy
   const hoyEv = EVENTS.filter(e => e.date === TODAY).sort((x, y) => (x.time || '99').localeCompare(y.time || '99')), ctl = S.bCtl === 'sin' ? hoyEv.filter(e => !stLabel(e)) : hoyEv;
-  const filaCtl = e => `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-ctlrow="${e.id}" tabindex="0" role="button" aria-label="Estado de ${esc(evCar(e))}">${evCheck(e)}<span class="time">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="h"></span><span class="g">${quien(e)}</span>
-      <span class="c-fin">${stLabel(e) ? evStatus(e) : e.who === me() ? '<span class="pill warn">Sin informar</span>' : e.asked ? '<span class="readonly">Solicitado</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}">Pedir estado</button>`}</span></div>`;
-  const control = isSup() ? `<section class="card">${cab('Control del día', 'Eventos de hoy de todo el equipo y lo que informó cada responsable.', cabSel('b-ctl', 'Filtrar el control del día', [['todos', 'Todos'], ['sin', 'Sin informar']], S.bCtl || 'todos'))}
-    ${ctl.length ? `<div class="list agenda" data-sc="bdctl">${ctl.map(filaCtl).join('')}</div>` : `<div class="empty">${hoyEv.length ? 'Todos los eventos de hoy están informados.' : 'Hoy no hay eventos.'}</div>`}</section>` : '';
+  const filaCtl = e => `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="bd" data-ctlrow="${e.id}" tabindex="0" role="button" aria-label="Estado de ${esc(evCar(e))}">${evCheck(e)}<span class="time warn">Hoy</span><span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span>
+      <span class="c-fin">${stLabel(e) ? evStatus(e) : e.who === me() || !pideEstado() ? '<span class="pill warn">Sin informar</span>' : e.asked ? '<span class="readonly">Solicitado</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}">Pedir estado</button>`}</span></div>`;
+  const control = `<section class="card">${cab('Control del día', 'Eventos de hoy de todo el equipo y lo que informó cada responsable.', cabSel('b-ctl', 'Filtrar el control del día', [['todos', 'Todos'], ['sin', 'Sin informar']], S.bCtl || 'todos'))}
+    ${ctl.length ? `<div class="caja"><div class="list agenda" data-sc="bdctl">${ctl.map(filaCtl).join('')}</div></div>` : `<div class="empty">${hoyEv.length ? 'Todos los eventos de hoy están informados.' : 'Hoy no hay eventos.'}</div>`}</section>`;
   const people = [...new Set(EVENTS.map(e => e.who))], courts = [...new Set(EVENTS.map(e => e.court))].sort(), clients = [...new Set(EVENTS.map(evClient).filter(Boolean))].sort();
   const sel = (id, key, todos, opts) => cabSel(id, 'Filtrar por ' + todos.toLowerCase(), [['todos', todos], ...opts.map(([v, l]) => [esc(v), esc(l)])], esc(S[key]));
   const filtrado = ['bWho', 'bCourt', 'bType', 'bCli'].some(k => S[k] !== 'todos');
   const nav = lista ? `<label>Desde <input class="btn sm" type="date" id="b-from" value="${from}"></label><label>Hasta <input class="btn sm" type="date" id="b-to" value="${to}"></label>`
     : `<button type="button" class="btn sm fl" data-week="-1" aria-label="Semana anterior">${ic('prev')}</button><button type="button" class="btn sm" data-week="0" title="Volver a esta semana">${S.week ? short(mon) + ' – ' + short(add(mon, 4)) : 'Esta semana'}</button><button type="button" class="btn sm fl" data-week="1" aria-label="Semana siguiente">${ic('next')}</button>`;
-  return head + `<div class="bd ${control ? 'con-ctl' : ''}"><section class="card"><header class="cab"><h2>${lista ? 'Lista por fechas' : 'Calendario semanal'}</h2>
+  return head + `<div class="bd con-ctl"><section class="card"><header class="cab"><h2>${lista ? 'Lista por fechas' : 'Calendario semanal'}</h2>
       <div class="filtros">${nav}<div class="seg" role="group" aria-label="Cómo ver"><button type="button" data-set="tribView:semana" aria-pressed="${!lista}">Semana</button><button type="button" data-set="tribView:lista" aria-pressed="${lista}">Lista</button></div></div>
       <p class="conector">Audiencias y plazos del equipo, según el Excel de juicios.</p>
       <div class="filtros f2">${filtrado ? '<button type="button" class="mas" data-bclear>Limpiar</button>' : ''}${sel('b-who', 'bWho', 'Personas', people.map(w => [w, P(w).name]))}${sel('b-court', 'bCourt', 'Tribunales', courts.map(c => [c, c]))}${sel('b-type', 'bType', 'Tipos', Object.entries(EVK))}${sel('b-cli', 'bCli', 'Clientes', clients.map(c => [c, c]))}</div></header>
@@ -3376,6 +3382,8 @@ function absDialog() {
     <div class="notice info" id="a-notice">${absNotice('vacaciones')}</div>
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Registrar</button></footer></form>`);
 }
+// Desde el control del día: quien puede informar el estado lo edita; el resto solo ve el detalle
+function ctlAbrir(id) { const e = EVENTS.find(x => x.id === id); return canInform(e) ? ctlStateDialog(e) : evDialog(e); }
 function ctlStateDialog(e) {
   const aud = AUD.has(e.type), seg = (name, list, val) => `<div class="segfull" style="grid-template-columns:repeat(${list.length}, minmax(0, 1fr))">${list.map(([v, l]) => `<label class="segopt"><input type="radio" name="${name}" value="${v}" ${val === v ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
   openDlg(`<form class="dlg dlg-sm" id="f-ctlst"><input type="hidden" name="eid" value="${e.id}"><header><div><span class="pill ${evC(e)}">${EVK[e.type]}</span><h2 style="margin-top:8px">${esc(evCar(e))}</h2></div>${closeBtn}</header>
@@ -3685,7 +3693,7 @@ document.addEventListener('click', e => {
   const aRow = e.target.closest('[data-aprow]'); if (aRow) return apDialog(S.appeals.find(x => x.id === +aRow.dataset.aprow));
   const bRow = e.target.closest('[data-evrow]'); if (bRow && !e.target.closest('button')) return evDialog(EVENTS.find(x => x.id === +bRow.dataset.evrow));
   const encR = e.target.closest('[data-encdet]'); if (encR && !e.target.closest('button')) return encDetail(S.tasks.find(x => x.id === +encR.dataset.encdet));
-  const ctlR = e.target.closest('[data-ctlrow]'); if (ctlR && !e.target.closest('button')) return ctlStateDialog(EVENTS.find(x => x.id === +ctlR.dataset.ctlrow));
+  const ctlR = e.target.closest('[data-ctlrow]'); if (ctlR && !e.target.closest('button')) return ctlAbrir(+ctlR.dataset.ctlrow);
   const evRow = e.target.closest('.li[data-ev]'); if (evRow) return evDialog(EVENTS.find(x => x.id === +evRow.dataset.ev));
   const tRow = e.target.closest('[data-tedit]'); if (tRow && !e.target.closest('button, a')) return editDialog(S.tasks.find(x => x.id === +tRow.dataset.tedit));
   const t = e.target.closest('button, a'); if (!t) return;
@@ -3718,7 +3726,7 @@ document.addEventListener('click', e => {
   if (d.week !== undefined) { S.week = d.week === '0' ? 0 : S.week + +d.week; return render(); }
   if (d.ctlchk) { const x = EVENTS.find(q => q.id === +d.ctlchk), on = !evDone(x); if (on && x.type === 'xF') { ctlStateDialog(x); return toast('Indica si el fallo fue favorable o desfavorable'); } setEvDone(x, on); if (on) notify(x.who, `${P(me()).name} marcó ${evCar(x)} como «${stLabel(x)[1]}»`, 'bbdd'); render(); return toast(on ? `${evCar(x)}: ${stLabel(x)[1].toLowerCase()}` : `${evCar(x)}: sin informar`); }
   if (d.ctlst) return ctlStateDialog(EVENTS.find(x => x.id === +d.ctlst));
-  if (d.ctlask) return ctlAskDialog(EVENTS.find(x => x.id === +d.ctlask));
+  if (d.ctlask) return pideEstado() && ctlAskDialog(EVENTS.find(x => x.id === +d.ctlask));
   if (d.ev) return evDialog(EVENTS.find(x => x.id === +d.ev));
   if (d.assign) return taskDialog({ who: d.assign });
   if (d.encargar) { const x = S.toDel.find(q => q.id === +d.encargar), sg = suggestFor(x.due); return taskDialog({ who: sg ? sg[0].id : undefined, title: x.title, client: x.client, due: x.due, hours: x.hours, del: x.id }); }
@@ -3805,7 +3813,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('[data-cact]')) return actDetail(S.cacts.find(x => x.id === +e.target.dataset.cact));
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-aprow]:not(button)')) { e.preventDefault(); return apDialog(S.appeals.find(x => x.id === +e.target.dataset.aprow)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.li[data-ev]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.ev)); }
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ctlrow]')) { e.preventDefault(); return ctlStateDialog(EVENTS.find(x => x.id === +e.target.dataset.ctlrow)); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ctlrow]')) { e.preventDefault(); return ctlAbrir(+e.target.dataset.ctlrow); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-evrow]')) { e.preventDefault(); return evDialog(EVENTS.find(x => x.id === +e.target.dataset.evrow)); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-asg]')) { e.preventDefault(); return abrirEncargo(e.target.dataset.asg); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-wopen]')) { e.preventDefault(); return wallOpen(S.wall.find(x => x.id === +e.target.dataset.wopen)); }
