@@ -1444,9 +1444,11 @@ body { background: #FFFFFF; }
    ===================================================================== */
 :root:root { /* Categorías: un solo tono por color, el mismo en cuadritos, calendarios, barras y gráficos */
   --c-blue: #2B5FD9; --c-violet: #8E4EC6; --c-teal: #12A594; --c-pink: #D6409F; --c-sand: #C08532; --c-slate: #8B8D98; --c-indigo: #5B5BD6; --c-corte: #243B6B;
+  /* Estados: un solo rojo, un solo ámbar y un solo verde para texto, barras, casillas y bordes */
+  --crit: #C4342D; --warn: #B76E00; --warn-bar: #B76E00; --ok: #1E8A4C;
   --c-blue-fill: var(--c-blue); --c-violet-fill: var(--c-violet); --c-teal-fill: var(--c-teal); --c-pink-fill: var(--c-pink); --c-sand-fill: var(--c-sand); --c-slate-fill: var(--c-slate); --c-indigo-fill: var(--c-indigo); }
 :root { --g-ink: var(--ink); --g-gray: #77777C; --g-cnt-bg: #F1F1F2; --g-line: #ECECEE; --g-head: #FAFAFA;
-  --st-crit: #C4342D; --st-warn: #B76E00; --st-ok: #1E8A4C; --st-neutral: #77777C;
+  --st-crit: var(--crit); --st-warn: var(--warn); --st-ok: var(--ok); --st-neutral: #77777C;
   --fs-title: 13px; --fs-sub: 12px; --fs-cell: 12.5px; --fs-meta: 12px; --fs-head: 12px;
   --row-pad: 9px; --col-gap: 16px; }
 
@@ -2181,7 +2183,7 @@ S.tasks = [];
 const BASE = {};
 const active = who => S.tasks.filter(t => t.who === who && !t.done);
 // Urgencia de gestiones y asesorías
-const URG = { alta: ['Alta', 'crit'], media: ['Media', 'warn'], baja: ['Baja', 'slate'] };
+const URG = { alta: ['Alta', 'crit'], media: ['Media', 'warn'], baja: ['Baja', 'neutral'] };
 const URG_SEED = {};
 S.tasks.forEach(t => { if (t.origin === 'bbdd' || t.origin === 'alegato') return; t.urg = t.urg || URG_SEED[t.title] || null;
   if (t.type === 'judicial') t.urg = t.urg || 'alta'; });
@@ -2211,7 +2213,7 @@ S.feriados = [{ d: '2026-12-08', n: 'Inmaculada Concepción' }, { d: '2026-12-25
 // Semáforo de carga: el mismo en Carga del equipo y al elegir a quién encargar
 function cargaStat(id) {
   const mon = monday(TODAY), fri = add(mon, 4), list = active(id).filter(t => !t.due || t.due <= fri), hrs = list.reduce((s, t) => s + t.hours, 0), cap = weekCap(id, mon), venc = list.filter(t => t.due && t.due < TODAY).length, u = cap ? hrs / cap : (hrs ? 2 : 0);
-  return { list, hrs, cap, venc, u, lv: u > S.cfg.alta / 100 || venc >= S.cfg.venc ? ['crit', 'Alta'] : u >= S.cfg.media / 100 || venc ? ['warn', 'Media'] : ['ok', 'Baja'] };
+  return { list, hrs, cap, venc, u, lv: !cap && !hrs && !venc ? ['neutral', 'Ausente'] : u > S.cfg.alta / 100 || venc >= S.cfg.venc ? ['crit', 'Alta'] : u >= S.cfg.media / 100 || venc ? ['warn', 'Media'] : ['ok', 'Holgada'] };
 }
 // Tipo de trabajo de cada pendiente (mismos colores que los eventos en la Base de Datos)
 const WK = [['aud', 'Audiencias', 'var(--c-blue-fill)'], ['con', 'Contestaciones', 'var(--c-pink-fill)'], ['pla', 'Plazos y escritos', 'var(--c-slate-fill)'], ['ale', 'Alegatos', 'var(--c-corte)'], ['ges', 'Gestiones y asesorías', 'var(--c-sand)']];
@@ -2699,8 +2701,8 @@ function pageEquipo() {
       // 1. Horas de la semana contra lo disponible
       const hrsCard = `<section class="card"><h2>Horas de la semana</h2><div class="colrows">${people.map(p => { const x = ST[p.id];
         return `<div class="colrow sumrow lr" data-lr="horas" data-cargo="${p.id}" tabindex="0" role="button"><span class="person"><span class="av sm">${ini(p.name)}</span><span class="tx"><b>${nm(p.id)}</b></span></span>
-          <span class="sbar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : 100)}%"></i></span>
-          <span class="c1 num">${x.cap ? `${x.hrs} de ${x.cap} h` : `${x.hrs} h · ausente`}</span><span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></span></div>`; }).join('')}</div></section>`;
+          <span class="sbar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : x.hrs ? 100 : 0)}%"></i></span>
+          <span class="c1 num">${x.cap ? `${x.hrs} de ${x.cap} h` : `${x.hrs} h`}</span><span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></span></div>`; }).join('')}</div></section>`;
       // 2. Seguimiento de lo que encargué (lo abierto, primero lo que va peor)
       const ord = { Vencido: 0, 'Sin acuso': 1, Recibido: 2, 'En curso': 3 };
       const enc = S.tasks.filter(t => t.by === me() && t.origin === 'asignado' && !t.done).sort((x, y) => ord[encSt(x)[0]] - ord[encSt(y)[0]] || (x.due || '9').localeCompare(y.due || '9'));
@@ -2723,7 +2725,7 @@ function pageEquipo() {
         return `<article class="card wkcard">
           <header class="wk-head"><span class="av">${ini(p.name)}</span><span class="tx"><b>${p.name}${p.id === me() ? ' (tú)' : ''}</b><small>${p.role.split(' · ')[0]}</small></span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></header>
           <div class="wk-sum"><span><b class="num">${list.length}</b> pendiente${list.length === 1 ? '' : 's'}</span><span>${x.cap ? `<b class="num">${x.hrs}</b> de ${x.cap} h${todo ? ' esta semana' : ''}` : `<b class="num">${x.hrs}</b> h · sin horas disponibles`}</span>${x.venc ? `<span class="crit"><b class="num">${x.venc}</b> vencido${x.venc === 1 ? '' : 's'}</span>` : ''}</div>
-          <span class="wk-bar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : 100)}%"></i></span>
+          <span class="wk-bar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : x.hrs ? 100 : 0)}%"></i></span>
           ${abs.map(a => `<div class="wk-abs">${ABS[a.type]} ${a.from === a.to ? 'el ' + short(a.from) : `del ${short(a.from)} al ${short(a.to)}`}</div>`).join('')}
           <div class="wk-groups">${groups.map(([l, it]) => `<section class="wk-g"><div class="wk-gh"><span>${l}</span><span class="c2">${it.length} · ${fmtH(it.reduce((s, t) => s + t.hours, 0))}</span></div>${it.map(item).join('')}</section>`).join('') || `<div class="empty">${todo ? 'Sin pendientes.' : 'Sin pendientes esta semana.'}</div>`}</div>
           <footer class="wk-foot"><button class="btn sm" data-assign="${p.id}">Asignar</button></footer>
