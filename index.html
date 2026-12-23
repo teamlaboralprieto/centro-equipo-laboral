@@ -2124,6 +2124,38 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   .card .list:not(.prose) > .li:not(.pilrow) { min-height: 56px; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; }
   .lr .permset { gap: 4px 8px !important; } .lr .permset .permchk { height: 23px; padding: 0 10px !important; align-items: center; }
 }
+/* Página ajustada a la pantalla: la barra lateral se ve siempre completa, con el mismo margen arriba y abajo,
+   y cada sección se desplaza dentro de su propio marco, con el título (y las pestañas) siempre a la vista */
+:root { --hoja: calc(100dvh - 116px); }
+@media (min-width: 901px) {
+  body:not(.auth) { height: 100dvh; overflow: hidden; }
+  body:not(.auth) .shell { height: 100dvh; box-sizing: border-box; padding-top: 20px; padding-bottom: 20px; grid-template-rows: minmax(0, 1fr); }
+  body:not(.auth) .side { --it: clamp(26px, calc((100dvh - 256px) / 13), 36px); height: 100% !important; min-height: 0; overflow: hidden auto !important; scrollbar-width: none; }
+  body:not(.auth) .side > * { flex: none; }
+  body:not(.auth) .side > :is(a, .side-out) { height: var(--it); padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
+  body:not(.auth) .side .side-key { margin-top: auto !important; }
+  body:not(.auth) main { height: 100%; min-height: 0; box-sizing: border-box; align-content: start; grid-auto-rows: max-content; overflow: auto; margin: 0 -14px 0 -2px; padding: 0 6px 0 2px; border-radius: 14px 0 0 14px; scrollbar-gutter: stable; scroll-padding-top: 96px; }
+  main:has(.tabstrip) { scroll-padding-top: 170px; }
+  main::-webkit-scrollbar { width: 8px; } main::-webkit-scrollbar-track { background: transparent; }
+  main::-webkit-scrollbar-thumb { background: #C9C9CE; border-radius: 99px; } main::-webkit-scrollbar-thumb:hover { background: #A9A9B0; }
+  body:not(.auth) main > .phead { position: sticky; top: 0; z-index: 12; overflow: visible; }
+  main .panel.tabstrip { position: sticky; top: 76px; z-index: 11; overflow: visible; } main .panel.tabstrip > .panel-bar { border-radius: inherit; }
+  /* Franja gris bajo el título y las pestañas: lo que se desplaza no se asoma entre los cuadros */
+  body:not(.auth) main > .phead, main .panel.tabstrip { box-shadow: 0 -8px 0 #F4F4F5, 0 8px 0 #F4F4F5 !important; }
+  body:not(.auth) main > .phead::after, main .panel.tabstrip::after { content: ""; position: absolute; left: -2px; right: -2px; top: calc(100% + 1px); height: 19px; background: #F4F4F5; pointer-events: none; }
+  main .list, main .sem-d { overscroll-behavior: auto !important; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; }
+  main > .bd, .cor:not(.aus) > .bd:not(.disp) { height: max(440px, var(--hoja)); }
+  main > .pend.pend { height: max(500px, var(--hoja)); } main > .pend.con-fin.con-fin { height: max(500px, calc(var(--hoja) - 56px)); }
+  main .bd.pcb.pcb { height: max(360px, calc(var(--hoja) - 74px)); }
+}
+@media (min-width: 901px) and (max-height: 620px) {
+  body:not(.auth) .side { gap: 0; padding-top: 8px; padding-bottom: 6px; --it: clamp(24px, calc((100dvh - 190px) / 13), 32px); }
+  body:not(.auth) .side .side-brand { padding-bottom: 8px; margin-bottom: 4px; }
+  body:not(.auth) .side .lbl { margin-top: 5px; padding: 7px 12px 3px !important; }
+}
+@media (min-width: 901px) and (max-height: 760px) { main > .pend.pend { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+/* En pantallas angostas el menú va arriba y queda fijo mientras se baja */
+@media (max-width: 900px) { body:not(.auth) .side { position: sticky !important; top: 0 !important; z-index: 20; } }
 </style>
 
 <header class="top">
@@ -3597,7 +3629,7 @@ function pnavUpd() {
 addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
-function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
+function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); document.getElementById('main').scrollTop = 0; }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
 const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
@@ -5287,7 +5319,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const refreshEvPend = () => { const s = document.querySelector('[data-evpend]'); if (s) s.outerHTML = evPend(+s.dataset.evpend, s.dataset.evwho); };
   // El cartel del evento no repite sus pendientes: se ven y agregan debajo del evento en la lista
   const _rn = render;
-  render = function () { const r = _rn.apply(this, arguments); refreshEvPend(); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); return r; };
+  render = function () { const m = document.getElementById('main'), y = m.scrollTop, r = _rn.apply(this, arguments); refreshEvPend(); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); if (m.scrollTop !== y) m.scrollTop = y; return r; };
   const evAdd = ev => {
     const i = document.getElementById('evp-title'), title = (i.value || '').trim(), e = EVENTS.find(x => x.id === ev);
     if (!title) { i.focus(); return toast('Escribe qué hay que hacer'); }
