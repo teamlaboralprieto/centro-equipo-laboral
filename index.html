@@ -5515,16 +5515,25 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       ${lista('Actividades realizadas', p.real.map(a => fila(a)), 5, 'Aún no tiene actividades realizadas.')}${lista('Actividades pendientes', p.pen.map(a => fila(a, estado(a))), alto, 'No tiene actividades pendientes.')}</article>`).join('')}</div>`;
   };
 
-  /* Reglas: los tres pilares arriba; debajo, qué cuenta y qué no en cada categoría */
+  /* Reglas: las mismas listas y recuadros de las otras secciones */
+  S.rF = { si: 'todos', no: 'todos' };
+  const cuadro = (k, titulo, frase, boton, filas, vacio) => `<section class="card">${cab(titulo, frase, boton)}${filas ? `<div class="caja"><div class="list" data-sc="rg${k}">${filas}</div></div>` : `<div class="empty">${vacio}</div>`}</section>`;
+  const encFilas = () => encargados().map(([t, w]) => `<div class="li lr" data-lr="pcenc"><span class="tx"><b>${esc(t)}</b></span><span class="g">${esc(unir(w.split(/\s*\/\s*/)))}</span></div>`).join('');
+  const encFrase = () => `Quién responde por cada tema. Dudas: ${esc(unir(planLeads().map(codeName)))}.`;
+  const grupo = (c, extra = '') => `<div class="gs"><i class="dtp-c ${PIL_C[c.pil]}"></i><span>${c.name}</span>${extra}</div>`;
   cRules = function () {
-    const s = [0, 1, 2].includes(S.rPil) ? S.rPil : 0, enc = encargados(), li = (l, ico) => `<ul class="rl">${l.map(x => `<li>${ico}<span>${x}</span></li>`).join('')}</ul>`;
-    const regla = c => { const R = RULES[c.k], ex = planActs().filter(a => a.cat === c.k && hecha(a)).sort((a, b) => b.date.localeCompare(a.date))[0];
-      return `<article class="regla"><header><b>${c.name}</b><small>Meta del año: ${c.meta}</small></header><div class="si"><b>Cuenta</b>${li(R.si, ICK)}</div><div class="no"><b>No cuenta</b>${R.no.length ? li(R.no, IX) : '<p class="nada">El plan no indica exclusiones.</p>'}</div>
-        <div class="ej">${ex ? `<b>Ejemplo</b><button type="button" data-cact="${ex.id}">${esc(ex.desc)}<small>${esc(cliL(ex.client))}</small></button>` : ''}</div></article>`; };
-    return `<div class="pc-3" role="group" aria-label="Pilar">${PILLARS.map(([p, w], i) => `<button type="button" class="card paso" data-rpil="${i}" aria-pressed="${i === s}"><b><i class="dtp-c ${PIL_C[i]}"></i>${p}</b><small>Vale ${w}% del plan</small></button>`).join('')}</div>
-      <section class="card">${cab(PILLARS[s][0], 'Qué actividades suman a la meta de cada categoría y cuáles no.')}<div class="reglas">${CATS.filter(c => c.pil === s).map(regla).join('')}</div></section>
-      <section class="card">${cab('Encargados del plan', `Quién responde por cada tema. Las actividades se anotan en el Word de iManage y se suben con «Cargar plan comercial». Dudas: ${esc(planLeads().map(codeName).join(' o '))}.`)}<div class="list pc-enc">${enc.map(([t, w]) => `<div class="li lr" data-lr="pcenc"><span class="tx"><b>${esc(t)}</b></span><span class="g">${esc(unir(w.split(/\s*\/\s*/)))}</span></div>`).join('') || '<div class="empty">El plan no indica encargados.</div>'}</div></section>`;
+    if (S.rOp === 'B') {
+      const fila = (x, si) => `<div class="li lr" data-lr="pcrg"><span class="tx"><span>${x}</span></span><span class="pill ${si ? 'ok' : 'crit'}">${si ? 'Cuenta' : 'No cuenta'}</span></div>`;
+      return `<div class="cor aus"><div class="bd par tres" style="--n:9">${PILLARS.map(([p, w], i) => cuadro(i, p, `Vale ${w}% del plan. La meta es anual.`, '', CATS.filter(c => c.pil === i).map(c => grupo(c, `<em>Meta: ${c.meta}</em>`) + RULES[c.k].si.map(x => fila(x, 1)).join('') + RULES[c.k].no.map(x => fila(x, 0)).join('')).join(''), '')).join('')}</div>
+        <div class="bd par uno" style="--n:${Math.ceil(encargados().length / 2)}">${cuadro('enc', 'Encargados del plan', encFrase(), '', encFilas(), 'El plan no indica encargados.')}</div></div>`;
+    }
+    const filtro = k => `<select class="btn sm ancho" id="rf-${k}" aria-label="Filtrar por pilar">${[['todos', 'Todos los pilares'], ...PILLARS.map(([p], i) => [String(i), p])].map(([v, l]) => `<option value="${v}" ${S.rF[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const reglas = k => CATS.filter(c => (S.rF[k] === 'todos' || c.pil === +S.rF[k]) && RULES[c.k][k].length).map(c => grupo(c) + RULES[c.k][k].map(x => `<div class="li lr" data-lr="pcr1"><span class="tx"><span>${x}</span></span></div>`).join('')).join('');
+    const metas = CATS.map(c => `<div class="li lr" data-lr="pcpil"><i class="dtp-c ${PIL_C[c.pil]}"></i><span class="tx"><b>${c.name}</b><small>A cargo de ${esc(unir(String(catLead(c.k)).split(/\s*\/\s*/)))}</small></span><b class="pc-pct">${c.meta}</b></div>`).join('');
+    return `<div class="cor aus"><div class="bd par rgf" style="--n:8">${cuadro('si', 'Qué cuenta', 'Actividades que suman a la meta de cada categoría.', filtro('si'), reglas('si'), '')}${cuadro('no', 'Qué no cuenta', 'Actividades que no se anotan en el plan.', filtro('no'), reglas('no'), 'El plan no indica exclusiones en este pilar.')}</div>
+      <div class="bd par" style="--n:5">${cuadro('met', 'Metas del año', 'Cuántas actividades se deben realizar en cada categoría.', '', metas, '')}${cuadro('enc', 'Encargados del plan', encFrase(), '', encFilas(), 'El plan no indica encargados.')}</div></div>`;
   };
+  document.addEventListener('change', e => { const m = /^rf-(si|no)$/.exec(e.target.id || ''); if (m) { S.rF[m[1]] = e.target.value; render(); document.getElementById(e.target.id)?.focus(); } });
 
   pageComercial = function () {
     const anios = S.planes.length > 1 ? cabSel('c-anio', 'Año del plan', S.planes.map(p => [p.anio, `Plan ${p.anio}`]), S.anio) : '';
@@ -5554,6 +5563,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .reglas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);column-gap:40px;padding-top:16px}.regla{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;position:relative;font-size:13px;line-height:1.45}.regla+.regla::before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:1px;background:var(--line)}
 .regla header{display:grid;gap:2px}.regla header b{font-size:14px;font-weight:600}.regla small{font-size:12px;color:var(--g-gray)}.regla>div{display:grid;gap:8px;align-content:start;justify-items:start}.regla>div>b{font-size:13px;font-weight:600}.regla .si>b,.regla .si svg{color:var(--st-ok)}.regla .no>b,.regla .no svg{color:var(--st-crit)}.regla .rl{gap:8px}.regla .nada{height:auto}
 .regla .ej{border-top:1px solid var(--line);padding-top:14px;justify-items:stretch}.regla .ej:empty{border:0}.regla .ej button{display:grid;gap:2px;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.regla .ej button:hover{text-decoration:underline;text-underline-offset:3px}
+.lr[data-lr="pcrg"]{--lc:minmax(0,1fr) auto}.lr.lr.lr[data-lr="pcrg"]{height:auto;min-height:56px;padding-block:8px}.gs>em{white-space:nowrap}@media (min-width:761px){.uno .list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.uno .list>.lr.lr.lr:nth-child(2){border-top:0}}.lr[data-lr="pcr1"]{--lc:minmax(0,1fr)}.lr:is([data-lr="pcrg"],[data-lr="pcr1"]) .tx span{font-size:13px;line-height:1.4;white-space:normal}.gs em{margin-left:auto;font-style:normal;font-size:12px;font-weight:400;color:var(--g-gray)}.rgf .cab select.btn.ancho{width:180px;min-width:0;text-overflow:ellipsis}
+@media (min-width:761px){.bd.par.tres.tres{grid-template-columns:repeat(3,minmax(0,1fr))}}.bd.par.uno.uno{grid-template-columns:minmax(0,1fr)}
 .pc-enc{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}.card .pc-enc>.lr.lr.lr:nth-child(-n+2){border-top:0}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) auto}
 @media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
 @media (max-width:1000px){.reglas,.pc-enc{grid-template-columns:minmax(0,1fr)}.reglas{display:block}.regla{display:grid;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.regla+.regla::before{content:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
