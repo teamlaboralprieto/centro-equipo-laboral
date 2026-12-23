@@ -3788,7 +3788,7 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   // Inicio: seleccionar encargos o vencidos, y elegir qué muestran los recuadros de abajo
   if (d.pick) { const [k, ref] = d.pick.split('|'); S.sel[k][t.checked ? 'add' : 'delete'](ref); const b = document.querySelector(`[data-pickgo="${k}"]`); if (b) b.disabled = !S.sel[k].size; return; }
-  const pKey = { 'p-ord': 'pord', 'p-view': 'view' }[t.id]; if (pKey) { S[pKey] = t.value; render(); document.getElementById(t.id)?.focus(); return; }
+  
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (d.perm) { const [pid, k] = d.perm.split(':'); S.perm[pid] = S.perm[pid] || {}; S.perm[pid][k] = t.checked ? 1 : 0; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `${t.checked ? 'Dio' : 'Quitó'} el permiso «${PERMS.find(x => x[0] === k)[1]}» a ${P(pid).name}` }); render(); return toast(`${P(pid).name}: ${t.checked ? 'ahora tiene' : 'ya no tiene'} el permiso «${PERMS.find(x => x[0] === k)[1]}»`); }
   if (d.prof) { S.prof[d.prof] = t.value; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `Cambió el perfil de ${P(d.prof).name} a ${PROF[t.value]}` }); render(); return toast(`${P(d.prof).name} ahora tiene el perfil ${PROF[t.value]}`); }
@@ -3873,7 +3873,7 @@ document.addEventListener('submit', e => {
     if (who !== me()) notify(who, `${P(me()).name} te encargó «${v('title')}»`, 'pendientes');
     if (v('del')) S.toDel = S.toDel.filter(x => x.id !== +v('del'));
     if (S.page === 'carga') { dlg.close(); render(); return toast(who === me() ? 'Pendiente guardado' : `Encargado a ${P(who).name}. Lo ves en Encargos`); }
-    dlg.close(); if (who !== me()) { S.page = 'pendientes'; S.view = 'equipo'; } else S.page = 'pendientes';
+    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'evento' : type === 'comercial' ? 'administrativo' : type; S.pv[c] = who === me() ? 'mios' : 'equipo'; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
     history.replaceState(null, '', '#pendientes'); render(); return toast(who === me() ? 'Pendiente guardado' : `Pendiente asignado a ${P(who).name}`);
   }
   if (f.id === 'f-abs') {
@@ -4200,7 +4200,7 @@ async function entrar() {
     await cargar();
     const yo = TEAM.find(t => t.mail === String(SES.user && SES.user.email || '').toLowerCase());
     if (!yo) return salir('Tu correo no está en la lista del equipo. Pide a quien administra usuarios que te agregue.');
-    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.filter = 'todos';
+    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.pv = {}; S.pf = {}; S.filter = 'todos';
     [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
     db('rpc/marcar_ingreso', { method: 'POST', body: {} }).catch(() => {});
     S.page = (location.hash.slice(1) && location.hash.slice(1) !== 'ingreso') ? location.hash.slice(1) : 'inicio';
@@ -5182,22 +5182,33 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
   .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 96px 112px;cursor:pointer}
-  .lr.lr.lr[data-lr="mis"]:hover b{text-decoration:underline;text-underline-offset:3px}
+  .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px 104px;cursor:pointer}
+  .lr.lr.lr[data-lr="mis"]:hover .tx b{text-decoration:underline;text-underline-offset:3px}
   .lr[data-lr="mis"]>.time.crit{color:var(--st-crit)!important}.lr[data-lr="mis"]>.time.warn{color:var(--st-warn)!important}
-  .lr[data-lr="mis"]>.c-fin{justify-self:end;text-align:right}.lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
+  .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
   .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
-  .c-sub .pillbtn{margin:0;width:92px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
-  .pc-otro .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 64px}.pc-otro .lr.lr.lr>:is(.c-sub,.c-opt){display:none!important}
-  .pc-todo .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 112px 128px 72px}
-  .pc-evento .lr.lr.lr>.c-fin:empty{display:none}
-  .list .evsub{padding:2px 0 12px 110px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
+  .c-sub .pillbtn{margin:0;width:58px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
+  .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}.pend.con-fin{height:max(660px,calc(100vh - 180px))}
+  .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}.pend>.pc-evento{grid-row:1/3}
+  .pend .cab{flex:none;gap:6px 12px}.pend .cab>.filtros{grid-column:2;grid-row:2;display:flex;gap:8px;justify-content:flex-end}.pend .cab .conector{grid-column:1;grid-row:2}.pend .cab select.btn{min-width:0;width:126px}.pend .cab .filtros select.btn:nth-last-child(2){width:104px}.pend .cab>.btn{justify-self:end;width:126px;min-width:0;padding-inline:0}
+  .pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.c-sub{display:none!important}.pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
+  @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.tx{grid-column:span 2!important}}
+  .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin-right:-12px;padding-right:4px;position:relative}
+  .list .evsub{padding:2px 0 12px 108px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
   .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
-  .phead .cab-t select.btn{-webkit-appearance:none;appearance:none;height:32px;min-width:118px;padding-right:28px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:13px!important;cursor:pointer}
-  @media (max-width:1320px){.grid2.pend{grid-template-columns:minmax(0,1fr)}}
-  @media (max-width:760px){.pc-otro .lr.lr.lr>.tx,.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.lr.lr.lr[data-lr="mis"]>.c-opt{display:none!important}}`;
+  @media (max-width:1330px) and (min-width:761px){.pend .cab{column-gap:8px}.pend .cab .filtros select.btn:nth-last-child(2){width:100px;padding-inline:10px 22px!important}.pend .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px 72px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link)>.c-sub{display:none!important}}
+  @media (max-width:1100px){.pend.pend{display:flex;flex-direction:column;height:auto}.pend .list{max-height:470px}}
+  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;flex-wrap:wrap}.pend .cab .conector{grid-column:1/-1}}`;
   document.head.appendChild(css);
   const tabOf = t => { const k = kindOf(t); return k === 'gestion' ? 'evento' : k; };
+  // Recuadro de cada tipo: el plan comercial va junto a los administrativos
+  const CAJA = { evento: 'evento', asesoria: 'asesoria', administrativo: 'administrativo', comercial: 'administrativo' };
+  const claseEv = t => { if (t.origin === 'alegato') return 'ale'; const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && AUD.has(e.type) ? 'aud' : 'pla'; };
+  S.pv = {}; S.pf = {};
+  document.addEventListener('change', e => { const m = /^(pv|pf)-(\w+)$/.exec(e.target.id || ''); if (!m) return; S[m[1]][m[2]] = e.target.value; delete POS[m[2]]; render(); document.getElementById(e.target.id)?.focus(); });
+  // Al redibujar, cada listado queda en la misma altura en que estaba
+  const POS = {};
+  document.addEventListener('scroll', e => { const c = e.target.dataset && e.target.dataset.sc; if (c) POS[c] = e.target.scrollTop; }, true);
   const days = t => t.due ? Math.round((pd(t.due) - pd(TODAY)) / 864e5) : null;
   const evPri = t => { const n = days(t); return n === null ? 'sin' : n <= 2 ? 'alta' : n <= 7 ? 'media' : 'baja'; };
   const priOf = t => kindOf(t) === 'evento' ? evPri(t) : t.urg || 'sin';
@@ -5221,39 +5232,41 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const cuando = n === null ? 'Sin fecha' : n === 0 ? 'Hoy' : n > 0 && n <= 7 ? `${DIA[pd(t.due).getDay()]} ${pd(t.due).getDate()}` : short(t.due);
     const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key), k = kids.filter(x => x.done).length;
     // El contador va en su propia columna; al presionarlo se abre o se cierra la lista
-    const cont = lista ? `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : k === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${k} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${k}/${kids.length} listos${DOWN}</button>` : '';
+    const cont = lista ? `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : k === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${k} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${k}/${kids.length}${DOWN}</button>` : '';
     return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
       <button type="button" class="check ${t.done ? 'on' : t.prog ? 'prog' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button>
       <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
-      <span class="tx"><b>${esc(head)}</b><small>${team ? P(t.who).name + ' · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ' · ' + t.rit : ''}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
-      <span class="c-sub">${cont}</span><span class="c-opt">${typePill(t)}</span><span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev ? '' : urgCell(t)}</span></div>`
+      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small>${team ? P(t.who).name + ' · ' : ''}${t.rit ? t.rit + ' · ' : ''}${kindOf(t) === 'comercial' ? 'Plan comercial · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
+      <span class="c-sub">${cont}</span><span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span></div>`
       + (open ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : '');
   }
   const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
   pagePendientes = function () {
     limpiaKids();
-    const team = isSup() && S.view === 'equipo';
-    if (!S.pord) S.pord = 'dia';
-    const pool = team ? S.tasks.filter(t => !P(t.who).sup) : S.tasks.filter(t => t.who === me());
-    // Un pendiente de evento va debajo de su evento si el evento está en la lista
-    const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
-    const isKid = t => kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who);
-    const top = pool.filter(t => !isKid(t));
-    const vivos = top.filter(t => !t.done || doneToday(t));
-    const orden = (p, q) => (S.pord === 'pri' ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
-    const caja = (titulo, texto, boton, its, cls, vacio) => `<div class="card pc-${cls}">${cab(titulo, texto, boton)}${its.length ? `<div class="list agenda">${its.sort(orden).map(t => fila(t, team, cls + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</div>`;
-    const tipo = k => vivos.filter(t => tabOf(t) === k), agregar = k => cabBtn(`data-new-task="${k}"`, 'Agregar');
-    const cuerpo = `<div class="grid2 ini pend">
-      <div class="stack">${caja('Eventos judiciales', team ? 'Audiencias, plazos y alegatos de los asociados.' : 'Tus audiencias, plazos y alegatos, con sus subpendientes.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), tipo('evento'), 'evento', 'No hay eventos judiciales pendientes.')}</div>
-      <div class="stack">${caja('Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', agregar('asesoria'), tipo('asesoria'), 'otro', 'No hay pendientes de asesoría.')}
-        ${caja('Administrativos', 'Gestiones internas del equipo y la oficina.', agregar('administrativo'), tipo('administrativo'), 'otro', 'No hay pendientes administrativos.')}
-        ${caja('Plan comercial', 'Actividades comerciales que tomaste o te encargaron.', cabBtn('data-go="comercial"', 'Ver plan'), tipo('comercial'), 'otro', 'No hay actividades pendientes.')}</div></div>`;
-    const done = top.filter(t => t.done && !doneToday(t));
-    return `<div class="phead"><div><h1>${team ? 'Pendientes de los asociados' : 'Mis pendientes'}</h1></div>
-      <div class="tools cab-t">${isSup() ? cabSel('p-view', 'De quién ver los pendientes', [['mios', 'Míos'], ['equipo', 'De los asociados']], team ? 'equipo' : 'mios') : ''}${cabSel('p-ord', 'Cómo ordenar', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], S.pord)}
-        <button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
-    ${cuerpo}
-    ${done.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${done.map(t => fila(t, team, '')).join('')}</div></div></details>` : ''}`;
+    // Cada recuadro tiene sus propios filtros: de quién son los pendientes (solo supervisión) y uno según su función
+    const deQuien = c => isSup() && S.pv[c] === 'equipo' ? 'equipo' : 'mios';
+    const datos = c => {
+      const team = deQuien(c) === 'equipo', pool = team ? S.tasks.filter(t => !P(t.who).sup) : S.tasks.filter(t => t.who === me());
+      // Un pendiente de evento va debajo de su evento si el evento está en la lista
+      const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
+      return { team, top: pool.filter(t => CAJA[tabOf(t)] === c && !(kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who))) };
+    };
+    const orden = pri => (p, q) => (pri ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
+    const fin = [];
+    const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
+      const { team, top } = datos(c), f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
+      top.filter(t => t.done && !doneToday(t)).forEach(t => fin.push([t, team]));
+      const its = top.filter(t => (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
+      const filtros = `<div class="filtros">${isSup() ? cabSel('pv-' + c, 'De quién ver: ' + titulo, [['mios', 'Míos'], ['equipo', 'Asociados']], deQuien(c)) : ''}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`;
+      return `<section class="card pc-${c}">${cab(titulo, texto, boton + filtros)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, team, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
+    };
+    const cajas = caja('evento', 'Eventos judiciales', 'Audiencias, plazos y alegatos.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
+      + caja('asesoria', 'Asesoría', 'Consultas de clientes.', cabBtn('data-new-task="asesoria"', 'Agregar'), [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
+      + caja('administrativo', 'Administrativos', 'Internos y plan comercial.', cabBtn('data-new-task="administrativo"', 'Agregar'), [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
+    return `<div class="phead"><div><h1>Pendientes</h1></div>
+      <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
+    <div class="pend ${fin.length ? 'con-fin' : ''}">${cajas}</div>
+    ${fin.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${fin.map(([t, team]) => fila(t, team, '')).join('')}</div></div></details>` : ''}`;
   };
   // (Sin uso: lista de pendientes dentro del cartel del evento)
   const evPend = (ev, who) => {
@@ -5266,7 +5279,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const refreshEvPend = () => { const s = document.querySelector('[data-evpend]'); if (s) s.outerHTML = evPend(+s.dataset.evpend, s.dataset.evwho); };
   // El cartel del evento no repite sus pendientes: se ven y agregan debajo del evento en la lista
   const _rn = render;
-  render = function () { const r = _rn.apply(this, arguments); refreshEvPend(); return r; };
+  render = function () { const r = _rn.apply(this, arguments); refreshEvPend(); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); return r; };
   const evAdd = ev => {
     const i = document.getElementById('evp-title'), title = (i.value || '').trim(), e = EVENTS.find(x => x.id === ev);
     if (!title) { i.focus(); return toast('Escribe qué hay que hacer'); }
