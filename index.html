@@ -1147,7 +1147,7 @@ button.tl-bar.req { background: repeating-linear-gradient(135deg, var(--a) 0 6px
 .encrow { grid-template-columns: 24px minmax(200px, 2.2fr) minmax(150px, 1fr) 84px 84px minmax(110px, .8fr) 40px 96px minmax(140px, 1fr) 96px; gap: 14px; cursor: pointer; }
 .encrow .person { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .encrow .c2.crit { color: var(--crit); font-weight: 600; } .encrow .c2.warn { color: var(--warn); font-weight: 600; }
-@media (max-width: 1500px) { .encrow { grid-template-columns: 24px minmax(180px, 2fr) minmax(130px, 1fr) 84px minmax(100px, .8fr) 96px minmax(130px, 1fr) 96px; } .encrow > :nth-child(4), .encrow > :nth-child(7) { display: none; } }
+@media (max-width: 1500px) { .encrow { grid-template-columns: 24px minmax(180px, 2fr) minmax(130px, 1fr) 84px minmax(100px, .8fr) 96px minmax(130px, 1fr) 96px; } .encrow > :nth-child(3), .encrow > :nth-child(6) { display: none; } }
 .enc-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 0; }
 .enc-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; padding: 0 0 14px; position: relative; color: var(--ink-2); }
 .enc-steps li::before { content: ''; position: absolute; left: 6px; top: 14px; bottom: 0; width: 2px; background: var(--line); }
@@ -1701,21 +1701,21 @@ button.tl-bar:hover { background: #ECECEE !important; }
 .lr[data-lr="ctl"]      { --lc: 24px minmax(0, 1fr) 120px 56px 130px 120px 132px; }
 .lr[data-lr="bbdd"]     { --lc: 24px minmax(0, 1fr) 120px 56px 130px 120px; }
 .lr[data-lr="rec"]      { --lc: 24px minmax(0, 1fr) minmax(0, 170px) 130px 96px 140px; }
-.lr[data-lr="aprob"]    { --lc: 56px 96px minmax(0, 1fr) 32px 48px; }
-.lr[data-lr="test"]     { --lc: minmax(0, 1fr) 104px 64px 36px; }
+.lr[data-lr="aprob"]    { --lc: 48px 96px minmax(0, 1fr) 32px 72px; }
+.lr[data-lr="test"]     { --lc: minmax(0, 1fr) 104px 64px 58px; }
 .lr[data-lr="prox"]     { --lc: 90px 128px minmax(0, 1fr) 72px; }
 .lr[data-lr="solic"]    { --lc: 28px minmax(0, 1fr) 120px 40px 84px; }
 .lr[data-lr="horas"]    { --lc: minmax(0, 1fr) minmax(60px, 1fr) 80px 56px; }
 .lr[data-lr="fueq"]     { --lc: minmax(0, 1fr) 100px 100px 112px; }
-.lr[data-lr="porenc"]   { --lc: 24px minmax(0, 1fr) 74px 76px; }
-.lr[data-lr="segres"]   { --lc: 24px minmax(0, 1fr) 74px 72px 88px; }
-.lr[data-lr="porencv"]  { --lc: 24px minmax(0, 1fr) 76px 150px 48px minmax(0, 150px) 110px 118px; }
-.lr[data-lr="seg"]      { --lc: 24px minmax(0, 1fr) 120px minmax(0, 170px) 48px 150px 92px; }
+.lr[data-lr="porenc"]   { --lc: minmax(0, 1fr) 74px 76px; }
+.lr[data-lr="segres"]   { --lc: minmax(0, 1fr) 74px 72px 88px; }
+.lr[data-lr="porencv"]  { --lc: minmax(0, 1fr) 76px 150px 48px minmax(0, 150px) 110px 118px; }
+.lr[data-lr="seg"]      { --lc: minmax(0, 1fr) 120px minmax(0, 170px) 48px 150px 92px; }
 .lr[data-lr="choque"]   { --lc: 84px minmax(0, 1fr) 150px 110px 96px; }
 .lr[data-lr="doc"]      { --lc: minmax(0, 2fr) minmax(0, 1.1fr) 104px minmax(0, 1fr) 84px 76px; }
 .lr[data-lr="cat"]      { --lc: minmax(0, 1.3fr) minmax(60px, 1fr) 64px 40px minmax(0, 1fr); }
-.lr[data-lr="act"]      { --lc: 24px minmax(0, 1fr) 206px 110px 84px 96px; }
-.lr[data-lr="mov"]      { --lc: 24px minmax(0, 1fr) 160px 76px; }
+.lr[data-lr="act"]      { --lc: minmax(0, 1fr) 206px 110px 84px 96px; }
+.lr[data-lr="mov"]      { --lc: minmax(0, 1fr) 160px 76px; }
 .lr[data-lr="user"]     { --lc: minmax(0, 1fr) minmax(0, 170px) 140px 504px; }
 .lr[data-lr="hist"]     { --lc: 120px 72px minmax(0, 1fr); }
 @media (min-width: 761px) {
@@ -1762,7 +1762,7 @@ button.tl-bar:hover { background: #ECECEE !important; }
   }
   /* Seguimiento de encargos (resumen) en un cuadro angosto: columnas más justas */
   @container (max-width: 470px) {
-    .lr.lr.lr[data-lr="segres"] { --lc: 24px minmax(0, 1fr) 72px 66px 80px; column-gap: 10px !important; }
+    .lr.lr.lr[data-lr="segres"] { --lc: minmax(0, 1fr) 72px 66px 80px; column-gap: 10px !important; }
   }
 }
 /* Pantallas medianas: las tablas más anchas ocultan sus columnas secundarias para no ahogar el título */
@@ -1772,10 +1772,10 @@ button.tl-bar:hover { background: #ECECEE !important; }
   .lr[data-lr="bbdd"]    { --lc: 24px minmax(0, 1fr) 56px 110px 110px; }
   .lr.lr:is([data-lr="ctl"], [data-lr="bbdd"]) > :nth-child(3) { display: none !important; }
   .lr[data-lr="rec"]     { --lc: 24px minmax(0, 1fr) minmax(0, 130px) 100px 84px 120px; }
-  .lr[data-lr="porencv"] { --lc: 24px minmax(0, 1fr) 74px 48px 150px 118px; }
-  .lr.lr[data-lr="porencv"] > :is(:nth-child(4), :nth-child(6)) { display: none !important; }
-  .lr[data-lr="seg"]     { --lc: 24px minmax(0, 1fr) 110px minmax(0, 140px) 130px 92px; }
-  .lr.lr[data-lr="seg"] > :nth-child(5) { display: none !important; }
+  .lr[data-lr="porencv"] { --lc: minmax(0, 1fr) 74px 48px 150px 118px; }
+  .lr.lr[data-lr="porencv"] > :is(:nth-child(3), :nth-child(5)) { display: none !important; }
+  .lr[data-lr="seg"]     { --lc: minmax(0, 1fr) 110px minmax(0, 140px) 130px 92px; }
+  .lr.lr[data-lr="seg"] > :nth-child(4) { display: none !important; }
 }
 @media (max-width: 760px) {
   .lr.lr.lr { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 10px; height: auto; max-height: none; }
@@ -1789,7 +1789,7 @@ button.tl-bar:hover { background: #ECECEE !important; }
    PLAN COMERCIAL · FICHAS POR PERSONA: mismo lenguaje que los demás cuadros
    ===================================================================== */
 .lr[data-lr="otros"] { --lc: minmax(0, 1fr) 96px 40px; }
-.lr[data-lr="pact"] { --lc: 24px minmax(0, 1fr) 74px; }
+.lr[data-lr="pact"] { --lc: minmax(0, 1fr) 74px; }
 /* Fichas angostas: tres por vista, todas con la misma estructura y alto natural */
 .people-grid { align-items: stretch !important; gap: 16px; }
 .people-grid > .person-card { flex: 0 0 max(320px, calc((100% - 32px) / 3)) !important; display: grid !important; gap: 0 !important; padding: 16px !important; align-content: start; }
@@ -2019,7 +2019,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
 .com small { font-size: 12px; color: var(--ink-2); }
-.lr[data-lr="ini"] { --lc: 92px minmax(0, 1fr) 128px 84px; cursor: pointer; }
+.lr[data-lr="ini"] { --lc: 96px minmax(0, 1fr) 126px 80px; cursor: pointer; }
 .lr[data-lr="ini"]:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .lr[data-lr="ini"] > .c-fin { justify-self: end; text-align: right; font-size: var(--fs-cell); font-weight: 500; color: var(--g-gray); }
 /* Casilla para seleccionar: va junto a la fecha, dentro de la primera columna, para que las cuatro columnas sigan alineadas */
@@ -2079,6 +2079,33 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
   .ini .lr[data-lr="ini"] > .c-opt { display: none; }
   .ini .lr.lr.lr > .tx { flex: 1 1 40%; }
 }
+
+/* Controles: un solo botón, un solo selector, una sola lista desplegable, una sola flecha y una sola casilla */
+.seg { height: 28px; flex: none; max-width: 100%; }
+.seg button { padding: 0 14px; font-size: 13px; line-height: 26px; }
+.seg button[aria-selected="true"] { background: var(--sunk); color: var(--ink); }
+.seg:has(> :nth-child(3)) { overflow-x: auto; scrollbar-width: none; }
+.panel-bar > .seg { align-self: center; } .panel-bar:has(> .seg) { padding-top: 12px; padding-bottom: 12px; }
+.bell.btn.iconbtn { width: 34px; height: 34px; min-width: 34px; } .bell.btn.iconbtn svg { width: 16px; height: 16px; }
+.opt > .ico { width: 14px; height: 14px; border-radius: 0; background: currentColor; }
+.phead .btn, .card .btn:not(.iconbtn), .panel .btn:not(.iconbtn), .cab .btn:not(.iconbtn) { height: 28px; padding-top: 0; padding-bottom: 0; font-size: 12px; justify-content: center; }
+.btn.iconbtn { width: 28px; height: 28px; min-width: 28px; padding: 0; }
+.btn.iconbtn svg, .btn.iconbtn .ico { width: 14px; height: 14px; }
+select.input { -webkit-appearance: none; appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; background-size: 13px; cursor: pointer; }
+select.input.sm { height: 28px; padding: 0 28px 0 12px; border-radius: 99px; font-size: 12px; font-weight: 600; background-position: right 10px center; }
+.ico.chev { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); width: 13px; height: 13px; color: var(--g-gray); }
+/* Los accesos que eran textos azules pasan a ser botones; «Deshacer» y los textos dentro de una frase no cambian */
+:is(.card > h2, .card > h2 > span, .lr > .end, .pc-head, .chips, .userrow, .li) .link:not([data-toggle]), .lr > .link, .dlg .link[data-gobbdd] { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 11px; border: 1px solid var(--line-2, var(--line)); border-radius: 99px; background: #FFFFFF; color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+:is(.card > h2, .lr, .pc-head, .chips, .li) .link:not([data-toggle]):hover { background: var(--hover, #F4F4F5); }
+/* Opciones de los formularios: la elegida en gris, igual que en el selector */
+.opt, .opt:has(input:checked) { border: 1px solid var(--line-2, var(--line)); box-shadow: none; color: var(--ink-2); font-weight: 600; }
+.opt:has(input:checked) { background: var(--sunk); color: var(--ink); }
+.encfilt { align-items: center !important; padding: 4px 0 12px !important; }
+/* Casillas */
+.check, .evsub-i.evsub-i .check, .pick input { width: 20px; height: 20px; border: 1.5px solid #C4C4C9; border-radius: 6px; }
+.pick { padding: 7px; margin: -7px; }
+.lines > .pill.neutral { color: var(--st-neutral); }
+@media (max-width: 760px) { .btn.iconbtn { width: 34px; height: 34px; min-width: 34px; } .seg button { padding: 0 11px; } }
 </style>
 
 <header class="top">
@@ -2330,8 +2357,7 @@ function ponAnio(y) {
 }
 // Encargados según el Word de ese año; si no los trae, los de siempre
 const encargados = () => { const p = S.planes.find(x => x.anio === S.anio), m = new Map(); (p ? p.encargados : []).forEach(([t, s]) => m.set(t, [...(m.get(t) || []), s])); return m.size ? [...m].map(([t, l]) => [t, l.join(' / ')]) : ENCARGADOS; };
-const actChk = a => a.status === 'realizada' ? `<button type="button" class="check on" data-cact="${a.id}" aria-label="Realizada: ver ${esc(a.desc)}">${ic('check')}</button>` : `<button type="button" class="check" data-cact="${a.id}" aria-label="Pendiente: ver ${esc(a.desc)}">${ic('check')}</button>`;
-const actSt = a => a.enc ? (a.hecha ? ['Falta registrar', 'warn'] : a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta', 'warn'] : ['Por hacer', '']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'slate'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
+const actSt = a => a.enc ? (a.hecha ? ['Falta registrar', 'warn'] : a.date && a.date < TODAY ? ['Atrasada', 'crit'] : a.abierta ? ['Abierta', 'warn'] : ['Por hacer', '']) : a.status === 'realizada' ? ['Realizada', 'ok'] : a.asg ? [`Asignada a ${a.asg}${(a.acks || []).length ? ' · recibida' : ''}`, (a.acks || []).length ? 'ok' : 'neutral'] : a.date < TODAY ? ['Atrasada', 'crit'] : ['Próxima', ''];
 // Encargado de cada categoría (según los encargados del documento; el resto, los encargados del plan)
 const CAT_LEAD = { nws: 'CSS', rnk: 'CRB / VFM' };
 const catLead = k => CAT_LEAD[k] || 'CRB / BRG';
@@ -2403,7 +2429,7 @@ const I = {
   ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
 };
 const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
-const tabs = (key, items) => `<div class="tabs" role="tablist">${items.map(([v, l, n]) => `<button role="tab" data-set="${key}:${v}" aria-selected="${S[key] === v}">${l}${n !== undefined ? `<span>${n}</span>` : ''}</button>`).join('')}</div>`;
+const tabs = (key, items) => `<div class="seg tabs-s" role="tablist">${items.map(([v, l, n]) => `<button role="tab" data-set="${key}:${v}" aria-selected="${S[key] === v}">${l}</button>`).join('')}</div>`;
 const locked = (title, text) => `<div class="card locked">${ic('lock')}<h2>${title}</h2><p>${text}</p></div>`;
 
 /* ===== Navegación ===== */
@@ -2711,11 +2737,11 @@ function pageEquipo() {
       // 2. Seguimiento de lo que encargué (lo abierto, primero lo que va peor)
       const ord = { Vencido: 0, 'Sin acuso': 1, Recibido: 2, 'En curso': 3 };
       const enc = S.tasks.filter(t => t.by === me() && t.origin === 'asignado' && !t.done).sort((x, y) => ord[encSt(x)[0]] - ord[encSt(y)[0]] || (x.due || '9').localeCompare(y.due || '9'));
-      const encCard = `<section class="card"><h2>Seguimiento de encargos <button class="link" data-set="cgTab:encargos">Ver todos</button></h2><div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="check ${t.done ? 'on' : ''}" aria-hidden="true">${ic('check')}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(nomP(t.who))} · ${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'crit' : t.done ? '' : tonoFecha(t.due)}">${fecha(t.due)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
+      const encCard = `<section class="card"><h2>Seguimiento de encargos <button class="link" data-set="cgTab:encargos">Ver todos</button></h2><div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="tx"><b>${esc(t.title)}</b><small>${esc(nomP(t.who))} · ${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'crit' : t.done ? '' : tonoFecha(t.due)}">${fecha(t.due)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
       // 3. Lo que falta encargar, con la persona sugerida
       const todoL = S.toDel.filter(x => x.by === me()).sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
       const todoCard = `<section class="card"><h2>Por asignar <span class="pill ${todoL.length ? 'warn' : 'ok'}">${todoL.length}</span><button class="link" data-set="cgTab:encargos">Ver encargos</button></h2><div class="colrows">${todoL.map(x => { const sg = suggestFor(x.due);
-        return `<div class="colrow mtodorow lr" data-lr="porenc"><span class="check" aria-hidden="true">${ic('check')}</span><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}${sg ? ` · Sugerido: ${esc(nomP(sg[0].id))}` : ''}</small></span><span class="c2">${fecha(x.due)}</span><span class="end"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
+        return `<div class="colrow mtodorow lr" data-lr="porenc"><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}${sg ? ` · Sugerido: ${esc(nomP(sg[0].id))}` : ''}</small></span><span class="c2">${fecha(x.due)}</span><span class="end"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
       // 4. Quién no está disponible esta semana y la próxima (para no encargarle)
       const nxtFri = add(fri, 7), away = S.abs.filter(a => a.type !== 'teletrabajo' && a.from <= nxtFri && a.to >= mon && a.req !== 'rechazada').sort((x, y) => x.from.localeCompare(y.from));
       const back = a => { let d = add(a.to, 1); while ([0, 6].includes(pd(d).getDay())) d = add(d, 1); return d; };
@@ -2742,7 +2768,7 @@ function pageEquipo() {
       const mine = S.toDel.filter(x => x.by === me()).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
       const wkL = k => WK.find(w => w[0] === k);
       const todo = `<section class="card"><h2>Por asignar <span class="pill ${mine.length ? 'warn' : 'ok'}">${mine.length}</span><button class="btn sm" data-todel-new>${ic('plus')}Agregar</button></h2><div class="colrows">${mine.map(x => { const sg = suggestFor(x.due), w = wkL(x.wk);
-        return `<div class="colrow delrow lr" data-lr="porencv"><span class="check" aria-hidden="true">${ic('check')}</span><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}</small></span><span class="c2">${fecha(x.due)}</span><span><span class="pill cat" style="--c:${w[2]}">${w[1]}</span></span><span class="c2 num">${fmtH(x.hours)}</span><span class="c2">${esc(x.src || '')}</span><span class="c1">${sg ? 'Sugerido: ' + nomP(sg[0].id) : ''}</span><span class="dacts"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button><button class="btn iconbtn" data-todel-del="${x.id}" aria-label="Quitar ${esc(x.title)}">×</button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
+        return `<div class="colrow delrow lr" data-lr="porencv"><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}</small></span><span class="c2">${fecha(x.due)}</span><span><span class="pill cat" style="--c:${w[2]}">${w[1]}</span></span><span class="c2 num">${fmtH(x.hours)}</span><span class="c2">${esc(x.src || '')}</span><span class="c1">${sg ? 'Sugerido: ' + nomP(sg[0].id) : ''}</span><span class="dacts"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button><button class="btn iconbtn" data-todel-del="${x.id}" aria-label="Quitar ${esc(x.title)}"><i class="ico x"></i></button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
       // Trabajo que cae en días de ausencia: hay que reasignarlo
       const clash = S.tasks.filter(t => !t.done && t.who && t.due && t.due >= TODAY && t.due <= add(fri, 7) && dayCap(t.who, t.due) === 0).sort((a, b) => a.due.localeCompare(b.due));
       const clashCard = clash.length ? `<section class="card"><h2>Cae en ausencias o feriados <span class="pill crit">${clash.length}</span></h2><div class="colrows">${clash.map(t => `<div class="colrow clashrow lr" data-lr="choque"><span class="c2">${fecha(t.due)}</span><span class="tx"><b>${esc(t.origin === 'bbdd' ? t.client : t.title)}</b><small>${esc(t.origin === 'bbdd' ? t.title : t.client)}</small></span><span class="c1">${nm(t.who)}</span><span class="c2">${porQueNo(t.who, t.due)}</span><span class="end"><button class="btn sm" data-reasg="${t.id}">Reasignar</button></span></div>`).join('')}</div></section>` : '';
@@ -2761,7 +2787,7 @@ function pageEquipo() {
         return t.done ? `Terminó ${short(t.doneAt || t.due)}` : r && (!t.progAt || r >= t.progAt) ? `Recordado ${r === TODAY ? 'hoy' : short(r)}` : t.prog ? `En curso desde ${short(t.progAt || t.at)}` : t.ack ? `Acusó recibo ${short(t.ackAt || t.at)}` : (days(t.at || TODAY, TODAY) ? `Sin respuesta hace ${days(t.at || TODAY, TODAY)} día${days(t.at || TODAY, TODAY) === 1 ? '' : 's'}` : 'Encargado hoy'); };
       const track = `<section class="card"><h2>Seguimiento de encargos</h2><div class="encfilt">${tabs('encF', F.map(([k, l]) => [k, l, k === 'todos' ? base.length : base.filter(t => encSt(t)[0] === k).length]))}${tools}</div>
         <div class="colrows">${shown.map(t => { const [sl, sc] = encSt(t);
-          return `<div class="colrow encrow lr" data-lr="seg" data-encdet="${t.id}" tabindex="0" role="button" aria-label="Ver el encargo ${esc(t.title)}"><span class="check ${t.done ? 'on' : ''}" aria-hidden="true">${ic('check')}</span>
+          return `<div class="colrow encrow lr" data-lr="seg" data-encdet="${t.id}" tabindex="0" role="button" aria-label="Ver el encargo ${esc(t.title)}">
             <span class="tx"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span>
             <span class="lines"><span class="${t.done ? '' : tonoFecha(t.due)}">${fecha(t.due)}</span>${t.due ? left(t) : ''}</span>
             <span class="person"><span class="c1">${nm(t.who)}</span></span>
@@ -2867,7 +2893,7 @@ function docRow(d, words = []) {
 function docBody() {
   const words = docWords(), list = docsMatching(null);
   const sorted = [...list].sort(S.dSort === 'recientes' ? (a, b) => b.date.localeCompare(a.date) : S.dSort === 'az' ? (a, b) => a.title.localeCompare(b.title) : (a, b) => b.star - a.star || b.uses - a.uses);
-  const chips = [...(S.dMine || []).map(k => `<button class="chip" aria-pressed="true" data-unmine="${k}" aria-label="Quitar filtro ${MINE_L[k]}">${MINE_L[k]} ✕</button>`), ...activeFacets().flatMap(f => S.dF[f].map(v => `<button class="chip" aria-pressed="true" data-unfacet="${f}|${esc(v)}" aria-label="Quitar filtro ${esc(facetLabel(f, v))}">${esc(facetLabel(f, v))} ✕</button>`))];
+  const chips = [...(S.dMine || []).map(k => `<button class="chip" aria-pressed="true" data-unmine="${k}" aria-label="Quitar filtro ${MINE_L[k]}">${MINE_L[k]} <i class="ico x"></i></button>`), ...activeFacets().flatMap(f => S.dF[f].map(v => `<button class="chip" aria-pressed="true" data-unfacet="${f}|${esc(v)}" aria-label="Quitar filtro ${esc(facetLabel(f, v))}">${esc(facetLabel(f, v))} <i class="ico x"></i></button>`))];
   const nf = chips.length;
   return `<div class="tools dtools"><button class="btn sm fbtn" data-dfilt aria-expanded="${S.dFiltOpen}">Filtros${nf ? ` (${nf})` : ''}</button></div>
     ${nf ? `<div class="chips">${chips.join('')}<button class="link" data-clearf>Limpiar filtros</button></div>` : ''}
@@ -2879,7 +2905,7 @@ function pageDocumentos() {
   const cnt = k => k === 'todos' ? S.docs.length : S.docs.filter(d => d.kind === k).length;
   return `<div class="phead"><div><h1>Documentos</h1></div>
       <div class="tools"><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
-    <section class="panel"><div class="panel-bar"><div class="tabs" role="tablist">${[['todos', 'Todos'], ...Object.entries(KINDS)].map(([k, l]) => `<button role="tab" data-dkind="${k}" aria-selected="${S.dKind === k}">${l}<span>${cnt(k)}</span></button>`).join('')}</div></div>
+    <section class="panel"><div class="panel-bar"><div class="seg tabs-s" role="tablist">${[['todos', 'Todos'], ...Object.entries(KINDS)].map(([k, l]) => `<button role="tab" data-dkind="${k}" aria-selected="${S.dKind === k}">${l}<span>${cnt(k)}</span></button>`).join('')}</div></div>
     <div class="panel-sub"><div class="search" style="max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar por nombre, cliente, RIT o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div>
 </div>
     <div id="doc-body" class="stack" style="gap:0">${docBody()}</div></section>`;
@@ -2937,7 +2963,6 @@ const health3 = p => p >= 75 ? 'ok' : p >= 40 ? 'warn' : 'crit';
 function actRow(a, words = []) {
   const c = CAT(a.cat), [st, sc] = actSt(a);
   return `<div class="drow crow2 lr" data-lr="act" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}">
-    ${actChk(a)}
     <span class="tx"><b>${hl(a.desc, words)}</b><small>${hl(cliL(a.client), words)}</small></span>
     <span><span class="pill ${PIL_C[c.pil]}">${c.name}</span></span>
     <span class="c2" title="${esc(a.who.map(nomLargo).join(', '))}">${hl(a.who.join(', '), words)}</span>
@@ -2946,7 +2971,7 @@ function actRow(a, words = []) {
   </div>`;
 }
 // Línea compacta para las tarjetas del resumen (como «Fuera hoy» o «Para hoy» en Mi día)
-const actLi = a => `<div class="colrow mvrow lr" data-lr="mov" data-cact="${a.id}" tabindex="0" role="button">${actChk(a)}<span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${esc(a.who.join(', '))}</small></span><span><span class="pill ${PIL_C[CAT(a.cat).pil]}">${CAT(a.cat).name}</span></span><span class="c2 ${a.status === 'realizada' || a.hecha ? '' : tonoFecha(a.date)}">${fecha(a.date)}</span></div>`;
+const actLi = a => `<div class="colrow mvrow lr" data-lr="mov" data-cact="${a.id}" tabindex="0" role="button"><span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${esc(a.who.join(', '))}</small></span><span><span class="pill ${PIL_C[CAT(a.cat).pil]}">${CAT(a.cat).name}</span></span><span class="c2 ${a.status === 'realizada' || a.hecha ? '' : tonoFecha(a.date)}">${fecha(a.date)}</span></div>`;
 function cFiltered() {
   const words = fold(S.cQ).trim().split(/\s+/).filter(Boolean);
   return S.cacts.filter(a => (S.cSt === 'todas' || a.status === S.cSt) && (S.cPil === 'todos' || CAT(a.cat).pil === +S.cPil) && (S.cCat === 'todos' || a.cat === S.cCat)
@@ -3066,7 +3091,7 @@ function cPeople() {
   const key = info.filter(() => true).sort((a, b) => !!b.role - !!a.role || b.done.length - a.done.length);
   const rest = info.filter(p => !key.includes(p)).sort((a, b) => b.done.length - a.done.length);
   // Filas de la ficha: casilla · actividad (cliente · categoría) · fecha, hasta tres por sección
-  const mini = (list, empty) => list.length ? `<div class="colrows">${list.slice(0, 3).map(a => `<div class="colrow pcrow lr" data-lr="pact" data-cact="${a.id}" tabindex="0" role="button">${actChk(a)}<span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${CAT(a.cat).name}</small></span><span class="c2 num">${fecha(a.date)}</span></div>`).join('')}</div>` : `<p class="pc-empty">${empty}</p>`;
+  const mini = (list, empty) => list.length ? `<div class="colrows">${list.slice(0, 3).map(a => `<div class="colrow pcrow lr" data-lr="pact" data-cact="${a.id}" tabindex="0" role="button"><span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${CAT(a.cat).name}</small></span><span class="c2 num">${fecha(a.date)}</span></div>`).join('')}</div>` : `<p class="pc-empty">${empty}</p>`;
   const sec = (label, list, empty) => `<section class="pc-sec"><h3>${label} <span class="pill">${list.length}</span></h3>${mini(list, empty)}</section>`;
   // Ficha: encabezado como los demás cuadros, descripción, cifras, categorías y tres listas
   const card = p => { const tm = TEAM.find(t => t.code === p.w);
@@ -3501,7 +3526,7 @@ function pageConfig() {
     </div>
     <section class="card dtcard"><h2>Tipos de documento</h2><p class="muted">Las opciones que aparecen al registrar un documento, en el mismo orden.</p>
       <div class="dtcols">${Object.entries(KINDS).map(([k, l]) => `<div class="dtcol"><h3>${l} <span class="pill">${DOCTYPES[k].length}</span></h3>
-        <div class="dtlist">${DOCTYPES[k].map((x, i) => `<div class="dtrow"><span>${esc(x)}</span><button type="button" class="dtx" data-deldt="${k}:${i}" aria-label="Quitar ${esc(x)}" title="Quitar">×</button></div>`).join('')}</div>
+        <div class="dtlist">${DOCTYPES[k].map((x, i) => `<div class="dtrow"><span>${esc(x)}</span><button type="button" class="dtx" data-deldt="${k}:${i}" aria-label="Quitar ${esc(x)}" title="Quitar"><i class="ico x"></i></button></div>`).join('')}</div>
         <form class="dtadd" id="f-cfg-d-${k}"><input type="hidden" name="k" value="${k}"><input class="input" name="n" required placeholder="Nuevo tipo" aria-label="Nuevo tipo de ${l}"><button class="btn">Agregar</button></form></div>`).join('')}</div></section>
     </div>`;
 }
@@ -4909,7 +4934,7 @@ const NCOL = ['amarillo', 'verde', 'azul', 'rosa'];
 const notasCard = () => `<div class="card" id="notas-card">${cab('Mis notas', 'Anota tus recordatorios. Solo tú los ves.', S.notas ? cabBtn('data-notanew', 'Nueva nota') : '')}
   ${!S.notas ? '<div class="empty">Las notas aún no están activadas.</div>' : !S.notas.length ? '<div class="empty">Anota aquí lo que no quieres olvidar.</div>'
   : `<div class="notas">${S.notas.map(n => `<div class="nota ${NCOL.includes(n.color) ? n.color : 'amarillo'}" data-nota="${n.id}"><textarea aria-label="Nota" placeholder="Escribe tu nota…" data-notatx="${n.id}">${esc(n.texto)}</textarea>
-    <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Eliminar nota" aria-label="Eliminar nota">✕</button></footer></div>`).join('')}</div>`}</div>`;
+    <footer><button type="button" class="dot ${NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]}" data-notacol="${n.id}" title="Cambiar color" aria-label="Cambiar color" style="background:${{ amarillo: '#F5DE7A', verde: '#9ED9AA', azul: '#9CC2F5', rosa: '#F2A9C8' }[NCOL[(NCOL.indexOf(n.color) + 1) % NCOL.length]]}"></button><span>${n.actualizado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(n.actualizado_en)) : ''}</span><button type="button" data-notadel="${n.id}" title="Eliminar nota" aria-label="Eliminar nota"><i class="ico x"></i></button></footer></div>`).join('')}</div>`}</div>`;
 const NOTA_T = {};
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-notatx]'); if (!t) return;
@@ -5003,7 +5028,7 @@ function futDialog(a) {
     <div class="two"><div class="field" id="fu-fdue"><label for="fu-date">Fecha</label><input class="input" type="date" id="fu-date" name="date" min="${TODAY}" value="${x.date || ''}"></div>
       <fieldset class="field" id="fu-furg"><legend>Urgencia</legend><div class="opts fut-urg">${urgOpts}</div></fieldset></div>
     <div class="field fut-pick"><label id="fu-ql">¿Quién la hace?</label>
-      <button type="button" class="input" data-futpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fu-ql"><span class="fut-txt" style="flex:1"></span><span class="muted" aria-hidden="true">▾</span></button>
+      <button type="button" class="input" data-futpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fu-ql"><span class="fut-txt" style="flex:1"></span><i class="ico chev" aria-hidden="true"></i></button>
       <div class="fut-list" hidden>${lista}</div>
       <small class="muted">Puedes marcar una, varias o todo el equipo: a cada una le queda como pendiente «Plan Comercial».</small></div>
     <div class="field" id="fu-cup" hidden><label for="fu-cupos">¿Cuántas personas pueden tomarla?</label><select class="input" id="fu-cupos" name="cupos">${Array.from({ length: Math.max(10, TEAM.length) }, (_, i) => i + 1).map(n => `<option value="${n}" ${(x.cupos || 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -5190,7 +5215,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const kidHTML = k => { const mine = k.who === me();
     return `<div class="evsub-i ${k.done ? 'dn' : ''}">
       <button type="button" class="check ${k.done ? 'on' : ''}" data-toggle="${k.id}" aria-pressed="${k.done}" aria-label="${k.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(k.title)}" ${mine ? '' : 'disabled'}>${ic('check')}</button>
-      <span class="evsub-t" ${mine ? `data-evsubed="${k.id}" title="Clic para corregir"` : ''}>${esc(k.title)}</span>${mine ? `<button type="button" class="evsub-x" data-evsubdel="${k.id}" aria-label="Quitar ${esc(k.title)}" title="Quitar">×</button>` : ''}</div>`; };
+      <span class="evsub-t" ${mine ? `data-evsubed="${k.id}" title="Clic para corregir"` : ''}>${esc(k.title)}</span>${mine ? `<button type="button" class="evsub-x" data-evsubdel="${k.id}" aria-label="Quitar ${esc(k.title)}" title="Quitar"><i class="ico x"></i></button>` : ''}</div>`; };
   const newRow = ev => `<div class="evsub-new"><span class="box"></span><input data-evsubin="${ev}" placeholder="Escribe un subpendiente y presiona Enter" aria-label="Agregar un subpendiente a este evento"></div>`;
   const EXP = new Set();   // listas abiertas: se abren solo al presionar su contador
   const DOWN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
@@ -5320,7 +5345,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const hayC = S.dCli !== 'todos' || cl.some(c => c[0]);
     return `<div class="dtp"><aside aria-label="Tipos de documento">${grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => { const k = n(t); return `<button type="button" class="dtp-i ${k ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}"><span>${esc(nomTipo(t))}</span><small>${k}</small></button>`; }).join('')}`).join('')}</aside>
       <div class="dtp-m"><select class="input dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))} (${n(t)})</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>
-      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${S.dCli !== 'todos' ? `<button type="button" class="chip" data-dcli="todos" aria-pressed="true" aria-label="Quitar el filtro de cliente">${esc(S.dCli || 'Sin cliente')} ✕</button>` : ''}${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
+      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${S.dCli !== 'todos' ? `<button type="button" class="chip" data-dcli="todos" aria-pressed="true" aria-label="Quitar el filtro de cliente">${esc(S.dCli || 'Sin cliente')} <i class="ico x"></i></button>` : ''}${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
       ${jui.length ? `<div class="dtp-f"><span>Tipo de juicio</span><span class="dtp-j">${['todos', ...jui].map(p => `<button type="button" class="chip" data-djui="${p}" aria-pressed="${S.dJui === p}">${p === 'todos' ? 'Todos' : `${p} ${enT.filter(d => okC(d) && d.proc === p).length}`}</button>`).join('')}</span></div>` : ''}
       ${T === 'sin' ? '<div class="notice info dtp-n">Estos documentos tienen un tipo que ya no existe. Abre su ficha y usa «Editar» para elegir el nuevo.</div>' : ''}
       ${list.length || hayC ? `<div class="dtp-row hd"><span>Nombre</span>${hayC ? cab(cl, enT.filter(okJ).length) : '<span>Cliente</span>'}<span>Autor</span><span>Fecha</span><span></span></div>` : ''}
