@@ -1706,7 +1706,7 @@ button.tl-bar:hover { background: #ECECEE !important; }
 .lr[data-lr="prox"]     { --lc: 90px 128px minmax(0, 1fr) 72px; }
 .lr[data-lr="solic"]    { --lc: 28px minmax(0, 1fr) 120px 40px 84px; }
 .lr[data-lr="horas"]    { --lc: minmax(0, 1fr) minmax(60px, 1fr) 80px 56px; }
-.lr[data-lr="fueq"]     { --lc: minmax(0, 1fr) 100px 100px 112px; }
+.lr[data-lr="fueq"]     { --lc: 56px minmax(0, 1fr) 100px 118px; }
 .lr[data-lr="porenc"]   { --lc: minmax(0, 1fr) 74px 76px; }
 .lr[data-lr="segres"]   { --lc: minmax(0, 1fr) 74px 72px 88px; }
 .lr[data-lr="porencv"]  { --lc: minmax(0, 1fr) 76px 150px 48px minmax(0, 150px) 110px 118px; }
@@ -2106,6 +2106,20 @@ select.input.sm { height: 28px; padding: 0 28px 0 12px; border-radius: 99px; fon
 .pick { padding: 7px; margin: -7px; }
 .lines > .pill.neutral { color: var(--st-neutral); }
 @media (max-width: 760px) { .btn.iconbtn { width: 34px; height: 34px; min-width: 34px; } .seg button { padding: 0 11px; } }
+
+/* Recuadros, filas y espaciados: mismo encabezado, mismo margen y misma altura de fila en todas las páginas */
+.pcab { padding: 14px 16px 0; } .pcab .cab { border-bottom: 1px solid var(--g-line, var(--line)); }
+.dtp-h { flex-wrap: wrap; row-gap: 2px !important; } .dtp-h .conector { flex-basis: 100%; }
+.cab .tools { padding: 0; gap: 8px; } .cab select.input.sm { min-width: 118px; }
+.card > .cab + :is(.stack, .chips, .two, .cgrid, .enc-grid, .dtcols) { margin-top: 2px; }
+.cfgrow { min-height: 56px; padding: 0 !important; border-top: 1px solid var(--g-line, var(--line)); align-items: center; }
+form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { gap: 0 !important; margin-top: 0 !important; } form.stack:has(> .cfgrow) > .tools { padding-top: 12px; border-top: 1px solid var(--g-line, var(--line)); }
+.pm-rows > .lr.lr.lr:first-child { border-top: 0; } .encfilt.encfilt { margin-top: 0; } .encfilt > .tools { padding: 0 !important; }
+.pc-cats > span:last-child { flex-wrap: wrap; row-gap: 4px !important; }
+@media (min-width: 761px) {
+  .card .list:not(.prose) > .li:not(.pilrow) { min-height: 56px; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; }
+  .lr .permset { gap: 4px 8px !important; } .lr .permset .permchk { height: 23px; padding: 0 10px !important; align-items: center; }
+}
 </style>
 
 <header class="top">
@@ -2730,23 +2744,23 @@ function pageEquipo() {
     let body = '';
     if (S.cgTab === 'resumen') {
       // 1. Horas de la semana contra lo disponible
-      const hrsCard = `<section class="card"><h2>Horas de la semana</h2><div class="colrows">${people.map(p => { const x = ST[p.id];
+      const hrsCard = `<section class="card">${cab('Horas de la semana', 'Horas asignadas a cada persona esta semana, sobre las que tiene disponibles.')}<div class="colrows">${people.map(p => { const x = ST[p.id];
         return `<div class="colrow sumrow lr" data-lr="horas" data-cargo="${p.id}" tabindex="0" role="button"><span class="person"><span class="tx"><b>${nm(p.id)}</b></span></span>
           <span class="sbar" aria-hidden="true"><i class="${x.lv[0]}" style="width:${Math.min(100, x.cap ? x.hrs / x.cap * 100 : x.hrs ? 100 : 0)}%"></i></span>
           <span class="c1 num">${x.cap ? `${x.hrs} de ${x.cap} h` : `${x.hrs} h`}</span><span><span class="pill ${x.lv[0]}">${x.lv[1]}</span></span></div>`; }).join('')}</div></section>`;
       // 2. Seguimiento de lo que encargué (lo abierto, primero lo que va peor)
       const ord = { Vencido: 0, 'Sin acuso': 1, Recibido: 2, 'En curso': 3 };
       const enc = S.tasks.filter(t => t.by === me() && t.origin === 'asignado' && !t.done).sort((x, y) => ord[encSt(x)[0]] - ord[encSt(y)[0]] || (x.due || '9').localeCompare(y.due || '9'));
-      const encCard = `<section class="card"><h2>Seguimiento de encargos <button class="link" data-set="cgTab:encargos">Ver todos</button></h2><div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="tx"><b>${esc(t.title)}</b><small>${esc(nomP(t.who))} · ${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'crit' : t.done ? '' : tonoFecha(t.due)}">${fecha(t.due)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
+      const encCard = `<section class="card">${cab('Seguimiento de encargos', 'Lo que encargaste al equipo, con su fecha y su estado.', `<button class="btn sm" data-set="cgTab:encargos">Ver todos</button>`)}<div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="tx"><b>${esc(t.title)}</b><small>${esc(nomP(t.who))} · ${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'crit' : t.done ? '' : tonoFecha(t.due)}">${fecha(t.due)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
       // 3. Lo que falta encargar, con la persona sugerida
       const todoL = S.toDel.filter(x => x.by === me()).sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
-      const todoCard = `<section class="card"><h2>Por asignar <span class="pill ${todoL.length ? 'warn' : 'ok'}">${todoL.length}</span><button class="link" data-set="cgTab:encargos">Ver encargos</button></h2><div class="colrows">${todoL.map(x => { const sg = suggestFor(x.due);
+      const todoCard = `<section class="card">${cab('Por asignar', 'Pendientes que creaste y que aún no tienen responsable.', `<button class="btn sm" data-set="cgTab:encargos">Ver encargos</button>`)}<div class="colrows">${todoL.map(x => { const sg = suggestFor(x.due);
         return `<div class="colrow mtodorow lr" data-lr="porenc"><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}${sg ? ` · Sugerido: ${esc(nomP(sg[0].id))}` : ''}</small></span><span class="c2">${fecha(x.due)}</span><span class="end"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
       // 4. Quién no está disponible esta semana y la próxima (para no encargarle)
       const nxtFri = add(fri, 7), away = S.abs.filter(a => a.type !== 'teletrabajo' && a.from <= nxtFri && a.to >= mon && a.req !== 'rechazada').sort((x, y) => x.from.localeCompare(y.from));
       const back = a => { let d = add(a.to, 1); while ([0, 6].includes(pd(d).getDay())) d = add(d, 1); return d; };
-      const awayCard = `<section class="card"><h2>Fuera estas dos semanas <span class="pill">${away.length}</span></h2><div class="colrows">${away.map(a => `<div class="colrow awayrow lr" data-lr="fueq"><span class="person"><span class="tx"><b>${nm(a.who)}</b></span></span><span><span class="pill ${absPill(a.type)}">${a.part ? '½ ' : ''}${ABS[a.type]}</span></span><span class="c2">${a.from === a.to ? short(a.from) : `${short(a.from)} – ${short(a.to)}`}</span><span class="c1">${a.from <= TODAY && a.to >= TODAY ? 'Vuelve ' + fecha(back(a)) : a.from > fri ? 'Próxima semana' : 'Desde ' + fecha(a.from)}</span></div>`).join('') || '<div class="empty">Todo el equipo está disponible.</div>'}</div></section>`;
-      body = `<div class="cg-sum2"><div class="cg-side">${hrsCard.replace('<h2>Horas de la semana</h2>', '<h2>Carga de la semana</h2>')}${awayCard}</div><div class="cg-side">${todoCard}${encCard}</div></div>`;
+      const awayCard = `<section class="card">${cab('Fuera estas dos semanas', 'Ausencias de esta semana y la próxima, sin contar teletrabajo.')}<div class="colrows">${away.map(a => `<div class="colrow awayrow lr" data-lr="fueq"><span class="person"><span class="tx"><b>${nm(a.who)}</b></span></span><span><span class="pill ${absPill(a.type)}">${a.part ? '½ ' : ''}${ABS[a.type]}</span></span><span class="c2">${a.from === a.to ? short(a.from) : `${short(a.from)} – ${short(a.to)}`}</span><span class="c1">${a.from <= TODAY && a.to >= TODAY ? 'Vuelve ' + fecha(back(a)) : a.from > fri ? 'Próxima semana' : 'Desde ' + fecha(a.from)}</span></div>`).join('') || '<div class="empty">Todo el equipo está disponible.</div>'}</div></section>`;
+      body = `<div class="cg-sum2"><div class="cg-side">${hrsCard.replace('Horas de la semana</h2>', 'Carga de la semana</h2>')}${awayCard}</div><div class="cg-side">${todoCard}${encCard}</div></div>`;
     } else if (S.cgTab === 'personas') {
       const item = t => { const bb = t.origin === 'bbdd' || t.origin === 'alegato';
         return `<div class="wk-it" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(bb ? t.client : t.title)}"><span class="tx"><b>${esc(bb ? t.client : t.title)}</b><small>${typePill(t)}${!bb && t.client && t.client !== 'Sin cliente' ? `<span class="wk-cl"> · ${esc(t.client)}</span>` : ''}</small></span>${when(t)}<span class="c2 num">${fmtH(t.hours)}</span></div>`; };
@@ -2767,11 +2781,11 @@ function pageEquipo() {
       // Por asignar: lo que aún no se encarga, con la persona sugerida
       const mine = S.toDel.filter(x => x.by === me()).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
       const wkL = k => WK.find(w => w[0] === k);
-      const todo = `<section class="card"><h2>Por asignar <span class="pill ${mine.length ? 'warn' : 'ok'}">${mine.length}</span><button class="btn sm" data-todel-new>${ic('plus')}Agregar</button></h2><div class="colrows">${mine.map(x => { const sg = suggestFor(x.due), w = wkL(x.wk);
+      const todo = `<section class="card">${cab('Por asignar', 'Pendientes que creaste y que aún no tienen responsable.', `<button class="btn sm" data-todel-new>${ic('plus')}Agregar</button>`)}<div class="colrows">${mine.map(x => { const sg = suggestFor(x.due), w = wkL(x.wk);
         return `<div class="colrow delrow lr" data-lr="porencv"><span class="tx"><b>${esc(x.title)}</b><small>${esc(x.client)}</small></span><span class="c2">${fecha(x.due)}</span><span><span class="pill cat" style="--c:${w[2]}">${w[1]}</span></span><span class="c2 num">${fmtH(x.hours)}</span><span class="c2">${esc(x.src || '')}</span><span class="c1">${sg ? 'Sugerido: ' + nomP(sg[0].id) : ''}</span><span class="dacts"><button class="btn sm primary" data-encargar="${x.id}">Asignar</button><button class="btn iconbtn" data-todel-del="${x.id}" aria-label="Quitar ${esc(x.title)}"><i class="ico x"></i></button></span></div>`; }).join('') || '<div class="empty">No tienes nada pendiente por asignar.</div>'}</div></section>`;
       // Trabajo que cae en días de ausencia: hay que reasignarlo
       const clash = S.tasks.filter(t => !t.done && t.who && t.due && t.due >= TODAY && t.due <= add(fri, 7) && dayCap(t.who, t.due) === 0).sort((a, b) => a.due.localeCompare(b.due));
-      const clashCard = clash.length ? `<section class="card"><h2>Cae en ausencias o feriados <span class="pill crit">${clash.length}</span></h2><div class="colrows">${clash.map(t => `<div class="colrow clashrow lr" data-lr="choque"><span class="c2">${fecha(t.due)}</span><span class="tx"><b>${esc(t.origin === 'bbdd' ? t.client : t.title)}</b><small>${esc(t.origin === 'bbdd' ? t.title : t.client)}</small></span><span class="c1">${nm(t.who)}</span><span class="c2">${porQueNo(t.who, t.due)}</span><span class="end"><button class="btn sm" data-reasg="${t.id}">Reasignar</button></span></div>`).join('')}</div></section>` : '';
+      const clashCard = clash.length ? `<section class="card">${cab('Cae en ausencias o feriados', 'Pendientes con fecha en un día en que su responsable no está.')}<div class="colrows">${clash.map(t => `<div class="colrow clashrow lr" data-lr="choque"><span class="c2">${fecha(t.due)}</span><span class="tx"><b>${esc(t.origin === 'bbdd' ? t.client : t.title)}</b><small>${esc(t.origin === 'bbdd' ? t.title : t.client)}</small></span><span class="c1">${nm(t.who)}</span><span class="c2">${porQueNo(t.who, t.due)}</span><span class="end"><button class="btn sm" data-reasg="${t.id}">Reasignar</button></span></div>`).join('')}</div></section>` : '';
       // Seguimiento detallado de lo encargado
       const enc = S.tasks.filter(t => t.by === me() && t.origin === 'asignado').sort((x, y) => (x.done - y.done) || (x.due || '9').localeCompare(y.due || '9'));
       const F = [['todos', 'Todos'], ['Sin acuso', 'Sin acuso'], ['Recibido', 'Recibido'], ['En curso', 'En curso'], ['Vencido', 'Vencidos'], ['Terminado', 'Terminados']];
@@ -2785,7 +2799,7 @@ function pageEquipo() {
       const left = t => t.done ? `<small>En ${days(t.at || t.due, t.doneAt || TODAY)} días</small>` : !t.due ? '<small>Sin plazo</small>' : t.due < TODAY ? `<small>${days(t.due, TODAY)} día${days(t.due, TODAY) === 1 ? '' : 's'} de atraso</small>` : t.due === TODAY ? '<small>Vence hoy</small>' : `<small>Faltan ${days(TODAY, t.due)} día${days(TODAY, t.due) === 1 ? '' : 's'}</small>`;
       const lastMove = t => { const r = (t.reminds || []).slice(-1)[0];
         return t.done ? `Terminó ${short(t.doneAt || t.due)}` : r && (!t.progAt || r >= t.progAt) ? `Recordado ${r === TODAY ? 'hoy' : short(r)}` : t.prog ? `En curso desde ${short(t.progAt || t.at)}` : t.ack ? `Acusó recibo ${short(t.ackAt || t.at)}` : (days(t.at || TODAY, TODAY) ? `Sin respuesta hace ${days(t.at || TODAY, TODAY)} día${days(t.at || TODAY, TODAY) === 1 ? '' : 's'}` : 'Encargado hoy'); };
-      const track = `<section class="card"><h2>Seguimiento de encargos</h2><div class="encfilt">${tabs('encF', F.map(([k, l]) => [k, l, k === 'todos' ? base.length : base.filter(t => encSt(t)[0] === k).length]))}${tools}</div>
+      const track = `<section class="card">${cab('Seguimiento de encargos', 'Lo que encargaste al equipo, con su fecha y su estado.')}<div class="encfilt">${tabs('encF', F.map(([k, l]) => [k, l, k === 'todos' ? base.length : base.filter(t => encSt(t)[0] === k).length]))}${tools}</div>
         <div class="colrows">${shown.map(t => { const [sl, sc] = encSt(t);
           return `<div class="colrow encrow lr" data-lr="seg" data-encdet="${t.id}" tabindex="0" role="button" aria-label="Ver el encargo ${esc(t.title)}">
             <span class="tx"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span>
@@ -2822,20 +2836,20 @@ function pageEquipo() {
   const away = today.filter(a => a.type !== 'teletrabajo'), tele = today.filter(a => a.type === 'teletrabajo');
   // Hoy fuera: mismo listado que «Fuera hoy» en Mi día
   const outLi = a => `<div class="li lr" data-lr="fuera"><span class="tx"><b>${P(a.who).code}</b><small>${a.part ? (a.part === 'am' ? 'Mañana · ' : 'Tarde · ') : ''}Hasta el ${short(a.to)}${a.place ? ' · ' + esc(a.place) : ''}</small></span><span class="pill ${absPill(a.type)}">${ABS[a.type]}</span></div>`;
-  const hoyCard = `<div class="card"><h2>Fuera hoy <span class="pill">${away.length}</span></h2>${away.length ? `<div class="list">${away.map(outLi).join('')}</div>` : '<div class="empty">Todo el equipo está disponible.</div>'}
+  const hoyCard = `<div class="card">${cab('Fuera hoy', 'Quién no está hoy en la oficina y hasta cuándo.')}${away.length ? `<div class="list">${away.map(outLi).join('')}</div>` : '<div class="empty">Todo el equipo está disponible.</div>'}
     ${tele.length ? `<div class="subhead">En teletrabajo · disponibles</div><div class="list">${tele.map(outLi).join('')}</div>` : ''}</div>`;
   const tests = S.tests.filter(t => t.to >= TODAY).sort((a, b) => a.from.localeCompare(b.from));
-  const testCardMini = `<div class="card"><h2>Testamentos vigentes <span class="pill">${tests.length}</span></h2><div class="list">${tests.map(t => { const read = t.reads.includes(id);
+  const testCardMini = `<div class="card">${cab('Testamentos vigentes', 'Instrucciones que dejó cada persona para el tiempo en que está fuera.')}<div class="list">${tests.map(t => { const read = t.reads.includes(id);
     return `<div class="li lr" data-lr="test"><span class="tx"><b>${nomP(t.who)}</b></span><span class="c2">${short(t.from)} – ${short(t.to)}</span><span class="c2">${read ? 'Leído' : 'No leído'}</span><button class="link end" data-test="${t.id}">${read ? 'Ver' : 'Leer'}</button></div>`; }).join('') || '<div class="empty">No hay testamentos vigentes.</div>'}</div></div>`;
   const upcoming = S.abs.filter(a => a.req !== 'rechazada' && a.from > TODAY && a.from <= add(TODAY, 14)).sort((a, b) => a.from.localeCompare(b.from));
   const range = a => a.from === a.to ? `${DIA[pd(a.from).getDay()]} ${short(a.from)}` : `${short(a.from)} – ${short(a.to)}`;
-  const nextCard = `<div class="card"><h2>Próximas 2 semanas <span class="pill">${upcoming.length}</span></h2><div class="list">${upcoming.map(a => `<div class="li lr" data-lr="prox"><span class="tx"><b>${nomP(a.who)}</b>${a.type === 'vacaciones' ? `<small>${testOf(a.who, a.from) ? 'Con testamento' : 'Sin testamento'}</small>` : ''}</span><span class="pill ${absPill(a.type)}">${a.part ? '½ ' : ''}${ABS[a.type]}</span><span class="c2">${DIA[pd(a.from).getDay()]} ${short(a.from)}</span><span class="c2">${DIA[pd(a.to).getDay()]} ${short(a.to)}</span></div>`).join('') || '<div class="empty">Nadie sale en las próximas dos semanas.</div>'}</div></div>`;
+  const nextCard = `<div class="card">${cab('Próximas 2 semanas', 'Ausencias y teletrabajo que comienzan en los próximos 14 días.')}<div class="list">${upcoming.map(a => `<div class="li lr" data-lr="prox"><span class="tx"><b>${nomP(a.who)}</b>${a.type === 'vacaciones' ? `<small>${testOf(a.who, a.from) ? 'Con testamento' : 'Sin testamento'}</small>` : ''}</span><span class="pill ${absPill(a.type)}">${a.part ? '½ ' : ''}${ABS[a.type]}</span><span class="c2">${DIA[pd(a.from).getDay()]} ${short(a.from)}</span><span class="c2">${DIA[pd(a.to).getDay()]} ${short(a.to)}</span></div>`).join('') || '<div class="empty">Nadie sale en las próximas dos semanas.</div>'}</div></div>`;
   const reqs = S.abs.filter(a => a.who === id && a.req && a.to >= TODAY).sort((a, b) => a.from.localeCompare(b.from));
-  const reqCard = `<div class="card"><h2>Mis solicitudes ${reqs.some(a => a.req === 'pendiente') ? `<span class="pill warn">${reqs.filter(a => a.req === 'pendiente').length} por aprobar</span>` : ''}</h2><div class="list">${reqs.map(a => `<button type="button" class="li lib lr" data-lr="solic" data-absbar="${a.id}"><i class="adot" style="background:${ABSC[a.type]}" aria-hidden="true"></i><span class="tx"><b>${ABS[a.type]}</b></span><span class="c2">${a.from === a.to ? short(a.from) : short(a.from) + ' – ' + short(a.to)}</span><span class="c2 num">${countWorkdays(a.from, a.to)} d</span><span class="pill ${REQ[a.req][1]}">${REQ[a.req][0]}</span></button>`).join('') || '<div class="empty">No tienes solicitudes de vacaciones o permisos.</div>'}</div></div>`;
+  const reqCard = `<div class="card">${cab('Mis solicitudes', 'Las ausencias que registraste y si ya fueron aprobadas.')}<div class="list">${reqs.map(a => `<button type="button" class="li lib lr" data-lr="solic" data-absbar="${a.id}"><i class="adot" style="background:${ABSC[a.type]}" aria-hidden="true"></i><span class="tx"><b>${ABS[a.type]}</b></span><span class="c2">${a.from === a.to ? short(a.from) : short(a.from) + ' – ' + short(a.to)}</span><span class="c2 num">${countWorkdays(a.from, a.to)} d</span><span class="pill ${REQ[a.req][1]}">${REQ[a.req][0]}</span></button>`).join('') || '<div class="empty">No tienes solicitudes de vacaciones o permisos.</div>'}</div></div>`;
   const toAppr = can('abs') ? S.abs.filter(a => a.req === 'pendiente' && a.who !== id).sort((a, b) => a.from.localeCompare(b.from)) : [];
-  const apprCard = toAppr.length ? `<div class="card"><h2>Por aprobar <span class="pill warn">${toAppr.length}</span></h2><div class="list">${toAppr.map(a => `<div class="li lr" data-lr="aprob"><span class="tx"><b title="${P(a.who).name}">${nomP(a.who)}</b></span><span class="pill ${absPill(a.type)}">${ABS[a.type]}</span><span class="c2">${a.from === a.to ? short(a.from) : short(a.from) + ' – ' + short(a.to)}</span><span class="c2 num">${countWorkdays(a.from, a.to)} d</span><button class="link end" data-absbar="${a.id}">Revisar</button></div>`).join('')}</div></div>` : '';
+  const apprCard = toAppr.length ? `<div class="card">${cab('Por aprobar', 'Solicitudes del equipo que esperan una respuesta.')}<div class="list">${toAppr.map(a => `<div class="li lr" data-lr="aprob"><span class="tx"><b title="${P(a.who).name}">${nomP(a.who)}</b></span><span class="pill ${absPill(a.type)}">${ABS[a.type]}</span><span class="c2">${a.from === a.to ? short(a.from) : short(a.from) + ' – ' + short(a.to)}</span><span class="c2 num">${countWorkdays(a.from, a.to)} d</span><button class="link end" data-absbar="${a.id}">Revisar</button></div>`).join('')}</div></div>` : '';
   // Un solo mes a todo el ancho: título a la izquierda y flechas a la derecha para cambiar de mes
-  const tl = `<section class="card tlcard" aria-label="Ausencias del mes"><h2>${cap(label)}<span class="tools"><button class="btn iconbtn" data-inc="absMonth:-1" aria-label="Mes anterior">${ic('prev')}</button><button class="btn iconbtn" data-inc="absMonth:1" aria-label="Mes siguiente">${ic('next')}</button></span></h2>
+  const tl = `<section class="card tlcard" aria-label="Ausencias del mes">${cab(cap(label), 'Ausencias y teletrabajo de cada persona, día por día.', `<span class="tools"><button class="btn iconbtn" data-inc="absMonth:-1" aria-label="Mes anterior">${ic('prev')}</button><button class="btn iconbtn" data-inc="absMonth:1" aria-label="Mes siguiente">${ic('next')}</button></span>`)}
     ${[m1].map(m => `<div class="tl"><div class="tl-inner" style="min-width:${150 + m.N * 22}px"><div class="tl-row wk" style="${m.cols}"><div></div>${m.hd}</div>${m.rows}</div></div>`).join('')}</section>`;
   // Debajo del calendario, los demás cuadros en dos columnas que se apilan cada una por su cuenta (sin huecos)
   return head + `<div class="stack abslay2">${tl}<div class="abs-side abs-grid" aria-label="Resumen de ausencias"><div class="stack">${apprCard}${hoyCard}${testCardMini}</div><div class="stack">${nextCard}${reqCard}</div></div></div>`;
@@ -2984,7 +2998,7 @@ function cListBody() {
   // Agrupadas por mes, como los grupos de Pendientes
   const months = [...new Set(list.map(a => a.date.slice(0, 7)))];
   return `<div class="rows ptable">${months.map(m => { const items = list.filter(a => a.date.startsWith(m)), d = pd(m + '-01');
-    return `<div class="gsub">${cap(MESL[d.getMonth()])} ${d.getFullYear()}<span class="num">${items.length}</span></div>${items.map(a => actRow(a, words)).join('')}`; }).join('')}</div>`;
+    return `<div class="gsub">${cap(MESL[d.getMonth()])} ${d.getFullYear()}</div>${items.map(a => actRow(a, words)).join('')}`; }).join('')}</div>`;
 }
 // ----- Gráficos del resumen (una sola serie, color de acento, tokens de la página) -----
 let MONTHS12 = [];   // meses del año del plan que se está mirando
@@ -3058,19 +3072,19 @@ function cResumen() {
   const next = planActs().filter(a => a.status === 'pendiente').sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   const counts = perMonth(planActs()), best = counts.indexOf(Math.max(...counts));
   return `<div class="ctop">
-      <div class="card"><h2>Cumplimiento ${S.anio}</h2>
+      <div class="card">${cab(`Cumplimiento ${S.anio}`, 'Avance total del plan y de cada uno de sus tres pilares.')}
         <div class="cc-mid" style="gap:20px">${ringSeg([0, 1, 2].map(i => ({ v: pilPct(i) * PILLARS[i][1] / 100, color: PIL_FILL[i], label: PILLARS[i][0] })), overall)}
-          <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Pondera ${w}%</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div>
+          <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Vale ${w}% del plan</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div>
       </div>
-      <div class="card"><h2>Actividades por mes</h2>${monthChart()}</div>
+      <div class="card">${cab('Actividades por mes', 'Actividades realizadas cada mes, con el color de su pilar.')}${monthChart()}</div>
     </div>
-    ${PILLARS.map(([p, w], i) => `<section class="card pilsec"><h2><span>${p} <span class="pill">Pondera ${w}%</span></span><span class="pill ${PIL_C[i]}">${pilPct(i)}%</span></h2>
+    ${PILLARS.map(([p, w], i) => `<section class="card pilsec">${cab(p, `Vale ${w}% del plan y lleva ${pilPct(i)}% de avance.`)}
       <div class="pm-rows">${CATS.filter(c => c.pil === i).map(catRow).join('')}</div></section>`).join('')}
     <div class="stack mvstack">
-      <div class="card"><h2>Últimos movimientos <button class="link" data-cst="realizada">Ver todos</button></h2><div class="colrows">${latest.map(actLi).join('')}</div></div>
-      <div class="card"><h2>Próximas actividades <button class="link" data-cst="pendiente">Ver todas</button></h2><div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>
+      <div class="card">${cab('Últimos movimientos', 'Las actividades realizadas más recientes.', `<button class="btn sm" data-cst="realizada">Ver todos</button>`)}<div class="colrows">${latest.map(actLi).join('')}</div></div>
+      <div class="card">${cab('Próximas actividades', 'Lo planificado desde hoy.', '<button class="btn sm" data-cst="pendiente">Ver todas</button>')}<div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>
       <div class="stack">
-        <div class="card"><h2>Estrategia ${S.anio}</h2><p class="muted">${STRATEGY.text}</p><div class="list prose">${STRATEGY.goals.map(g => `<div class="li"><span class="tx"><small style="font-size:13px;color:var(--ink)">${g}</small></span></div>`).join('')}</div></div></div>
+        <div class="card">${cab(`Estrategia ${S.anio}`, 'Objetivos del equipo para este año.')}<p class="muted">${STRATEGY.text}</p><div class="list prose">${STRATEGY.goals.map(g => `<div class="li"><span class="tx"><small style="font-size:13px;color:var(--ink)">${g}</small></span></div>`).join('')}</div></div></div>
     </div>`;
 }
 // Nombre de quien participa en el plan a partir de su código (si no es del equipo, queda el código)
@@ -3092,7 +3106,7 @@ function cPeople() {
   const rest = info.filter(p => !key.includes(p)).sort((a, b) => b.done.length - a.done.length);
   // Filas de la ficha: casilla · actividad (cliente · categoría) · fecha, hasta tres por sección
   const mini = (list, empty) => list.length ? `<div class="colrows">${list.slice(0, 3).map(a => `<div class="colrow pcrow lr" data-lr="pact" data-cact="${a.id}" tabindex="0" role="button"><span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${CAT(a.cat).name}</small></span><span class="c2 num">${fecha(a.date)}</span></div>`).join('')}</div>` : `<p class="pc-empty">${empty}</p>`;
-  const sec = (label, list, empty) => `<section class="pc-sec"><h3>${label} <span class="pill">${list.length}</span></h3>${mini(list, empty)}</section>`;
+  const sec = (label, list, empty) => `<section class="pc-sec"><h3>${label}</h3>${mini(list, empty)}</section>`;
   // Ficha: encabezado como los demás cuadros, descripción, cifras, categorías y tres listas
   const card = p => { const tm = TEAM.find(t => t.code === p.w);
     return `<article class="card person-card">
@@ -3106,7 +3120,7 @@ function cPeople() {
     </article>`; };
   return `
     <div class="people-grid" id="people-row" tabindex="0" aria-label="Fichas de rol en el plan comercial">${key.map(card).join('')}</div>
-    ${rest.length ? `<section><div class="card"><h2>Otros participantes <span class="readonly">${rest.length}</span></h2><div class="list">${rest.map(p => `<div class="li lr" data-lr="otros"><span class="tx"><b>${esc(codeName(p.w))}</b><small>${p.desc}</small></span><span class="c2 num">${p.done.length} realizada${p.done.length === 1 ? '' : 's'}</span><button class="link end" data-cwho="${p.w}">Ver</button></div>`).join('')}</div></div></section>` : ''}`;
+    ${rest.length ? `<section><div class="card">${cab('Otros participantes', 'Personas que participaron en alguna actividad del plan.')}<div class="list">${rest.map(p => `<div class="li lr" data-lr="otros"><span class="tx"><b>${esc(codeName(p.w))}</b><small>${p.desc}</small></span><span class="c2 num">${p.done.length} realizada${p.done.length === 1 ? '' : 's'}</span><button class="link end" data-cwho="${p.w}">Ver</button></div>`).join('')}</div></div></section>` : ''}`;
 }
 const PIL_VAR = ['var(--c-blue)', 'var(--c-violet)', 'var(--c-teal)'];
 const PIL_FILL = ['var(--pf-blue)', 'var(--pf-violet)', 'var(--pf-teal)'];
@@ -3124,16 +3138,16 @@ function ruleCard(c) {
 }
 function cRules() {
   return `<div class="grid2 rules-top">
-      <div class="card"><h2>Ideas matrices ${S.anio}</h2>
+      <div class="card">${cab(`Ideas matrices ${S.anio}`, 'Ideas que ordenan el plan de este año.')}
         <p class="pc-desc"><b style="color:var(--ink)">Objetivo del año:</b> consolidar el volumen de juicios para que todo el equipo sea rentable y sostener el crecimiento en facturación de los últimos cinco años.</p>
         <div class="list prose">${IDEAS.map((x, i) => `<div class="li idea"><span class="hi">${i + 1}</span><span class="tx"><b>${x.t}</b><small>${x.d}</small>${x.tags ? `<span class="chips">${x.tags.map(t => `<span class="pill">${t}</span>`).join('')}</span>` : ''}</span>${x.cat ? `<span class="pill ${PIL_C[CAT(x.cat).pil]}">${CAT(x.cat).name}</span>` : ''}</div>`).join('')}</div>
       </div>
       <div class="stack">
-        <div class="card"><h2>Cómo se mide</h2>
+        <div class="card">${cab('Cómo se mide', 'Cómo se calcula el avance del plan.')}
           <div class="list prose">${PILLARS.map(([p, w], i) => `<div class="li"><span class="tx"><b>${p}</b><small>${CATS.filter(c => c.pil === i).map(c => c.name).join(' · ')}</small></span><span class="pill ${PIL_C[i]}">${w}%</span></div>`).join('')}</div>
           
         </div>
-        <div class="card"><h2>Al registrar una actividad</h2>
+        <div class="card">${cab('Al registrar una actividad', 'Qué datos debe llevar cada actividad.')}
           <div class="list prose">
             <div class="li"><span class="rc-ico ok">${ICK}</span><span class="tx"><b>Anota solo lo realizado, con su fecha</b><small>Lo planificado queda como próxima y no suma hasta realizarse.</small></span></div>
             <div class="li"><span class="rc-ico ok">${ICK}</span><span class="tx"><b>Una actividad, una categoría</b><small>Revisa abajo qué cuenta en cada una.</small></span></div>
@@ -3143,8 +3157,8 @@ function cRules() {
         </div>
       </div>
     </div>
-    ${PILLARS.map(([p, w], i) => `<section class="card pilcard"><h2><span>${p} <span class="pill">Pondera ${w}%</span></span></h2><div class="cgrid">${CATS.filter(c => c.pil === i).map(ruleCard).join('')}</div></section>`).join('')}
-    <div class="card"><h2>Encargados dentro del equipo</h2><div class="enc-grid">${encargados().map(([t, w]) => `<div class="enc"><span><b>${t}</b><small>${w.split(' / ').map(codeName).join(' / ')}</small></span></div>`).join('')}</div></div>`;
+    ${PILLARS.map(([p, w], i) => `<section class="card pilcard">${cab(p, `Vale ${w}% del plan. Qué actividades cuentan y cuáles no.`)}<div class="cgrid">${CATS.filter(c => c.pil === i).map(ruleCard).join('')}</div></section>`).join('')}
+    <div class="card">${cab('Encargados dentro del equipo', 'Quién responde por cada tema del plan.')}<div class="enc-grid">${encargados().map(([t, w]) => `<div class="enc"><span><b>${t}</b><small>${w.split(' / ').map(codeName).join(' / ')}</small></span></div>`).join('')}</div></div>`;
 }
 function pageComercial() {
   const people = [...new Set(planActs().flatMap(a => a.who))].filter(inTeam).sort((a, b) => codeName(a).localeCompare(codeName(b)));
@@ -3152,14 +3166,14 @@ function pageComercial() {
   const nPend = planActs().filter(a => a.status === 'pendiente').length;
   const tb = tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']]);
   const body = S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades'
-    ? `<section class="panel"><div class="panel-bar">${tb}</div><div class="panel-bar pad csub"><div class="seg" role="group" aria-label="Estado"><button data-cst="realizada" aria-pressed="${S.cSt === 'realizada'}">Realizadas</button><button data-cst="pendiente" aria-pressed="${S.cSt === 'pendiente'}">Próximas</button><button data-cst="todas" aria-pressed="${S.cSt === 'todas'}">Todas</button></div>
+    ? `<section class="panel"><div class="pcab">${cab('Actividades', 'Todo lo registrado y lo pendiente del plan, mes por mes.')}</div><div class="panel-bar pad csub"><div class="seg" role="group" aria-label="Estado"><button data-cst="realizada" aria-pressed="${S.cSt === 'realizada'}">Realizadas</button><button data-cst="pendiente" aria-pressed="${S.cSt === 'pendiente'}">Próximas</button><button data-cst="todas" aria-pressed="${S.cSt === 'todas'}">Todas</button></div>
         <div class="tools">${sel('cf-pil', 'cPil', 'Pilar', PILLARS.map(([p], i) => [i, p]))}${sel('cf-cat', 'cCat', 'Categoría', CATS.filter(c => S.cPil === 'todos' || c.pil === +S.cPil).map(c => [c.k, c.name]))}${sel('cf-who', 'cWho', 'Persona', people.map(w => [w, codeName(w)]))}</div></div>
       <div class="panel-sub"><div class="search" style="max-width:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="cf-q" placeholder="Buscar por cliente, actividad o iniciales" value="${esc(S.cQ)}" aria-label="Buscar actividades" autocomplete="off"></div></div>
       <div id="c-list">${cListBody()}</div></section>`
     : cResumen();
   return `<div class="phead"><div><h1>Plan comercial</h1></div>
       <div class="tools">${upd('comercial')}<button class="btn primary" data-plcarga>Cargar plan comercial</button></div></div>
-    <div id="c-lower" class="stack" style="gap:20px">${S.cTab === 'actividades' ? '' : `<section class="panel tabstrip"><div class="panel-bar">${tb}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>`}${body}</div>${nPend && S.cTab === 'resumen' ? '' : ''}`;
+    <div id="c-lower" class="stack" style="gap:20px">${`<section class="panel tabstrip"><div class="panel-bar">${tb}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>`}${body}</div>${nPend && S.cTab === 'resumen' ? '' : ''}`;
 }
 function actDialog(a, preCat) {
   const edit = !!a, x = a || { cat: preCat || (S.cCat !== 'todos' ? S.cCat : 'cap'), date: TODAY, client: '', desc: '', who: [P(me()).code], status: 'realizada' };
@@ -3478,7 +3492,7 @@ function pageUsuarios() {
   const COMMON = PAGES.map(([, l]) => l);
   const MENU = { sup: [...COMMON, 'Supervisión: Carga del equipo', 'Supervisión: Configuración', 'Administración: Historial de cambios'], asociado: COMMON, admin: COMMON };
   const who = k => TEAM.filter(t => S.prof[t.id] === k);
-  const profCards = `<div class="profgrid">${Object.entries(PROF).map(([k, l]) => `<section class="card"><h2>${l} <span class="pill">${who(k).length}</span></h2>
+  const profCards = `<div class="profgrid">${Object.entries(PROF).map(([k, l]) => `<section class="card">${cab(l, 'Quiénes tienen este perfil y qué secciones ven.')}
       <div class="chips">${who(k).map(t => `<span class="pill slate">${t.code}</span>`).join('') || '<span class="readonly">Sin personas</span>'}</div>
       <ol class="menu-order">${MENU[k].map(x => `<li>${x}</li>`).join('')}</ol></section>`).join('')}</div>`;
   const rows = TEAM.map(p => `<div class="colrow userrow lr" data-lr="user"><span class="person"><span class="tx"><b>${p.code}</b><small>${p.name} · ${p.role.split(' · ')[0]}</small></span></span>
@@ -3487,19 +3501,18 @@ function pageUsuarios() {
       <span class="permset">${PERMS.map(([k, l, h]) => `<label class="permchk" title="${l}: ${h}"><input type="checkbox" data-perm="${p.id}:${k}" ${can(k, p.id) ? 'checked' : ''} aria-label="${l}"><span>${PERM_S[k]}</span></label>`).join('')}</span></div>`).join('');
   return `<div class="phead"><div><h1>Usuarios y permisos</h1></div><div class="tools"><button class="btn" data-backup title="Cada lunes: guárdalo en OneDrive, carpeta «Respaldos Centro de coordinación»">Descargar respaldo</button></div></div>
     ${profCards}
-    <section class="card"><h2>Personas del equipo</h2><div class="colrows">${rows}</div></section>
-    <div class="grid2"><div class="card"><h2>Agregar a una persona</h2>
+    <section class="card">${cab('Personas del equipo', 'Datos de acceso, perfil y permisos de cada persona.')}<div class="colrows">${rows}</div></section>
+    <div class="grid2"><div class="card">${cab('Agregar a una persona', 'Crea su acceso a la página con el correo del estudio.')}
       <form id="f-invite" class="stack" style="gap:10px"><div class="two"><div class="field"><label for="i-name">Nombre completo</label><input class="input" id="i-name" name="name" required placeholder="Nombre y ambos apellidos"></div><div class="field"><label for="i-mail">Correo del estudio</label><input class="input" id="i-mail" name="mail" type="email" required placeholder="nombre@prieto.cl"></div></div>
         <div class="field"><label for="i-role">Perfil</label><select class="input" id="i-role" name="role">${Object.values(PROF).map(l => `<option ${l === 'Asociado' ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="tools" style="justify-content:flex-end"><button class="btn primary">Agregar al equipo</button></div></form></div>
-      <div class="card"><h2>Aún no han entrado <span class="pill">${S.invites.length}</span></h2><div class="list">${S.invites.map(x => `<div class="li"><span class="tx"><b>${esc(x.name)}</b><small>${esc(x.mail)} · ${x.role} · agregada el ${short(x.date)}</small></span><button class="link" data-ireend="${x.id}">Dar clave temporal</button><button class="link" data-icancel="${x.id}" style="color:var(--crit)">Quitar</button></div>`).join('') || '<div class="empty">Todas las personas agregadas ya entraron.</div>'}</div></div></div>`;
+      <div class="card">${cab('Aún no han entrado', 'Personas agregadas que todavía no inician sesión.')}<div class="list">${S.invites.map(x => `<div class="li"><span class="tx"><b>${esc(x.name)}</b><small>${esc(x.mail)} · ${x.role} · agregada el ${short(x.date)}</small></span><button class="link" data-ireend="${x.id}">Dar clave temporal</button><button class="link" data-icancel="${x.id}" style="color:var(--crit)">Quitar</button></div>`).join('') || '<div class="empty">Todas las personas agregadas ya entraron.</div>'}</div></div></div>`;
 }
 function pageHistorial() {
   const people = [...new Set(S.log.map(x => x.who))];
   const list = S.log.filter(x => S.hWho === 'todos' || x.who === S.hWho);
-  return `<div class="phead"><div><h1>Historial de cambios</h1></div>
-    <div class="tools"><select class="input sm" id="h-who" aria-label="Persona"><option value="todos">Persona: todas</option>${people.map(w => `<option value="${w}" ${S.hWho === w ? 'selected' : ''}>${w === 'sys' ? 'Sistema (cargas)' : P(w).code}</option>`).join('')}</select></div></div>
-    <section class="card"><div class="colrows">${list.map(x => { const [act, det] = x.text.split(/ \((.*)\)$/);
+  return `<div class="phead"><div><h1>Historial de cambios</h1></div></div>
+    <section class="card">${cab('Movimientos', 'Quién hizo cada cambio en la página y cuándo.', `<select class="input sm" id="h-who" aria-label="Persona"><option value="todos">Persona: todas</option>${people.map(w => `<option value="${w}" ${S.hWho === w ? 'selected' : ''}>${w === 'sys' ? 'Sistema (cargas)' : P(w).code}</option>`).join('')}</select>`)}<div class="colrows">${list.map(x => { const [act, det] = x.text.split(/ \((.*)\)$/);
       return `<div class="colrow lr" data-lr="hist"><span class="c2 num">${stamp(x.when)}</span><span class="person"><span class="c1">${x.who === 'sys' ? 'Sistema' : nomP(x.who)}</span></span><span class="tx"><b>${esc(act)}</b>${det ? `<small>${esc(det)}</small>` : ''}</span></div>`; }).join('') || '<div class="empty">Sin cambios registrados.</div>'}</div></section>`;
 }
 
@@ -3513,19 +3526,19 @@ function pageConfig() {
   const num = (id, name, val, lab, hint, ex = 'min="0" max="24" step="0.5"') => `<div class="cfgrow"><label for="${id}">${lab}<small>${hint}</small></label><input class="input sm num" type="number" ${ex} id="${id}" name="${name}" value="${val}"></div>`;
   return `<div class="phead"><div><h1>Configuración</h1></div></div>
     <div class="grid2 cfggrid">
-    <section class="card"><h2>Horas de carga por tipo</h2><p class="muted">Cuántas horas suma cada plazo, audiencia o alegato en Carga del equipo. Al guardar se aplica a todos los de ese tipo.</p>
+    <section class="card">${cab('Horas de carga por tipo', 'Horas que suma cada tipo en Carga del equipo. Al guardar, cambia en todos los de ese tipo.')}
       <form id="f-cfg-h" class="stack" style="gap:8px">${horasTipo().map(([k, h, n]) => num('cfh-' + k, k, h, EVK[k] || k, n + ' en la base')).join('')}${num('cfh-alegato', '__alegato', VALOR.alegato, 'Alegato', 'Recursos Corte')}
         <div class="tools" style="justify-content:flex-end"><button class="btn primary">Guardar horas</button></div></form></section>
     <div class="cfgcol">
-    <section class="card"><h2>Semáforo de carga</h2><p class="muted">Se usa en Carga del equipo y al elegir a quién asignar un pendiente.</p>
+    <section class="card">${cab('Semáforo de carga', 'Desde cuándo la carga de una persona es media o alta.')}
       <form id="f-cfg-s" class="stack" style="gap:8px">${num('cfs-alta', 'alta', S.cfg.alta, 'Carga alta', 'sobre este % de sus horas disponibles', 'min="1" max="300"')}${num('cfs-media', 'media', S.cfg.media, 'Carga media', 'desde este % de sus horas disponibles', 'min="0" max="300"')}${num('cfs-venc', 'venc', S.cfg.venc, 'Vencidos', 'desde esta cantidad la carga es alta', 'min="1" max="50"')}
         <div class="tools" style="justify-content:flex-end"><button class="btn primary">Guardar semáforo</button></div></form></section>
-    <section class="card"><h2>Feriados <span class="pill">${S.feriados.length}</span></h2><p class="muted">Un feriado no suma horas disponibles a nadie.</p>
+    <section class="card">${cab('Feriados', 'Días que no suman horas disponibles a nadie.')}
       <div class="list">${[...S.feriados].sort((a, b) => a.d.localeCompare(b.d)).map(f => `<div class="li"><span class="tx"><b>${esc(f.n)}</b><small>${cap(longDate(f.d))} de ${f.d.slice(0, 4)}</small></span><button class="btn" data-delfer="${f.d}">Quitar</button></div>`).join('') || '<div class="empty">Sin feriados.</div>'}</div>
       <form id="f-cfg-f" class="two" style="align-items:end"><div class="field"><label for="cff-d">Fecha</label><input class="input" type="date" id="cff-d" name="d" required></div><div class="field"><label for="cff-n">Nombre</label><input class="input" id="cff-n" name="n" required placeholder="Ej. Fiestas Patrias"></div><div class="tools" style="grid-column:1/-1;justify-content:flex-end"><button class="btn">Agregar feriado</button></div></form></section>
     </div>
-    <section class="card dtcard"><h2>Tipos de documento</h2><p class="muted">Las opciones que aparecen al registrar un documento, en el mismo orden.</p>
-      <div class="dtcols">${Object.entries(KINDS).map(([k, l]) => `<div class="dtcol"><h3>${l} <span class="pill">${DOCTYPES[k].length}</span></h3>
+    <section class="card dtcard">${cab('Tipos de documento', 'Las opciones que aparecen al registrar un documento, en el mismo orden.')}
+      <div class="dtcols">${Object.entries(KINDS).map(([k, l]) => `<div class="dtcol"><h3>${l}</h3>
         <div class="dtlist">${DOCTYPES[k].map((x, i) => `<div class="dtrow"><span>${esc(x)}</span><button type="button" class="dtx" data-deldt="${k}:${i}" aria-label="Quitar ${esc(x)}" title="Quitar"><i class="ico x"></i></button></div>`).join('')}</div>
         <form class="dtadd" id="f-cfg-d-${k}"><input type="hidden" name="k" value="${k}"><input class="input" name="n" required placeholder="Nuevo tipo" aria-label="Nuevo tipo de ${l}"><button class="btn">Agregar</button></form></div>`).join('')}</div></section>
     </div>`;
@@ -4979,7 +4992,7 @@ cFiltered = function () {
 cListBody = function () {
   const words = fold(S.cQ).trim().split(/\s+/).filter(Boolean), list = cFiltered();
   if (!list.length) return `<div class="empty">${S.cSt === 'encargadas' ? 'No hay actividades encargadas pendientes.' : S.cSt === 'pendiente' ? 'No hay actividades pendientes.' : S.cSt === 'sinreg' ? 'No hay actividades realizadas pendientes de registrar en el Word.' : 'Ninguna actividad cumple estos filtros.'}</div>`;
-  const grupo = (t, items, cls = '') => items.length ? `<div class="gsub ${cls}">${t}<span class="num">${items.length}</span></div>${items.map(a => actRow(a, words)).join('')}` : '';
+  const grupo = (t, items, cls = '') => items.length ? `<div class="gsub ${cls}">${t}</div>${items.map(a => actRow(a, words)).join('')}` : '';
   if (S.cSt === 'encargadas') {
     const vivas = list;
     return `<div class="rows ptable">${grupo('Atrasadas', vivas.filter(a => a.date && a.date < TODAY), 'crit')}
@@ -5138,12 +5151,12 @@ cResumen = function () {
   const next = planActs().filter(a => a.status === 'pendiente' && (!a.date || a.date >= TODAY)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).slice(0, 5);
   const atras = planActs().filter(a => a.status === 'pendiente' && a.date && a.date < TODAY).length;
   const overall = Math.round([0, 1, 2].reduce((s, i) => s + pilPct(i) * PILLARS[i][1] / 100, 0));
-  const cumpl = `<div class="card"><h2>Cumplimiento ${S.anio}</h2><div class="cc-mid" style="gap:20px">${ringSeg([0, 1, 2].map(i => ({ v: pilPct(i) * PILLARS[i][1] / 100, color: PIL_FILL[i], label: PILLARS[i][0] })), overall)}
-      <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Pondera ${w}%</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div></div>`;
-  const mes = `<div class="card"><h2>Actividades por mes</h2>${monthChart()}</div>`;
-  const pil = i => `<section class="card pilsec"><h2><span>${PILLARS[i][0]} <span class="pill">Pondera ${PILLARS[i][1]}%</span></span><span class="pill ${PIL_C[i]}">${pilPct(i)}%</span></h2><div class="pm-rows">${CATS.filter(c => c.pil === i).map(catRow).join('')}</div></section>`;
-  const prox = `<div class="card"><h2>Próximas actividades <span style="display:flex;gap:12px;align-items:center;margin-left:auto">${atras ? `<button class="link" data-cst="pendiente" style="color:var(--crit)">${atras} atrasada${atras > 1 ? 's' : ''}</button>` : ''}<button class="link" data-cst="pendiente">Ver todas</button></span></h2><div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>`;
-  const ult = `<div class="card"><h2>Últimos movimientos <button class="link" data-cst="realizada">Ver todos</button></h2><div class="colrows">${latest.map(actLi).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div>`;
+  const cumpl = `<div class="card">${cab(`Cumplimiento ${S.anio}`, 'Avance total del plan y de cada uno de sus tres pilares.')}<div class="cc-mid" style="gap:20px">${ringSeg([0, 1, 2].map(i => ({ v: pilPct(i) * PILLARS[i][1] / 100, color: PIL_FILL[i], label: PILLARS[i][0] })), overall)}
+      <div class="list" style="flex:1;min-width:0">${PILLARS.map(([p, w], i) => `<div class="li pilrow"><span class="tx"><b>${p}</b><small>Vale ${w}% del plan</small></span><div class="pilbar"><div class="track"><i style="width:${pilPct(i)}%;background:${PIL_FILL[i]}"></i></div><small>${pilPct(i)}%</small></div></div>`).join('')}</div></div></div>`;
+  const mes = `<div class="card">${cab('Actividades por mes', 'Actividades realizadas cada mes, con el color de su pilar.')}${monthChart()}</div>`;
+  const pil = i => `<section class="card pilsec">${cab(PILLARS[i][0], `Vale ${PILLARS[i][1]}% del plan y lleva ${pilPct(i)}% de avance.`)}<div class="pm-rows">${CATS.filter(c => c.pil === i).map(catRow).join('')}</div></section>`;
+  const prox = `<div class="card">${cab('Próximas actividades', `Lo planificado desde hoy.${atras ? ` Además hay ${atras} atrasada${atras > 1 ? 's' : ''}.` : ''}`, '<button class="btn sm" data-cst="pendiente">Ver todas</button>')}<div class="colrows">${next.map(actLi).join('') || '<div class="empty">No hay actividades planificadas.</div>'}</div></div>`;
+  const ult = `<div class="card">${cab('Últimos movimientos', 'Las actividades realizadas más recientes.', `<button class="btn sm" data-cst="realizada">Ver todos</button>`)}<div class="colrows">${latest.map(actLi).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div>`;
   return `<div class="pc-2">${cumpl}${mes}</div>${[0, 1, 2].map(pil).join('')}<div class="pc-2">${prox}${ult}</div>`;
 };
 cRules = function () {
@@ -5153,8 +5166,8 @@ cRules = function () {
       <small class="muted" style="white-space:normal">${CATS.filter(c => c.pil === i).map(c => c.name + ' (meta ' + c.meta + ')').join(' · ')}</small></button>`;
   return `<div class="card" style="padding:12px 18px"><p class="muted" style="font-size:13px;margin:0">Las actividades se anotan en el Word de iManage y se suben con «Cargar plan comercial». ¿Dudas? Pregunta a ${esc(planLeads().map(codeName).join(' o '))}.</p></div>
     <div class="pc-3" role="group" aria-label="Pilar">${[0, 1, 2].map(tile).join('')}</div>
-    <section class="card pilcard"><h2><span>${PILLARS[sel][0]} <span class="pill">Pondera ${PILLARS[sel][1]}%</span></span></h2><div class="cgrid">${CATS.filter(c => c.pil === sel).map(ruleCard).join('')}</div></section>
-    <div class="card"><h2>Encargados dentro del equipo</h2><div class="enc-grid">${encargados().map(([t, w]) => `<div class="enc"><span><b>${t}</b><small>${w.split(' / ').map(codeName).join(' / ')}</small></span></div>`).join('')}</div></div>`;
+    <section class="card pilcard">${cab(PILLARS[sel][0], `Vale ${PILLARS[sel][1]}% del plan. Qué actividades cuentan y cuáles no.`)}<div class="cgrid">${CATS.filter(c => c.pil === sel).map(ruleCard).join('')}</div></section>
+    <div class="card">${cab('Encargados dentro del equipo', 'Quién responde por cada tema del plan.')}<div class="enc-grid">${encargados().map(([t, w]) => `<div class="enc"><span><b>${t}</b><small>${w.split(' / ').map(codeName).join(' / ')}</small></span></div>`).join('')}</div></div>`;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-rpil]'); if (b) { S.rPil = +b.dataset.rpil; render(); } });
 
@@ -5345,7 +5358,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const hayC = S.dCli !== 'todos' || cl.some(c => c[0]);
     return `<div class="dtp"><aside aria-label="Tipos de documento">${grupos.map(([l, ts]) => `${l ? `<div class="dtp-s">${l}</div>` : ''}${ts.map(t => { const k = n(t); return `<button type="button" class="dtp-i ${k ? '' : 'zero'}" data-dtipo="${esc(t)}" aria-pressed="${t === T}"><span>${esc(nomTipo(t))}</span><small>${k}</small></button>`; }).join('')}`).join('')}</aside>
       <div class="dtp-m"><select class="input dtp-sel" id="dtp-sel" aria-label="Tipo de documento">${grupos.map(([l, ts]) => { const o = ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))} (${n(t)})</option>`).join(''); return l ? `<optgroup label="${l}">${o}</optgroup>` : o; }).join('')}</select>
-      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2><span class="g">${list.length}${filtra ? ` de ${enT.length}` : ''}</span>${S.dCli !== 'todos' ? `<button type="button" class="chip" data-dcli="todos" aria-pressed="true" aria-label="Quitar el filtro de cliente">${esc(S.dCli || 'Sin cliente')} <i class="ico x"></i></button>` : ''}${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}</div>
+      <div class="dtp-h"><h2>${esc(nomTipo(T))}</h2>${filtra ? `<span class="g">${list.length} de ${enT.length}</span>` : ''}${S.dCli !== 'todos' ? `<button type="button" class="chip" data-dcli="todos" aria-pressed="true" aria-label="Quitar el filtro de cliente">${esc(S.dCli || 'Sin cliente')} <i class="ico x"></i></button>` : ''}${words.length ? `<span class="g">con «${esc(S.docQ.trim())}»</span>` : ''}<p class="conector">Modelos y documentos del equipo guardados en iManage.</p></div>
       ${jui.length ? `<div class="dtp-f"><span>Tipo de juicio</span><span class="dtp-j">${['todos', ...jui].map(p => `<button type="button" class="chip" data-djui="${p}" aria-pressed="${S.dJui === p}">${p === 'todos' ? 'Todos' : `${p} ${enT.filter(d => okC(d) && d.proc === p).length}`}</button>`).join('')}</span></div>` : ''}
       ${T === 'sin' ? '<div class="notice info dtp-n">Estos documentos tienen un tipo que ya no existe. Abre su ficha y usa «Editar» para elegir el nuevo.</div>' : ''}
       ${list.length || hayC ? `<div class="dtp-row hd"><span>Nombre</span>${hayC ? cab(cl, enT.filter(okJ).length) : '<span>Cliente</span>'}<span>Autor</span><span>Fecha</span><span></span></div>` : ''}
