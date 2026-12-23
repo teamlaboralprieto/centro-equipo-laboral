@@ -1468,8 +1468,9 @@ body { background: #FFFFFF; }
 .gsub.crit::before, .gsub.warn::before { content: none; display: none; }
 .gsub.crit { color: var(--st-crit); } .gsub.warn { color: var(--st-warn); }
 
-/* 3. Fechas y plazos: siempre en gris */
-.dt, .dt.crit, .dt.warn, .c2.crit, .c2.warn, .wk-it .c2.crit, .wk-it .c2.warn, .encrow .c2.crit, .encrow .c2.warn, .time { color: var(--g-gray) !important; font-weight: 500 !important; }
+/* 3. Fechas y plazos: en gris; rojo si ya venció (.crit) y azul si es hoy (.warn). El ámbar queda para los estados */
+.dt, .c2.crit, .c2.warn, .time { font-weight: 500 !important; } .dt, .time { color: var(--g-gray); }
+:is(.dt, .c2, .time, .lines > span).crit { color: var(--crit) !important; } :is(.dt, .c2, .time, .lines > span).warn { color: var(--c-blue) !important; }
 .dt, .time { font-size: var(--fs-cell); }
 
 /* 4. Personas: siempre en gris, sin contorno (incluido «Tú») */
@@ -1784,7 +1785,6 @@ button.tl-bar:hover { background: #ECECEE !important; }
 }
 .abslay { grid-template-columns: minmax(0, 1fr) 480px !important; }
 @media (max-width: 1100px) { .abslay { grid-template-columns: minmax(0, 1fr) !important; } }
-.lr .c-crit { color: var(--crit, #C0392B) !important; }
 
 /* =====================================================================
    PLAN COMERCIAL · FICHAS POR PERSONA: mismo lenguaje que los demás cuadros
@@ -2015,7 +2015,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .wall-i { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .wall-i svg { width: 18px; height: 18px; }
 .wall-i:hover:not(:disabled) { border-color: var(--ink-2); color: var(--ink); }
-.wall-i.on { color: #1D9BF0; } .wall-i:disabled { cursor: default; opacity: 1; }
+.wall-i.on { color: var(--c-blue); } .wall-i:disabled { cursor: default; opacity: 1; }
 .wall-b { display: grid; gap: 8px; } .wall-b h3 { font-size: 13px; font-weight: 600; }
 .wall-n { display: flex; gap: 8px; align-items: center; } .wall-n .input { flex: 1; min-width: 0; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
@@ -2051,7 +2051,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .lr[data-lr="bd"] { --lc: 68px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
 .lr[data-lr="bdhoy"] { --lc: 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
 .lr[data-lr^="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.lr[data-lr^="bd"] > .time.crit { color: var(--st-crit) !important; } .lr[data-lr^="bd"] > .time.warn { color: var(--st-warn) !important; }
+
 .lr[data-lr^="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
 .lr[data-lr^="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); }
 .bd .c-fin { overflow: visible !important; } .bd .c-fin .g { font-size: var(--fs-cell); color: var(--g-gray); } .bd .c-fin .btn { width: 120px; padding-inline: 0; justify-content: center; }
@@ -2445,7 +2445,7 @@ function pageInicio() {
     .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
   const lead = x => !x.due ? 'Sin fecha' : x.due < TODAY ? short(x.due) : x.due === TODAY ? x.time || 'Hoy' : x.due <= add(TODAY, 7) ? `${DIA[pd(x.due).getDay()]} ${pd(x.due).getDate()}` : short(x.due);
   // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y persona a cargo
-  const linea = (attr, cuando, titulo, sub, tipo, fin, pick = '') => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time">${cuando}${pick}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
+  const linea = (attr, cuando, titulo, sub, tipo, fin, pick = '', tono = '') => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time ${tono}">${cuando}${pick}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
   // Cuarta columna: en «Te asignaron», quién lo encargó; en «Vencidos», cuánto se pasó; en «Para hoy», el tiempo estimado
   const atraso = x => { const n = Math.round((pd(TODAY) - pd(x.due)) / 864e5); return `Hace ${n} día${n === 1 ? '' : 's'}`; };
   const encargo = x => { if (x.t && x.t.byDuda) return ''; const p = x.t ? P(x.t.by) : TEAM.find(k => k.code === x.c.by); return p ? esc(first(p.id)) : ''; };
@@ -2455,7 +2455,7 @@ function pageInicio() {
     return `<label class="pick"><input type="checkbox" data-pick="${k}|${ref}" ${S.sel[k].has(ref) ? 'checked' : ''} aria-label="Seleccionar ${esc(x.t ? x.t.title : x.c.desc)}"></label>`; };
   const fila = (x, venc) => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
     return linea(x.abre ? `data-asg="${x.abre}"` : t ? `data-tedit="${t.id}"` : `data-cact="${x.c.id}"`, lead(x), t ? (bb ? t.client : t.title) : x.c.desc,
-      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin(x), casilla(x, venc)); };
+      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin(x), casilla(x, venc), tonoFecha(x.due)); };
   // Cada recuadro lleva título, texto conector, su botón o menú y su lista
   const caja = (titulo, texto, boton, list, vacio, { cls = '', max = 99, venc = false } = {}) => `<div class="card ${cls}">${cab(titulo, texto, boton)}${list.length ? `<div class="list agenda">${list.slice(0, max).map(x => fila(x, venc)).join('')}</div>${list.length > max ? `<button type="button" class="mas" data-go="pendientes">Ver los ${list.length} en Pendientes</button>` : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const venc = mios.filter(x => x.due && x.due < TODAY), URGT = S.iniUrg;
@@ -2489,6 +2489,8 @@ const GROUPS = [['venc', 'Vencidos', 'crit'], ['hoy', 'Hoy', 'warn'], ['semana',
 const KIND_L = { evento: 'Evento judicial', gestion: 'Pendiente de evento', asesoria: 'Asesoría', comercial: 'Plan Comercial', administrativo: 'Administrativo' };
 const kindOf = t => t.origin === 'bbdd' || t.origin === 'alegato' ? 'evento' : t.type === 'judicial' ? 'gestion' : t.type === 'comercial' ? 'comercial' : t.type === 'administrativo' ? 'administrativo' : 'asesoria';
 const fromOf = t => t.origin === 'bbdd' ? ['Base de Datos', 'blue'] : t.by ? [first(t.by), 'violet'] : ['Propio', ''];
+// Color de una fecha: rojo si ya venció, azul si es hoy
+const tonoFecha = d => !d ? '' : d < TODAY ? 'crit' : d === TODAY ? 'warn' : '';
 function dueCell(t) {
   const b = bucket(t);
   if (!t.due) return '';
@@ -2706,7 +2708,7 @@ function pageEquipo() {
       // 2. Seguimiento de lo que encargué (lo abierto, primero lo que va peor)
       const ord = { Vencido: 0, 'Sin acuso': 1, Recibido: 2, 'En curso': 3 };
       const enc = S.tasks.filter(t => t.by === me() && t.origin === 'asignado' && !t.done).sort((x, y) => ord[encSt(x)[0]] - ord[encSt(y)[0]] || (x.due || '9').localeCompare(y.due || '9'));
-      const encCard = `<section class="card"><h2>Seguimiento de encargos <button class="link" data-set="cgTab:encargos">Ver todos</button></h2><div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="check ${t.done ? 'on' : ''}" aria-hidden="true">${ic('check')}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'c-crit' : ''}">${t.due ? short(t.due) : 'Sin plazo'}</span><span class="c1" title="${P(t.who).name}">${t.who === me() ? 'Tú' : first(t.who)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
+      const encCard = `<section class="card"><h2>Seguimiento de encargos <button class="link" data-set="cgTab:encargos">Ver todos</button></h2><div class="colrows">${enc.map(t => `<div class="colrow mencrow lr" data-lr="segres"><span class="check ${t.done ? 'on' : ''}" aria-hidden="true">${ic('check')}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span><span class="c2 ${encSt(t)[0] === 'Vencido' ? 'crit' : t.done ? '' : tonoFecha(t.due)}">${t.due ? short(t.due) : 'Sin plazo'}</span><span class="c1" title="${P(t.who).name}">${t.who === me() ? 'Tú' : first(t.who)}</span><span><span class="pill ${encSt(t)[1]}">${encSt(t)[0]}</span></span><span class="end">${t.reminded === TODAY ? '<span class="readonly">Recordado</span>' : `<button class="btn sm" data-remind="${t.id}">Recordar</button>`}</span></div>`).join('') || '<div class="empty">No tienes encargos abiertos.</div>'}</div></section>`;
       // 3. Lo que falta encargar, con la persona sugerida
       const todoL = S.toDel.filter(x => x.by === me()).sort((x, y) => (x.due || '9').localeCompare(y.due || '9'));
       const todoCard = `<section class="card"><h2>Por encargar <span class="pill ${todoL.length ? 'warn' : 'ok'}">${todoL.length}</span><button class="link" data-set="cgTab:encargos">Ver encargos</button></h2><div class="colrows">${todoL.map(x => { const sg = suggestFor(x.due);
@@ -2751,14 +2753,14 @@ function pageEquipo() {
       const tools = `<div class="tools">${fsel('enc-who', 'encWho', 'Todas las personas', [...new Set(enc.map(t => t.who))].map(w => [w, P(w).name]).sort((a, b) => a[1].localeCompare(b[1])))}${fsel('enc-cli', 'encCli', 'Todos los clientes', [...new Set(enc.map(t => t.client))].sort().map(c => [c, c]))}${fsel('enc-at', 'encAt', 'Cualquier fecha de encargo', AT.map(([k, l]) => [k, l]))}</div>`;
       const shown = base.filter(t => S.encF === 'todos' || encSt(t)[0] === S.encF);
       const days = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
-      const left = t => t.done ? `<small>En ${days(t.at || t.due, t.doneAt || TODAY)} días</small>` : !t.due ? '<small>Sin plazo</small>' : t.due < TODAY ? `<small class="c-crit">${days(t.due, TODAY)} día${days(t.due, TODAY) === 1 ? '' : 's'} de atraso</small>` : t.due === TODAY ? '<small>Vence hoy</small>' : `<small>Faltan ${days(TODAY, t.due)} día${days(TODAY, t.due) === 1 ? '' : 's'}</small>`;
+      const left = t => t.done ? `<small>En ${days(t.at || t.due, t.doneAt || TODAY)} días</small>` : !t.due ? '<small>Sin plazo</small>' : t.due < TODAY ? `<small>${days(t.due, TODAY)} día${days(t.due, TODAY) === 1 ? '' : 's'} de atraso</small>` : t.due === TODAY ? '<small>Vence hoy</small>' : `<small>Faltan ${days(TODAY, t.due)} día${days(TODAY, t.due) === 1 ? '' : 's'}</small>`;
       const lastMove = t => { const r = (t.reminds || []).slice(-1)[0];
         return t.done ? `Terminó ${short(t.doneAt || t.due)}` : r && (!t.progAt || r >= t.progAt) ? `Recordado ${r === TODAY ? 'hoy' : short(r)}` : t.prog ? `En curso desde ${short(t.progAt || t.at)}` : t.ack ? `Acusó recibo ${short(t.ackAt || t.at)}` : (days(t.at || TODAY, TODAY) ? `Sin respuesta hace ${days(t.at || TODAY, TODAY)} día${days(t.at || TODAY, TODAY) === 1 ? '' : 's'}` : 'Encargado hoy'); };
       const track = `<section class="card"><h2>Seguimiento de encargos</h2><div class="encfilt">${tabs('encF', F.map(([k, l]) => [k, l, k === 'todos' ? base.length : base.filter(t => encSt(t)[0] === k).length]))}${tools}</div>
         <div class="colrows">${shown.map(t => { const [sl, sc] = encSt(t);
           return `<div class="colrow encrow lr" data-lr="seg" data-encdet="${t.id}" tabindex="0" role="button" aria-label="Ver el encargo ${esc(t.title)}"><span class="check ${t.done ? 'on' : ''}" aria-hidden="true">${ic('check')}</span>
             <span class="tx"><b>${esc(t.title)}</b><small>${esc(t.client)}</small></span>
-            <span class="lines"><span>${t.due ? dmy(t.due) : 'Sin plazo'}</span>${t.due ? left(t) : ''}</span>
+            <span class="lines"><span class="${t.done ? '' : tonoFecha(t.due)}">${t.due ? dmy(t.due) : 'Sin plazo'}</span>${t.due ? left(t) : ''}</span>
             <span class="person"><span class="av sm">${ini(P(t.who).name)}</span><span class="c1">${nm(t.who)}</span></span>
             <span class="c2 num">${fmtH(t.hours)}</span>
             <span class="lines"><span class="pill ${sc}">${sl}</span><small>${lastMove(t)}</small></span>
@@ -2936,12 +2938,12 @@ function actRow(a, words = []) {
     <span class="tx"><b>${hl(a.desc, words)}</b><small>${hl(cliL(a.client), words)}</small></span>
     <span><span class="pill ${PIL_C[c.pil]}">${c.name}</span></span>
     <span class="c2">${hl(a.who.join(', '), words)}</span>
-    <span class="c2">${dmy(a.date)}</span>
+    <span class="c2 ${a.status === 'realizada' || a.hecha ? '' : tonoFecha(a.date)}">${dmy(a.date)}</span>
     <span><span class="pill ${sc}">${st}</span></span>
   </div>`;
 }
 // Línea compacta para las tarjetas del resumen (como «Fuera hoy» o «Para hoy» en Mi día)
-const actLi = a => `<div class="colrow mvrow lr" data-lr="mov" data-cact="${a.id}" tabindex="0" role="button">${actChk(a)}<span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))}</small></span><span><span class="pill ${PIL_C[CAT(a.cat).pil]}">${CAT(a.cat).name}</span></span><span class="c2">${a.who.join(', ')}</span><span class="c2">${dmy(a.date)}</span></div>`;
+const actLi = a => `<div class="colrow mvrow lr" data-lr="mov" data-cact="${a.id}" tabindex="0" role="button">${actChk(a)}<span class="tx"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))}</small></span><span><span class="pill ${PIL_C[CAT(a.cat).pil]}">${CAT(a.cat).name}</span></span><span class="c2">${a.who.join(', ')}</span><span class="c2 ${a.status === 'realizada' || a.hecha ? '' : tonoFecha(a.date)}">${dmy(a.date)}</span></div>`;
 function cFiltered() {
   const words = fold(S.cQ).trim().split(/\s+/).filter(Boolean);
   return S.cacts.filter(a => (S.cSt === 'todas' || a.status === S.cSt) && (S.cPil === 'todos' || CAT(a.cat).pil === +S.cPil) && (S.cCat === 'todos' || a.cat === S.cCat)
@@ -5142,14 +5144,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .pillbtn:hover{background:var(--sunk);color:var(--ink)}.pillbtn svg{width:11px;height:11px;transition:transform .15s}.pillbtn.open svg{transform:rotate(180deg)}
   .pillbtn.ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 35%,var(--line))}.pillbtn.add{padding:1px 8px 1px 6px;color:var(--ink-3)}.pillbtn.add:hover{color:var(--accent)}
   .evsub-i .check{flex:none;width:18px;height:18px}.evsub-i .check svg{width:12px;height:12px}.evsub-i.dn .evsub-t{color:var(--ink-3);text-decoration:line-through}
-  .evsub-t{flex:1;min-width:0}.evsub-d{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.evsub-d .crit{color:var(--crit)}
+  .evsub-t{flex:1;min-width:0}.evsub-d{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.evsub-d .crit{color:var(--crit)}.evsub-d .warn{color:var(--c-blue)}
   .evsub-add{justify-self:start;display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}.evsub-add svg{width:14px;height:14px}
   .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
   .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
   .lr.lr.lr[data-lr="mis"]{--lc:20px 60px minmax(0,1fr) 58px 104px;cursor:pointer}
   .lr.lr.lr[data-lr="mis"]:hover .tx b{text-decoration:underline;text-underline-offset:3px}
-  .lr[data-lr="mis"]>.time.crit{color:var(--st-crit)!important}.lr[data-lr="mis"]>.time.warn{color:var(--st-warn)!important}
+  
   .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
   .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
   .c-sub .pillbtn{margin:0;width:58px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
@@ -5182,7 +5184,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const ordPri = t => t.due && days(t) < 0 ? -1 : { alta: 0, media: 1, baja: 2, sin: 3 }[priOf(t)];
   // Pendientes de un evento (de la persona dueña de la fila)
   const kidsOf = (ev, who) => S.tasks.filter(k => kindOf(k) === 'gestion' && k.ev === ev && k.who === who);
-  const kidDue = k => k.due ? (k.due < TODAY && !k.done ? `<span class="crit">Venció ${short(k.due)}</span>` : k.due === TODAY ? 'Hoy' : `${DIA[pd(k.due).getDay()]} ${short(k.due)}`) : '';
+  const kidDue = k => k.due ? (k.due < TODAY && !k.done ? `<span class="crit">Venció ${short(k.due)}</span>` : k.due === TODAY ? '<span class="warn">Hoy</span>' : `${DIA[pd(k.due).getDay()]} ${short(k.due)}`) : '';
   const kidHTML = k => { const mine = k.who === me();
     return `<div class="evsub-i ${k.done ? 'dn' : ''}">
       <button type="button" class="check ${k.done ? 'on' : ''}" data-toggle="${k.id}" aria-pressed="${k.done}" aria-label="${k.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(k.title)}" ${mine ? '' : 'disabled'}>${ic('check')}</button>
