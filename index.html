@@ -2124,6 +2124,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .ev-s > b { font-size: 13.5px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s :is(small, .g) { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-s.hl { border-color: var(--st-warn); }
 .sem .sin { margin: 0; padding: 22px 0; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; text-align: center; color: var(--g-gray); }
+.segopt:has(input:disabled) { opacity: .4; pointer-events: none; }
 .cor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } .cor .seg button { width: 84px; } .cor .barra select.btn { width: 150px; } .cor .barra { min-height: 53px; box-sizing: border-box; }
 .cor > .bd { height: max(620px, calc(100vh - 124px)); } .cor > .disp { height: 474px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .lr[data-lr="disp"] { --lc: minmax(0, 1fr) repeat(5, 52px); column-gap: 10px !important; } .lr[data-lr="disp"] .g { font-size: var(--fs-cell); color: var(--g-gray); }
@@ -2282,8 +2283,6 @@ const health = l => l.venc >= 3 || l.hrs > 40 ? ['crit', 'Sobrecarga'] : l.venc 
 const AP = (type, car, origin, rol, rit, court, sala, num, client, hearing, status, who, hist = []) => ({ id: ++seq, type, car, origin, rol, rit, court, sala, num, client, hearing, status, who, hist });
 // Causas en tabla: se cargan desde Supabase
 S.appeals = [];
-const AP_ST = { pendiente: ['Pendiente', ''], en_tabla: ['En tabla', 'warn'], asignado: ['Asignado', 'slate'], anunciado: ['Anunciado', 'ok'], suspension_solicitada: ['Suspensión solicitada', 'warn'], suspendida: ['Suspendida', 'crit'], no_se_vio: ['No se vio', 'crit'], alegada: ['Alegada', 'ok'] };
-Object.assign(AP_ST, { por_anunciar: ['Por anunciar', 'warn'], anunciado: ['Anunciado', 'ok'], por_suspender: ['Por suspender', 'warn'], suspendido: ['Suspendido', 'crit'], alegada: ['Alegada', 'ok'] });
 const vistaSt = a => ['por_anunciar', 'anunciado', 'por_suspender'].includes(a.status) ? a.status : 'por_anunciar';
 S.appeals.forEach(a => { if (a.status === 'alegada') a.alegResult = a.alegResult || 'alegado'; });
 S.appeals.forEach((a, i) => {
@@ -2294,7 +2293,11 @@ S.appeals.forEach((a, i) => {
   if (a.hearing && a.relator === undefined) a.relator = REL[(i * 5) % REL.length];
 });
 const apClass = a => a.status === 'alegada' ? 'alegadas' : !a.hearing ? 'pendientes' : 'en_tabla';
-const unassigned = () => S.appeals.filter(a => a.hearing && a.hearing >= TODAY && !a.who && a.status !== 'alegada');
+// Estado de un recurso: siempre uno solo. En tabla sigue este orden: sin asignar, por anunciar, anunciado (o por suspender)
+const apEstado = a => apClass(a) === 'pendientes' ? (a.susp ? ['Suspendido', 'crit'] : ['Por fijar', ''])
+  : apClass(a) === 'alegadas' ? (a.alegResult === 'no_alegado' ? AP_ALEG.no_alegado : AP_RES[a.result || 'pendiente_fallo'])
+  : a.hearing < TODAY ? ['Sin informar', 'crit'] : vistaSt(a) === 'por_suspender' ? ['Por suspender', 'warn'] : !a.who ? ['Sin asignar', 'crit'] : vistaSt(a) === 'anunciado' ? ['Anunciado', 'ok'] : ['Por anunciar', 'warn'];
+const unassigned = () => S.appeals.filter(a => a.hearing && a.hearing >= TODAY && apEstado(a)[0] === 'Sin asignar');
 S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { rit: 'Rol ' + a.rol, ap: a.id, by: 'mi', ...(a.car === 'Bravo con Retail Sur' ? { recent: true, when: 'Hoy, 09:20' } : {}) })));
 
 /* ===== Ausencias (solo se informan) ===== */
@@ -2607,7 +2610,7 @@ function apDialog(a) {
   const antes = a.hist.filter(d => d !== a.susp), hist = `${antes.length ? `<dt>Antes en tabla</dt><dd>${antes.map(short).join(', ')}</dd>` : ''}${a.susp ? `<dt>Suspendida</dt><dd>${cap(longDate(a.susp))}</dd>` : ''}`;
   const info = `<dl class="detail"><dt>Rol</dt><dd class="mono">${a.rol}</dd><dt>Corte</dt><dd>${a.court}${a.sala ? ' · Sala ' + a.sala : ''}${a.num ? ' · Lugar ' + a.num + '°' : ''}</dd><dt>Carátula</dt><dd>${esc(a.car)}</dd>${a.relator ? `<dt>Relator</dt><dd>${esc(a.relator)}</dd>` : ''}<dt>RIT</dt><dd class="mono">${a.rit}</dd><dt>Origen</dt><dd>${a.origin}</dd>${a.client ? `<dt>Cliente</dt><dd>${esc(a.client)}</dd>` : ''}${a.type && a.type !== 'Por definir' ? `<dt>Tipo</dt><dd>${a.type}</dd>` : ''}
     ${cls !== 'pendientes' ? `<dt>Vista</dt><dd>${a.hearing ? cap(longDate(a.hearing)) : ''}</dd><dt>${cls === 'alegadas' ? 'Alegó' : 'Encargado'}</dt><dd>${a.who ? P(a.who).name : 'Sin asignar'}</dd>` : ''}
-    ${cls === 'en_tabla' && !admin ? `<dt>Estado</dt><dd>${AP_ST[vistaSt(a)][0]}</dd>` : ''}
+    ${cls === 'en_tabla' && !admin ? `<dt>Estado</dt><dd>${apEstado(a)[0]}</dd>` : ''}
     ${cls === 'alegadas' ? `<dt>Resultado</dt><dd>${a.alegResult ? AP_ALEG[a.alegResult][0] : ''}</dd>${a.regAt ? `<dt>Registrado</dt><dd>${P(a.regBy).name} · ${short(a.regAt.slice(0, 10))}, ${a.regAt.slice(11)}</dd>` : ''}` : ''}${hist}</dl>`;
   let edit = '';
   if (cls === 'en_tabla') {
@@ -2617,7 +2620,7 @@ function apDialog(a) {
         <div class="two"><div class="field"><label for="ap-sala">Sala</label><input class="input" id="ap-sala" name="sala" value="${esc(a.sala || '')}"></div><div class="field"><label for="ap-num">Lugar en la tabla</label><input class="input" id="ap-num" name="num" type="number" min="1" step="1" placeholder="12" value="${a.num || ''}"></div></div></div>
       <div class="field"><label for="ap-relator">Relator</label><input class="input" id="ap-relator" name="relator" value="${esc(a.relator || '')}"></div>
       <div class="field"><label for="ap-who">Quién alega</label><select class="input" id="ap-who" name="who"><option value="">Sin asignar</option>${TEAM.map(p => `<option value="${p.id}" ${a.who === p.id ? 'selected' : ''}>${p.name}${avail(p.id)}</option>`).join('')}</select></div>
-      <fieldset class="field"><legend>Estado de la vista</legend>${seg('status', [['por_anunciar', 'Por anunciar'], ['anunciado', 'Anunciado'], ['por_suspender', 'Por suspender'], ['suspendido', 'Suspendido']], vistaSt(a))}</fieldset>`;
+      <fieldset class="field"><legend>Estado de la vista</legend>${seg('status', [['por_anunciar', a.who ? 'Por anunciar' : 'Sin asignar'], ['anunciado', 'Anunciado'], ['por_suspender', 'Por suspender'], ['suspendido', 'Suspendido']], !a.who && a.status === 'anunciado' ? 'por_anunciar' : vistaSt(a))}</fieldset>`;
     if (mine) edit += `
       ${task && !a.ack ? `<button type="button" class="btn" data-ack="task:${task.id}" style="justify-self:start">Recibido</button>` : ''}
       <fieldset class="field"><legend>Resultado del alegato</legend>${seg('aleg', [['alegado', 'Alegado'], ['no_alegado', 'No alegado']], null)}</fieldset>`;
@@ -2627,6 +2630,13 @@ function apDialog(a) {
   openDlg(`<form class="dlg dlg-edit" id="f-ap"><header><div style="display:grid;gap:8px"><span style="display:flex;gap:8px"><span class="pill ${head[1]}">${head[0]}</span></span><h2>${esc(a.car)}</h2></div>${closeBtn}</header>
     <input type="hidden" name="aid" value="${a.id}">${info}${edit}
     <footer>${admin && a.susp && a.enTabla ? `<button type="button" class="btn" data-apundo="${a.id}" style="margin-right:auto">Deshacer suspensión</button>` : ''}${edit ? '<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button>' : '<button type="button" class="btn primary" data-close>Cerrar</button>'}</footer></form>`);
+  const fa = document.getElementById('f-ap'); if (fa && fa.elements.who) apOpciones(fa);
+}
+// Sin una persona que alegue, el recurso está «Sin asignar» y no se puede anunciar
+function apOpciones(f) {
+  const op = v => f.querySelector(`[name=status][value=${v}]`), pa = op('por_anunciar'), an = op('anunciado'); if (!pa) return;
+  const hay = !!f.elements.who.value; pa.nextElementSibling.textContent = hay ? 'Por anunciar' : 'Sin asignar';
+  an.disabled = !hay; if (!hay && an.checked) pa.checked = true;
 }
 // Suspendida: vuelve a Pendientes y libera a quien alegaba, hasta que el archivo de salas traiga otra fecha
 function apBackToPending(a) { if (a.hearing) a.hist = [...a.hist, a.hearing]; a.susp = a.hearing; a.hearing = null; a.status = 'suspendido'; a.result = null; assignAppeal(a, null); }
@@ -2634,10 +2644,10 @@ function evClient(e) { return e.client || ''; }
 // Recursos Corte: arriba las causas (semana o listas, con las mismas filas de Base de Datos) y abajo quién puede alegar cada semana
 function pageCortes() {
   const semanal = S.apClass === 'en_tabla', mon = add(monday(TODAY), S.apWeek * 7);
-  const quien = a => a.who ? `<span class="g">${a.who === me() ? 'Tú' : P(a.who).name}</span>` : apClass(a) === 'en_tabla' ? '<span class="pill crit">Sin asignar</span>' : '<span class="g">Sin asignar</span>';
+  const quien = a => `<span class="g">${a.who ? (a.who === me() ? 'Tú' : P(a.who).name) : '—'}</span>`;
   const pass = a => (S.apCourt === 'todas' || a.court === S.apCourt) && ((S.apWho || 'todos') === 'todos' || (S.apWho === 'sin' ? !a.who : a.who === S.apWho));
   const causa = a => /^RIT /.test(a.car) ? 'Sin carátula' : a.car, lugar = a => [a.sala ? esc(a.sala) + ' Sala' : '', a.num ? 'N° ' + a.num : ''].filter(Boolean);
-  const estado = a => { const c = apClass(a); return c === 'en_tabla' ? apPill(AP_ST, vistaSt(a)) : c === 'pendientes' ? (a.susp ? '<span class="pill crit">Suspendida</span>' : '<span class="g">Por fijar</span>') : a.alegResult === 'no_alegado' ? apPill(AP_ALEG, 'no_alegado') : apPill(AP_RES, a.result || 'pendiente_fallo'); };
+  const estado = a => { const [t, c] = apEstado(a); return `<span class="${c ? 'pill ' + c : 'g'}">${t}</span>`; };
   const semana = () => `<div class="sem">${[0, 1, 2, 3, 4].map(i => add(mon, i)).map(d => { const it = S.appeals.filter(a => a.hearing === d && pass(a)).sort((x, y) => (x.sala || '').localeCompare(y.sala || '') || (x.num || 99) - (y.num || 99));
     return `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}${d === TODAY ? ' · Hoy' : ''}</b><span>${short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="rc${d}">${it.map(a => { const [x, y] = lugar(a);
       return `<button type="button" class="ev-s ${apClass(a) === 'alegadas' ? 'done' : ''}" data-aprow="${a.id}" title="Rol ${a.rol} · ${esc(a.court)}${a.num ? ' · Lugar ' + a.num + ' de la tabla' : ''}"><span class="h">${x || 'Sin sala'}${y ? `<em>${y}</em>` : ''}</span><b>${esc(causa(a))}</b><small>${a.rol} · ${esc(a.court.replace(/^C\.A\. de /, ''))}</small><span>${quien(a)}</span><span class="s">${estado(a)}</span></button>`; }).join('') || '<p class="sin">Sin causas</p>'}</div></div></section>`; }).join('')}</div>`;
@@ -3805,6 +3815,7 @@ document.addEventListener('change', e => {
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (d.perm) { const [pid, k] = d.perm.split(':'); S.perm[pid] = S.perm[pid] || {}; S.perm[pid][k] = t.checked ? 1 : 0; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `${t.checked ? 'Dio' : 'Quitó'} el permiso «${PERMS.find(x => x[0] === k)[1]}» a ${P(pid).name}` }); render(); return toast(`${P(pid).name}: ${t.checked ? 'ahora tiene' : 'ya no tiene'} el permiso «${PERMS.find(x => x[0] === k)[1]}»`); }
   if (d.prof) { S.prof[d.prof] = t.value; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `Cambió el perfil de ${P(d.prof).name} a ${PROF[t.value]}` }); render(); return toast(`${P(d.prof).name} ahora tiene el perfil ${PROF[t.value]}`); }
+  if (t.id === 'ap-who') { apOpciones(t.form); return; }
   const bKey = { 'b-who': 'bWho', 'b-court': 'bCourt', 'b-type': 'bType', 'b-cli': 'bCli', 'b-from': 'bFrom', 'b-to': 'bTo', 'b-ctl': 'bCtl', 'h-who': 'hWho', 'c-who': 'apWho', 'ap-court': 'apCourt' }[t.id]; if (bKey) { S[bKey] = t.value; render(); document.getElementById(t.id)?.focus(); return; }
   if (t.id === 'w-dur') { document.getElementById('w-until-f').hidden = t.value !== 'fecha'; return; }
   if (t.form && t.form.id === 'f-abs' && t.name === 'type') { document.getElementById('a-place-f').hidden = t.value !== 'viaje'; document.getElementById('a-test-f').hidden = t.value !== 'vacaciones'; document.getElementById('a-notice').textContent = absNotice(t.value); }
@@ -3833,8 +3844,8 @@ document.addEventListener('submit', e => {
     if (el.car) { a.car = v('car') || a.car; a.type = v('type'); a.sala = v('sala'); a.relator = v('relator'); a.num = el.num.value ? +el.num.value : null; if ((el.who.value || null) !== (a.who || null)) assignAppeal(a, el.who.value); }
     let msg = 'Causa actualizada';
     const st = pick('status'), al = pick('aleg'), rs = pick('result');
-    if (st === 'suspendido') { apBackToPending(a); msg = `${a.car} quedó suspendida y volvió a Pendientes`; }
-    else if (st) a.status = st;
+    if (st === 'suspendido') { apBackToPending(a); msg = `${a.car} quedó suspendido y volvió a Pendientes`; }
+    else if (st) a.status = st === 'anunciado' && !a.who ? 'por_anunciar' : st;   // nadie puede anunciarse si no hay quien alegue
     if (al) { a.status = 'alegada'; a.alegResult = al; a.regBy = me(); a.regAt = nowStamp(); const t = S.tasks.find(k => k.ap === a.id); if (t) t.done = true; msg = `${a.car}: ${AP_ALEG[al][0].toLowerCase()}. Pasó a Alegadas`; }
     if (rs) { a.result = rs; msg = `${a.car}: fallo ${AP_RES[rs][0].toLowerCase()}`; }
     dlg.close(); render(); return toast(msg);
