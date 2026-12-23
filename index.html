@@ -5455,17 +5455,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
 /* ----- Plan comercial: la misma gráfica de las otras secciones ----- */
 (() => {
-  S.cOp = 'A';
-  const pals = () => fold(S.cQ).trim().split(/\s+/).filter(Boolean), f9 = a => a.date || '9';
+  S.cF = { realizada: 'todas', hacer: 'todas', sinreg: 'todas' };
+  const f9 = a => a.date || '9';
   const pend = a => a.status === 'pendiente', hecha = a => a.status === 'realizada';
-  const lupa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
   const cat = c => `<span title="${esc(c.name)}"><span class="pill ${PIL_C[c.pil]}">${c.name}</span></span>`;
-  // Fila de actividad: qué y con quién · categoría · participantes · fecha · estado (los dos últimos datos, solo donde aportan)
-  const fila = (a, { words = [], quien = true, estado = true } = {}) => { const [st, sc] = actSt(a);
-    return `<div class="li lr" data-lr="pc${quien ? 'q' : ''}${estado ? 'e' : ''}" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}">
-      <span class="tx" title="${esc(a.desc)}"><b>${hl(a.desc, words)}</b><small>${hl(cliL(a.client), words)}</small></span>${cat(CAT(a.cat))}${quien ? `<span class="g" title="${esc(a.who.map(nomLargo).join(', '))}">${a.who.length ? hl(a.who.join(', '), words) : 'Sin asignar'}</span>` : ''}
-      <span class="g ${hecha(a) || a.hecha ? '' : tonoFecha(a.date)}">${a.date ? fecha(a.date) : 'Sin fecha'}</span>${estado ? `<span title="${esc(st)}"><span class="pill ${sc || 'neutral'}">${st}</span></span>` : ''}</div>`; };
-  const caja = (h, sc) => `<div class="caja"><div class="list" data-sc="${sc}">${h}</div></div>`;
 
   /* Resumen */
   cResumen = function () {
@@ -5479,33 +5472,29 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
         <span class="lines"><span>${falta ? `Falta${falta === 1 ? '' : 'n'} ${falta}` : 'Meta cumplida'}</span><small>${pl ? `${pl} ya encargada${pl === 1 ? '' : 's'}` : 'Ninguna encargada'}</small></span></button>`; };
     return `<div class="pc-2">${cumpl}<div class="card">${cab('Actividades por mes', 'Actividades realizadas cada mes, con el color de su pilar.')}${monthChart()}</div></div>
       <section class="card">${cab('Avance por categoría', 'Cuántas actividades lleva cada categoría, cuántas le faltan para su meta y cuántas ya están encargadas.')}<div class="list pc-cat">${PILLARS.map(([p], i) => `<div class="gs"><i class="dtp-c ${PIL_C[i]}"></i>${p}</div>${CATS.filter(c => c.pil === i).map(fcat).join('')}`).join('')}</div></section>
-      <div class="pc-2"><div class="card">${cab('Actividades encargadas', 'Falta hacerlas. Primero van las atrasadas.', '<button class="btn sm" data-cst="hacer">Ver todas</button>')}<div class="list">${prox.map(corta([])).join('') || '<div class="empty">No hay actividades por hacer.</div>'}</div></div>
-      <div class="card">${cab('Últimas registradas', 'Las más recientes que ya están en el Word del plan.', '<button class="btn sm" data-cst="realizada">Ver todas</button>')}<div class="list">${ult.map(corta([])).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div></div>`;
+      <div class="pc-2"><div class="card">${cab('Actividades encargadas', 'Falta hacerlas. Primero van las atrasadas.', '<button class="btn sm" data-cst="hacer">Ver todas</button>')}<div class="list">${prox.map(corta).join('') || '<div class="empty">No hay actividades por hacer.</div>'}</div></div>
+      <div class="card">${cab('Últimas registradas', 'Las más recientes que ya están en el Word del plan.', '<button class="btn sm" data-cst="realizada">Ver todas</button>')}<div class="list">${ult.map(corta).join('') || '<div class="empty">Aún no hay actividades realizadas.</div>'}</div></div></div>`;
   };
 
-  /* Actividades: las tres etapas de una actividad */
-  const ETAPA = { hacer: ['Encargadas', 'Falta hacerlas. Primero van las atrasadas.', 'No hay actividades por hacer.'], sinreg: ['Realizadas sin registrar', 'Ya se hicieron y falta anotarlas en el Word del plan.', 'Todo lo realizado ya está anotado en el Word.'], realizada: ['Registradas', 'Ya están en el Word del plan y suman al avance.', 'Aún no hay actividades registradas.'] };
-  const enEtapa = { hacer: a => pend(a), sinreg: a => a.enc && a.hecha, realizada: hecha };
-  const hayFil = () => ['cPil', 'cCat', 'cWho'].some(k => S[k] !== 'todos') || S.cQ.trim();
-  const deEtapa = e => { const words = pals(); return planActs().filter(a => enEtapa[e](a) && (S.cPil === 'todos' || CAT(a.cat).pil === +S.cPil) && (S.cCat === 'todos' || a.cat === S.cCat) && (S.cWho === 'todos' || a.who.includes(S.cWho))
-    && words.every(w => fold([a.client, cliL(a.client), a.desc, CAT(a.cat).name, a.who.join(' ')].join(' ')).includes(w))).sort((x, y) => e === 'hacer' ? f9(x).localeCompare(f9(y)) : e === 'sinreg' ? (y.hechaEn || '').localeCompare(x.hechaEn || '') : (y.date || '0').localeCompare(x.date || '0')); };
-  const porMes = (l, f) => [...new Set(l.map(a => (a.date || '').slice(0, 7)))].map(m => `<div class="gs">${m ? cap(MESL[pd(m + '-01').getMonth()]) + ' ' + m.slice(0, 4) : 'Sin fecha'}</div>${l.filter(a => (a.date || '').slice(0, 7) === m).map(f).join('')}`).join('');
-  const etapa = () => ({ pendiente: 'hacer', encargadas: 'hacer', todas: 'realizada' })[S.cSt] || S.cSt;
-  // Fila corta: qué · cliente y quién la hace · categoría · fecha
-  const corta = words => a => `<div class="li lr" data-lr="pc" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${hl(a.desc, words)}</b><small>${hl(cliL(a.client), words)} · ${a.who.length ? hl(a.who.join(', '), words) : 'Sin asignar'}</small></span>${cat(CAT(a.cat))}<span class="g ${pend(a) ? tonoFecha(a.date) : ''}">${a.date ? fecha(a.date) : 'Sin fecha'}</span></div>`;
-  const vacia = e => `<div class="empty">${hayFil() ? 'Ninguna cumple estos filtros.' : ETAPA[e][2]}</div>`;
-  cListBody = function () {
-    const words = pals();
-    if (S.cOp === 'B') { const c = e => { const l = deEtapa(e), f = corta(words); return `<section class="card et-${e}">${cab(ETAPA[e][0], ETAPA[e][1])}${l.length ? caja(e === 'realizada' ? porMes(l, f) : l.map(f).join(''), 'pc' + e) : vacia(e)}</section>`; }; return c('realizada') + c('hacer') + c('sinreg'); }
-    const e = etapa(), l = deEtapa(e), f = a => fila(a, { words, estado: false }); return l.length ? caja(e === 'realizada' ? porMes(l, f) : l.map(f).join(''), 'pcact') : vacia(e);
+  /* Actividades: un cuadro por etapa, cada uno con su propio filtro (todas, un pilar o una persona) */
+  const ETAPA = { realizada: ['Registradas', 'Ya están en el Word del plan y suman al avance.', 'Aún no hay actividades registradas.'], hacer: ['Encargadas', 'Falta hacerlas. Primero van las atrasadas.', 'No hay actividades por hacer.'], sinreg: ['Realizadas sin registrar', 'Ya se hicieron y falta anotarlas en el Word del plan.', 'Todo lo realizado ya está anotado en el Word.'] };
+  const enEtapa = { hacer: pend, sinreg: a => a.enc && a.hecha, realizada: hecha };
+  const orden = { hacer: (x, y) => f9(x).localeCompare(f9(y)), sinreg: (x, y) => (y.hechaEn || '').localeCompare(x.hechaEn || ''), realizada: (x, y) => (y.date || '0').localeCompare(x.date || '0') };
+  // Valor del filtro: «todas», «p:» pilar, «w:» persona. «c:» categoría aparece solo al llegar desde el Resumen
+  const pasa = (a, v) => v === 'todas' || (v[0] === 'p' ? CAT(a.cat).pil === +v.slice(2) : v[0] === 'c' ? a.cat === v.slice(2) : a.who.includes(v.slice(2)));
+  const pon = v => Object.keys(ETAPA).forEach(e => { S.cF[e] = v; });
+  const porMes = l => [...new Set(l.map(a => (a.date || '').slice(0, 7)))].map(m => `<div class="gs">${m ? cap(MESL[pd(m + '-01').getMonth()]) + ' ' + m.slice(0, 4) : 'Sin fecha'}</div>${l.filter(a => (a.date || '').slice(0, 7) === m).map(corta).join('')}`).join('');
+  // Fila: qué · cliente y quién la hace · categoría · fecha
+  const corta = a => `<div class="li lr" data-lr="pc" data-cact="${a.id}" tabindex="0" role="button" aria-label="Ver actividad ${esc(a.desc)}"><span class="tx" title="${esc(a.desc)}"><b>${esc(a.desc)}</b><small>${esc(cliL(a.client))} · ${esc(a.who.join(', ')) || 'Sin asignar'}</small></span>${cat(CAT(a.cat))}<span class="g ${pend(a) ? tonoFecha(a.date) : ''}">${a.date ? fecha(a.date) : 'Sin fecha'}</span></div>`;
+  const actividades = () => {
+    if (S.cCat !== 'todos') pon('c:' + S.cCat); else if (S.cWho !== 'todos') pon('w:' + S.cWho);
+    S.cCat = S.cPil = S.cWho = 'todos';
+    const acts = planActs(), gente = [...new Set(acts.flatMap(a => a.who))].filter(inTeam).sort();
+    const cuadro = e => { const v = S.cF[e], op = (k, l) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`, l = acts.filter(a => enEtapa[e](a) && pasa(a, v)).sort(orden[e]);
+      const fil = `<select class="btn sm ${'pc'.includes(v[0]) ? 'ancho' : ''}" id="cf-${e}" aria-label="Filtrar ${ETAPA[e][0].toLowerCase()}">${op('todas', 'Todas')}${v[0] === 'c' ? op(v, CAT(v.slice(2)).name) : ''}<optgroup label="Por pilar">${PILLARS.map(([p], i) => op('p:' + i, p)).join('')}</optgroup><optgroup label="Por persona">${gente.map(w => op('w:' + w, w)).join('')}</optgroup></select>`;
+      return `<section class="card et-${e}">${cab(ETAPA[e][0], ETAPA[e][1], fil)}${l.length ? `<div class="caja"><div class="list" data-sc="pc${e}">${e === 'realizada' ? porMes(l) : l.map(corta).join('')}</div></div>` : `<div class="empty">${v === 'todas' ? ETAPA[e][2] : 'No hay actividades con este filtro.'}</div>`}</section>`; };
+    return `<div class="bd pcb pc3">${Object.keys(ETAPA).map(cuadro).join('')}</div>`;
   };
-  const filtros = () => { const gente = [...new Set(planActs().flatMap(a => a.who))].filter(inTeam).sort();
-    return `<div class="search">${lupa}<input class="input" type="search" id="cf-q" placeholder="Buscar por cliente, actividad o iniciales" value="${esc(S.cQ)}" aria-label="Buscar actividades" autocomplete="off"></div>
-      <div>${hayFil() ? '<button type="button" class="mas" data-pcclr>Limpiar</button>' : ''}${cabSel('cf-pil', 'Filtrar por pilar', [['todos', 'Pilares'], ...PILLARS.map(([p], i) => [i, esc(p)])], S.cPil)}${cabSel('cf-cat', 'Filtrar por categoría', [['todos', 'Categorías'], ...CATS.filter(c => S.cPil === 'todos' || c.pil === +S.cPil).map(c => [c.k, c.name])], S.cCat)}${cabSel('cf-who', 'Filtrar por persona', [['todos', 'Personas'], ...gente.map(w => [esc(w), esc(w)])], esc(S.cWho))}</div>`; };
-  const actividades = () => S.cOp === 'B'
-    ? `<div class="bd pcb pc3"><section class="card fil"><div class="barra">${filtros()}</div></section><div id="c-list" class="pc3g">${cListBody()}</div></div>`
-    : `<div class="bd pcb"><section class="card">${cab('Actividades', 'Cada actividad pasa por tres etapas. Elige cuál quieres ver.')}<div class="pasos" role="group" aria-label="Etapa">${Object.entries(ETAPA).map(([k, [t, d]], i) => `<button type="button" class="paso" data-pcet="${k}" aria-pressed="${k === etapa()}"><b>${i + 1}. ${t}</b><small>${d}</small></button>`).join('')}</div>
-      <div class="barra">${filtros()}</div><div id="c-list">${cListBody()}</div></section></div>`;
 
   /* Por persona: una ficha por persona, con las mismas secciones a la misma altura */
   cPeople = function () {
@@ -5540,29 +5529,25 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       <div id="c-lower" class="stack" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cTab', [['resumen', 'Resumen'], ['actividades', 'Actividades'], ['personas', 'Por persona'], ['reglas', 'Reglas']])}${S.cTab === 'personas' ? `<div class="tools pnav"><button class="btn iconbtn" data-pscroll="-1" aria-label="Fichas anteriores">${ic('prev')}</button><button class="btn iconbtn" data-pscroll="1" aria-label="Fichas siguientes">${ic('next')}</button></div>` : ''}</div></section>${S.cTab === 'personas' ? cPeople() : S.cTab === 'reglas' ? cRules() : S.cTab === 'actividades' ? actividades() : cResumen()}</div>`;
   };
 
-  const foco = id => { render(); document.getElementById(id)?.focus(); };
   document.addEventListener('click', e => {
-    const et = e.target.closest('[data-pcet]'), ver = e.target.closest('[data-pcver]');
-    if (et) { S.cSt = et.dataset.pcet; render(); document.querySelector(`[data-pcet="${S.cSt}"]`)?.focus(); }
-    if (ver) { Object.assign(S, { cTab: 'actividades', cWho: ver.dataset.pcver, cPil: 'todos', cCat: 'todos', cQ: '', cSt: 'realizada' }); render(); }
-    if (e.target.closest('[data-pcclr]')) { S.cPil = S.cCat = S.cWho = 'todos'; S.cQ = ''; render(); }
+    const ver = e.target.closest('[data-pcver]');
+    if (ver) { Object.assign(S, { cTab: 'actividades', cWho: ver.dataset.pcver }); render(); }
+    if (e.target.closest('[data-cst]')) { pon('todas'); render(); }
   });
-  document.addEventListener('change', e => { const k = { 'cf-pil': 'cPil', 'cf-cat': 'cCat', 'cf-who': 'cWho' }[e.target.id]; if (k) { S[k] = e.target.value; foco(e.target.id); } });
+  document.addEventListener('change', e => { const m = /^cf-(realizada|hacer|sinreg)$/.exec(e.target.id || ''); if (m) { S.cF[m[1]] = e.target.value; render(); document.getElementById(e.target.id)?.focus(); } });
 
   const st = document.createElement('style');
-  st.textContent = `.bd.pcb{height:max(560px,calc(100vh - 204px))}.pcb #c-list{flex:1;min-height:0;display:flex;flex-direction:column}.bd.pcb .list{max-height:100%;scroll-snap-type:none}
+  st.textContent = `.bd.pcb{height:max(560px,calc(100vh - 204px))}.bd.pcb .list{max-height:100%;scroll-snap-type:none}
 .docs .dtp{padding:8px 0 0!important}.dtp-c.violet{background:#8E4EC6}.dtp-c.corte{background:#243B6B}
-.pcb .barra{align-items:center}.pcb .barra .search{flex:1 1 220px;max-width:340px}.pcb .barra .search .input{height:28px;padding-top:0;padding-bottom:0;font-size:13px;width:100%}.pcb .barra .search svg{width:14px;height:14px}
 .gs{display:flex;align-items:center;gap:10px;height:40px;padding-top:8px;box-sizing:border-box;font-size:14px;font-weight:600;color:var(--ink)}.list>.gs:not(:first-child){border-top:1px solid var(--line)}.list>.gs+.lr.lr.lr{border-top:0}
 .pc-cum{display:grid;grid-template-columns:132px minmax(0,1fr);gap:24px;align-items:center}.pc-cum .tx b{white-space:normal}.pc-pct{font-size:14px;font-weight:600;text-align:right}.pc-cum .dtp-c{overflow:visible}
 .lr[data-lr="pcpil"]{--lc:8px minmax(0,1fr) 44px}.lr[data-lr="pccat"]{--lc:minmax(0,1.3fr) minmax(60px,1fr) 64px 40px minmax(0,.9fr);width:100%;font:inherit;text-align:left;color:inherit;background:none;border-width:1px 0 0;cursor:pointer}
 .lr[data-lr="pccat"] .n{font-size:var(--fs-cell);color:var(--ink)}.lr[data-lr^="pc"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="pc"] .g.crit{color:var(--st-crit)}.lr[data-lr^="pc"] .g.warn{color:var(--st-warn)}
 .card .pc-cat .lr.lr.lr{padding-left:18px!important}
-.lr[data-lr="pcqe"]{--lc:minmax(0,1fr) 236px 84px 84px 136px}.lr[data-lr="pcq"]{--lc:minmax(0,1fr) 236px 84px 84px}.lr[data-lr="pce"]{--lc:minmax(0,1fr) 236px 84px 136px}.lr[data-lr="pc"]{--lc:minmax(0,1fr) 180px 84px}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) 160px}
+.lr[data-lr="pc"]{--lc:minmax(0,1fr) 180px 84px}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) 160px}
 .lr[data-lr^="pc"]:is([data-cact],[data-ccat]){cursor:pointer}.lr[data-lr^="pc"]:is([data-cact],[data-ccat]):hover .tx b{text-decoration:underline;text-underline-offset:3px}
-.pasos{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:14px}
 .paso.paso{display:grid;gap:4px;align-content:start;text-align:left;font:inherit;color:inherit;cursor:pointer;margin:0;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.paso b{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}.paso small{font-size:12px;color:var(--g-gray)}.paso:hover{background:#FAFAFA}.paso.paso[aria-pressed="true"]{background:var(--sunk);border-color:#A9A9AF}
-.bd.pc3{display:flex;flex-direction:column;gap:20px}.pc3>.fil.fil{flex:none;padding:0 16px!important}.pc3>.fil .barra{border:0}.pcb #c-list.pc3g{display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px}.pc3g>.card{display:flex;flex-direction:column;min-height:0;margin:0;padding-bottom:6px}.pc3g>.et-realizada{grid-row:1/3}
+.bd.pc3{grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px}.pc3>.et-realizada{grid-row:1/3}.pc3 .cab select.btn{width:126px;min-width:0;text-overflow:ellipsis}.pc3 .cab select.btn.ancho{width:232px}
 .pficha.pficha{flex:0 0 max(320px,calc((100% - 32px)/3))!important;display:grid;gap:16px;align-content:start}.pficha h3{margin:0;font-size:14px;font-weight:600}.pficha .list{overflow:hidden;margin:0;align-content:start;grid-auto-rows:56px}.pficha .nada,.regla .nada{margin:0;height:56px;display:flex;align-items:center;font-size:13px;color:var(--g-gray)}.pficha .cab .btn{width:126px;min-width:0;padding-inline:0}
 .pficha dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pficha dl>div+div{border-left:1px solid var(--line);padding-left:16px}.pficha dt{font-size:12px;color:var(--g-gray)}.pficha dd{margin:2px 0 0;font-size:16px;font-weight:600}.pficha section{border-top:1px solid var(--line);padding-top:14px}.mas2{display:grid;gap:8px;align-content:start;height:48px;padding-top:10px}.mas2 .nada{height:auto}
 .lr[data-lr="pcf"]{--lc:minmax(0,1fr) 80px}.lr[data-lr="pcf"] .g{text-align:right}
@@ -5570,9 +5555,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .regla header{display:grid;gap:2px}.regla header b{font-size:14px;font-weight:600}.regla small{font-size:12px;color:var(--g-gray)}.regla>div{display:grid;gap:8px;align-content:start;justify-items:start}.regla>div>b{font-size:13px;font-weight:600}.regla .si>b,.regla .si svg{color:var(--st-ok)}.regla .no>b,.regla .no svg{color:var(--st-crit)}.regla .rl{gap:8px}.regla .nada{height:auto}
 .regla .ej{border-top:1px solid var(--line);padding-top:14px;justify-items:stretch}.regla .ej:empty{border:0}.regla .ej button{display:grid;gap:2px;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}.regla .ej button:hover{text-decoration:underline;text-underline-offset:3px}
 .pc-enc{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}.card .pc-enc>.lr.lr.lr:nth-child(-n+3){border-top:0}.lr[data-lr="pcenc"]{--lc:minmax(0,1fr) auto}
-@media (max-width:1330px) and (min-width:761px){.lr[data-lr="pcqe"]{--lc:minmax(0,1fr) 170px 74px 80px 110px}.lr[data-lr="pcq"]{--lc:minmax(0,1fr) 190px 74px 80px}.lr[data-lr="pce"]{--lc:minmax(0,1fr) 170px 80px 110px}.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
-@media (max-width:1000px){.reglas,.pc-enc{grid-template-columns:minmax(0,1fr)}.reglas{display:block}.regla{display:grid;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.regla+.regla::before{content:none}.pcb #c-list.pc3g{display:grid;grid-template:none/minmax(0,1fr)}.pc3g>.et-realizada{grid-row:auto}.bd.pc3{height:auto}.pc3g .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
-@media (max-width:760px){.bd.pcb{height:auto}.pasos{grid-template-columns:minmax(0,1fr)}.pficha.pficha{flex-basis:100%!important}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pcb .barra .search{max-width:none;flex-basis:100%}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
+@media (max-width:1330px) and (min-width:761px){.lr[data-lr="pc"]{--lc:minmax(0,1fr) 150px 80px}}
+@media (max-width:1000px){.reglas,.pc-enc{grid-template-columns:minmax(0,1fr)}.reglas{display:block}.regla{display:grid;grid-template-rows:none}.regla+.regla{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.regla+.regla::before{content:none}.bd.pc3{display:grid;height:auto;grid-template:none/minmax(0,1fr)}.pc3 .cab select.btn.ancho{width:170px}.pc3>.et-realizada{grid-row:auto}.pc3 .caja>*{position:static}.bd.pc3 .list{max-height:480px}}
+@media (max-width:760px){.bd.pcb{height:auto}.pficha.pficha{flex-basis:100%!important}.pc-cum{grid-template-columns:minmax(0,1fr);justify-items:center}.pc-cum .list{width:100%}.lr.lr.lr[data-lr^="pc"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr="pcpil"]>.tx{flex:1 1 60%}.lr.lr.lr[data-lr="pcf"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="pcf"]>.tx{flex:1 1 0}.pc-cat .lines{display:flex;gap:8px;align-items:baseline}.pc-cat .cr-bar{flex:1 1 100%!important}.card .pc-cat .lr.lr.lr{padding-left:0!important}}`;
   document.head.appendChild(st);
 })();
 
