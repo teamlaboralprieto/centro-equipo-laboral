@@ -3676,6 +3676,8 @@ document.addEventListener('click', e => {
     go('bbdd'); requestAnimationFrame(() => document.querySelector('.ev.hl')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
   if (d.deltask) { const x = S.tasks.find(k => k.id === +d.deltask); return askConfirm('¿Eliminar este pendiente?', `«${x.title}» se borrará y no se podrá recuperar.`, 'Eliminar', () => { S.tasks = S.tasks.filter(k => k !== x); render(); toast(`«${x.title}» eliminado`); }); }
   if (d.toggle) { const x = S.tasks.find(k => k.id === +d.toggle), ev = x.origin === 'bbdd' && x.ev ? EVENTS.find(q => q.id === x.ev) : null;
+    // Un fallo no se marca con el visto: se abre su detalle para indicar si fue favorable o desfavorable
+    if (ev && ev.type === 'xF' && !x.done) { editDialog(x); return toast('Indica si el fallo fue favorable o desfavorable'); }
     if (ev && !x.done && !canMarkState(ev)) return toast(`${EVK[ev.type]}: se marca el día de la audiencia (${short(ev.date)})`);
     x.done = !x.done; x.recent = false; if (x.done) { x.prog = false; x.doneAt = TODAY; } taskToEv(x);
     if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).name} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes');
@@ -5192,7 +5194,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover b{text-decoration:underline;text-underline-offset:3px}
   .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}.pend.con-fin{height:max(660px,calc(100vh - 180px))}
   .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}.pend>.pc-evento{grid-row:1/3}
-  .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
+  .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;height:28px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
   .pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.c-sub{display:none!important}.pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
   @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.tx{grid-column:span 2!important}}
   .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin-right:-12px;padding-right:4px;position:relative}
@@ -5253,11 +5255,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
       const f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
       const its = top.filter(t => CAJA[tabOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
-      return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}${boton}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
+      return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${boton}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
     };
     const cajas = caja('evento', 'Eventos judiciales', 'Tus audiencias, plazos y alegatos, con sus subpendientes.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
-      + caja('asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', cabBtn('data-new-task="asesoria"', 'Agregar'), [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
-      + caja('administrativo', 'Administrativos', 'Gestiones internas y actividades del plan comercial.', cabBtn('data-new-task="administrativo"', 'Agregar'), [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
+      + caja('asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', '', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
+      + caja('administrativo', 'Administrativos', 'Gestiones internas y actividades del plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
     <div class="pend ${fin.length ? 'con-fin' : ''}">${cajas}</div>
