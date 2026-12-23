@@ -2530,7 +2530,7 @@ function taskRow(t, showWho) {
   const bb = t.origin === 'bbdd' || t.origin === 'alegato', head = bb ? t.client : t.title, sub = bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client;
   return `<div class="row lr ${t.done ? 'done' : ''}" data-lr="pend" data-tedit="${t.id}" tabindex="0" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${bucket(t)}"`}>
     <button class="check ${t.done ? 'on' : t.prog ? 'prog' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button>
-    <span class="tx"><b>${esc(head)} ${st}</b><small>${showWho ? `<b style="font-weight:600">${P(t.who).name}</b> · ` : ''}${esc(sub)}${t.rit ? ` · <span class="mono">${t.rit}</span>` : ''}${ev ? ` · Evento: ${EVK[ev.type]} del ${short(ev.date)}${ev.who !== t.who ? ` (de ${first(ev.who)})` : ''}` : ''}</small></span><span class="c-sub"></span>
+    <span class="tx"><b>${esc(head)} ${st}</b><small>${showWho ? `<b style="font-weight:600">${P(t.who).name}</b> · ` : ''}${esc(sub)}${t.rit ? ` · <span class="mono">${t.rit}</span>` : ''}${ev ? ` · Evento: ${EVK[ev.type]} del ${short(ev.date)}${ev.who !== t.who ? ` (de ${first(ev.who)})` : ''}` : ''}</small></span>
     <span class="meta"><span>${typePill(t)}</span><span>${k === 'evento' ? '' : urgCell(t)}</span><span>${doneToday(t) ? `<span class="donecell"><span class="pill ok"><i class="ico ck"></i>Hecho</span><button type="button" class="link" data-toggle="${t.id}">Deshacer</button></span>` : dueCell(t)}</span><span class="hrs" title="${k === 'evento' ? 'Valor fijo según el tipo de evento' : 'Estimado por quien lo creó'}">${fmtH(t.hours)}</span><span class="readonly">${fl}</span></span>
   </div>`;
 }
@@ -3708,7 +3708,7 @@ document.addEventListener('click', e => {
       <dl class="detail"><dt>Hoy lo tiene</dt><dd>${P(x.who).name}${porQueNo(x.who, x.due) ? ' · ' + porQueNo(x.who, x.due).toLowerCase() : ''}</dd><dt>Fecha</dt><dd>${cap(longDate(x.due))}</dd></dl>
       <div class="field"><label for="ra-who">Nuevo responsable</label><select class="input" id="ra-who" name="who">${TEAM.filter(q => q.id !== x.who && !(dayAbs(q.id, x.due) && !dayAbs(q.id, x.due).part)).map(q => `<option value="${q.id}" ${suggestFor(x.due) && suggestFor(x.due)[0].id === q.id ? 'selected' : ''}>${q.name} · ${load(q.id).hrs} h esta semana</option>`).join('')}</select></div>${x.origin === 'bbdd' ? '<div class="notice info">Aquí cambia quién lo cubre en la página. El responsable oficial viene del sistema del estudio: si el cambio es definitivo, cámbialo también allí.</div>' : ''}
       <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Reasignar</button></footer></form>`); }
-  if (d.newTask !== undefined) return taskDialog();
+  if (d.newTask !== undefined) return taskDialog(d.newTask ? { type: d.newTask } : {});
   if (d.newWall !== undefined) return wallDialog();
   if (d.newAbs !== undefined) return absDialog();
   if (d.newDoc !== undefined) return docUpload();
@@ -3788,6 +3788,7 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   // Inicio: seleccionar encargos o vencidos, y elegir qué muestran los recuadros de abajo
   if (d.pick) { const [k, ref] = d.pick.split('|'); S.sel[k][t.checked ? 'add' : 'delete'](ref); const b = document.querySelector(`[data-pickgo="${k}"]`); if (b) b.disabled = !S.sel[k].size; return; }
+  const pKey = { 'p-ord': 'pord', 'p-view': 'view' }[t.id]; if (pKey) { S[pKey] = t.value; render(); document.getElementById(t.id)?.focus(); return; }
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (d.perm) { const [pid, k] = d.perm.split(':'); S.perm[pid] = S.perm[pid] || {}; S.perm[pid][k] = t.checked ? 1 : 0; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `${t.checked ? 'Dio' : 'Quitó'} el permiso «${PERMS.find(x => x[0] === k)[1]}» a ${P(pid).name}` }); render(); return toast(`${P(pid).name}: ${t.checked ? 'ahora tiene' : 'ya no tiene'} el permiso «${PERMS.find(x => x[0] === k)[1]}»`); }
   if (d.prof) { S.prof[d.prof] = t.value; S.log.unshift({ when: TODAY + ' ' + new Date().toTimeString().slice(0, 5), who: me(), text: `Cambió el perfil de ${P(d.prof).name} a ${PROF[t.value]}` }); render(); return toast(`${P(d.prof).name} ahora tiene el perfil ${PROF[t.value]}`); }
@@ -5181,53 +5182,27 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
   .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .ptabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .ptabs button{border:0;border-left:1px solid var(--line);background:none;font:600 13.5px/1.3 inherit;font-family:inherit;color:var(--ink-2);min-height:48px;padding:8px 10px;cursor:pointer}
-  .ptabs button:first-child{border-left:0}.ptabs button:hover{color:var(--ink)}
-  .ptabs button[aria-selected="true"]{background:var(--ink);color:#fff}
-  .pbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pbar p{flex:1;min-width:220px;margin:0;font-size:13.5px;color:var(--ink-2)}
-  .plist,.psec{display:grid;gap:16px;min-width:0}.plist:has(.psec){gap:36px}
-  .psec>header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:2px solid var(--ink)}.psec h2{font-size:17px;font-weight:600;margin:0}.psec header p{margin:0;font-size:13px;color:var(--ink-2)}
-  /* Columnas del mismo ancho; las que un tipo no usa se quitan, y la urgencia va al final para no dejar huecos */
-  .lr.lr.lr[data-lr="pend"]{--w:108px;--lc:24px minmax(0,1fr) repeat(6,var(--w));column-gap:14px!important}
-  .lr.lr.lr[data-lr="pend"]>.meta>:nth-child(2){order:9}
-  @media (min-width:761px){.k-evento .lr.lr.lr[data-lr="pend"],.k-otro .lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) repeat(5,var(--w))}
-    .k-evento .lr.lr.lr>.meta>:nth-child(2),.k-otro .lr.lr.lr>.c-sub{display:none}}
-  @media (min-width:761px) and (max-width:1320px){.lr.lr.lr[data-lr="pend"]{--w:102px;--lc:24px minmax(0,1fr) repeat(5,var(--w));column-gap:10px!important}.k-evento .lr.lr.lr[data-lr="pend"],.k-otro .lr.lr.lr[data-lr="pend"]{--lc:24px minmax(0,1fr) repeat(4,var(--w))}
-    .lr.lr.lr[data-lr="pend"]>.meta>:nth-child(5){display:none}}
-  .plist .row.lr{padding:0 16px!important;min-height:56px;border-top:1px solid var(--g-line,var(--line))}.pgr-l>.row.lr:first-child{border-top:0}
-  .lr.lr.lr>.c-sub{justify-self:center;text-align:center;overflow:visible}
+  .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 96px 112px;cursor:pointer}
+  .lr.lr.lr[data-lr="mis"]:hover b{text-decoration:underline;text-underline-offset:3px}
+  .lr[data-lr="mis"]>.time.crit{color:var(--st-crit)!important}.lr[data-lr="mis"]>.time.warn{color:var(--st-warn)!important}
+  .lr[data-lr="mis"]>.c-fin{justify-self:end;text-align:right}.lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
+  .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
   .c-sub .pillbtn{margin:0;width:92px;height:26px;padding:0;justify-content:center;font-size:12.5px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
-  .plist .evsub{padding:6px 16px 12px 58px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
+  .pc-otro .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 64px}.pc-otro .lr.lr.lr>:is(.c-sub,.c-opt){display:none!important}
+  .pc-todo .lr.lr.lr[data-lr="mis"]{--lc:20px 62px minmax(0,1fr) 112px 128px 72px}
+  .pc-evento .lr.lr.lr>.c-fin:empty{display:none}
+  .list .evsub{padding:2px 0 12px 110px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
   .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
-  @media (min-width:761px){.plist .row.lr>.meta>span,.plist .row.lr>.meta>span>*{line-height:20px!important;vertical-align:top}.plist .row.lr>.meta>span{height:20px}}
-  .pgr-t.pgr-t{font-size:14px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:8px}.pgr-t small{font-size:12.5px;font-weight:500;color:var(--ink-2)}
-  .pgr.crit .pgr-t{color:var(--st-crit)}.pgr.warn .pgr-t{color:var(--st-warn)}
-  .pgr{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  .pgr-t.pgr-t{padding:0 16px;min-height:44px;align-items:center;border-bottom:1px solid var(--line)}
-  @media (max-width:760px){.ptabs{grid-template-columns:1fr}.ptabs button{min-height:42px;border-left:0;border-top:1px solid var(--line);text-align:left;padding-left:16px}.ptabs button:first-child{border-top:0}.plist .row.lr{padding:10px 12px!important}.plist .evsub{padding-left:46px}.c-sub:empty,.plist .row.lr>.meta>:nth-child(5){display:none!important}.pbar p{flex-basis:100%}}`;
+  .phead .cab-t select.btn{-webkit-appearance:none;appearance:none;height:32px;min-width:118px;padding-right:28px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:13px!important;cursor:pointer}
+  @media (max-width:1320px){.grid2.pend{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:760px){.pc-otro .lr.lr.lr>.tx,.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.lr.lr.lr[data-lr="mis"]>.c-opt{display:none!important}}`;
   document.head.appendChild(css);
-  // Pestañas: nombre y una frase que dice qué se encuentra en cada una
-  const PT = [['evento', 'Eventos judiciales', 'Audiencias, plazos y alegatos de tus causas.'], ['asesoria', 'Asesoría', 'Consultas y encargos de clientes, fuera de juicio.'],
-    ['administrativo', 'Administrativos', 'Gestiones internas del equipo y la oficina.'], ['comercial', 'Plan comercial', 'Actividades para atraer y cuidar clientes.'], ['todos', 'Todo', 'Los cuatro tipos juntos en una sola lista.']];
   const tabOf = t => { const k = kindOf(t); return k === 'gestion' ? 'evento' : k; };
   const days = t => t.due ? Math.round((pd(t.due) - pd(TODAY)) / 864e5) : null;
   const evPri = t => { const n = days(t); return n === null ? 'sin' : n <= 2 ? 'alta' : n <= 7 ? 'media' : 'baja'; };
   const priOf = t => kindOf(t) === 'evento' ? evPri(t) : t.urg || 'sin';
-  const lunes = s => { const x = pd(s); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x); };
-  // Grupo de cada pendiente: [orden, clave, etiqueta, color]
-  const porDia = t => { const n = days(t);
-    if (n === null) return [9e9, 'sinfecha', 'Sin fecha', ''];
-    if (n < 0) return [-1, 'venc', 'Vencidos', 'crit'];
-    if (n === 0) return [0, 'hoy', 'Hoy · ' + longDate(t.due), 'warn'];
-    if (n === 1) return [1, 'd1', 'Mañana · ' + longDate(t.due), ''];
-    if (n < 7) return [n, 'd' + n, cap(longDate(t.due)), ''];
-    const x = pd(t.due);
-    if (n < 35) { const l = lunes(t.due); return [100 + (pd(l) - pd(TODAY)) / 864e5, 'w' + l, 'Semana del ' + longDate(l), '']; }
-    return [1000 + x.getFullYear() * 12 + x.getMonth(), 'm' + t.due.slice(0, 7), cap(MESL[x.getMonth()]) + (x.getFullYear() !== pd(TODAY).getFullYear() ? ' ' + x.getFullYear() : ''), ''];
-  };
-  const porPri = t => { if (t.due && days(t) < 0) return [-1, 'venc', 'Vencidos', 'crit'];
-    const p = priOf(t); return [{ alta: 0, media: 1, baja: 2, sin: 3 }[p], 'p' + p, { alta: 'Urgencia alta', media: 'Urgencia media', baja: 'Urgencia baja', sin: 'Sin urgencia' }[p], p === 'alta' ? 'crit' : p === 'media' ? 'warn' : '']; };
+  // Orden por urgencia: primero lo vencido
+  const ordPri = t => t.due && days(t) < 0 ? -1 : { alta: 0, media: 1, baja: 2, sin: 3 }[priOf(t)];
   // Pendientes de un evento (de la persona dueña de la fila)
   const kidsOf = (ev, who) => S.tasks.filter(k => kindOf(k) === 'gestion' && k.ev === ev && k.who === who);
   const kidDue = k => k.due ? (k.due < TODAY && !k.done ? `<span class="crit">Venció ${short(k.due)}</span>` : k.due === TODAY ? 'Hoy' : `${DIA[pd(k.due).getDay()]} ${short(k.due)}`) : '';
@@ -5240,47 +5215,45 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const DOWN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
   const prog = kids => { if (!kids.length) return ''; const n = kids.filter(k => k.done).length; return ` <span class="pill ${n === kids.length ? 'ok' : 'neutral'}" title="Pendientes de este evento" style="font-weight:500">${n}/${kids.length} listos</span>`; };
   const sortK = (p, q) => (p.done - q.done) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q) || p.id - q.id;
-  function fila(t, team, grp, kids) {
-    let h = taskRow(t, team);
-    if (grp) h = h.replace(/data-grp="[^"]*"/, `data-grp="${grp}"`);
-    if (!kids) return h;
-    const key = t.ev + '|' + t.who, open = EXP.has(key), n = kids.filter(k => k.done).length, mine = t.who === me();
-    if (!kids.length && !mine) return h;
+  // Fila con la misma forma que las de Inicio: casilla, fecha, asunto con su detalle, contador de subpendientes, tipo y urgencia
+  function fila(t, team, grp) {
+    const bb = t.origin === 'bbdd' || t.origin === 'alegato', ev = kindOf(t) === 'evento', head = bb ? t.client : t.title, n = days(t), hoy = doneToday(t);
+    const cuando = n === null ? 'Sin fecha' : n === 0 ? 'Hoy' : n > 0 && n <= 7 ? `${DIA[pd(t.due).getDay()]} ${pd(t.due).getDate()}` : short(t.due);
+    const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key), k = kids.filter(x => x.done).length;
     // El contador va en su propia columna; al presionarlo se abre o se cierra la lista
-    const btn = `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : n === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${n} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${n}/${kids.length} listos${DOWN}</button>`;
-    h = h.replace('<span class="c-sub"></span>', `<span class="c-sub">${btn}</span>`);
-    return open ? h + `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : h;
+    const cont = lista ? `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : k === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${k} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${k}/${kids.length} listos${DOWN}</button>` : '';
+    return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
+      <button type="button" class="check ${t.done ? 'on' : t.prog ? 'prog' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button>
+      <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
+      <span class="tx"><b>${esc(head)}</b><small>${team ? P(t.who).name + ' · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.rit ? ' · ' + t.rit : ''}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
+      <span class="c-sub">${cont}</span><span class="c-opt">${typePill(t)}</span><span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev ? '' : urgCell(t)}</span></div>`
+      + (open ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : '');
   }
   const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
   pagePendientes = function () {
     limpiaKids();
     const team = isSup() && S.view === 'equipo';
-    if (!PT.some(([k]) => k === S.ptab)) S.ptab = 'todos';
     if (!S.pord) S.pord = 'dia';
     const pool = team ? S.tasks.filter(t => !P(t.who).sup) : S.tasks.filter(t => t.who === me());
     // Un pendiente de evento va debajo de su evento si el evento está en la lista
     const evRows = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev + '|' + t.who));
     const isKid = t => kindOf(t) === 'gestion' && t.ev && evRows.has(t.ev + '|' + t.who);
     const top = pool.filter(t => !isKid(t));
-    const shown = S.ptab === 'todos' ? top : top.filter(t => tabOf(t) === S.ptab);
-    const kidsFor = t => kindOf(t) === 'evento' && t.ev ? kidsOf(t.ev, t.who) : null;
-    // Lista de recuadros, uno por fecha (o por urgencia); «pre» distingue los grupos de cada sección al arrastrar
-    const lista = (its0, pre = '') => { const G = S.pord === 'pri' ? porPri : porDia, map = new Map();
-      its0.filter(t => !t.done || doneToday(t)).forEach(t => { const [o, k, l, c] = G(t); if (!map.has(k)) map.set(k, { o, l, c, its: [] }); map.get(k).its.push(t); });
-      return [...map.entries()].sort((a, b) => a[1].o - b[1].o).map(([k, g]) => {
-        const its = g.its.sort((p, q) => (p.ord ?? 1e9) - (q.ord ?? 1e9) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q)), [l1, l2] = g.l.split(' · ');
-        return `<section class="pgr ${g.c}"><h3 class="pgr-t">${l1}${l2 ? `<small>${l2}</small>` : ''}</h3><div class="pgr-l">${its.map(t => fila(t, team, pre + k, kidsFor(t))).join('')}</div></section>`;
-      }).join(''); };
-    const done = shown.filter(t => t.done && !doneToday(t));
-    const secciones = S.pdiv === 'B', vacio = '<div class="empty">No hay pendientes de este tipo.</div>', sel = PT.find(([k]) => k === S.ptab);
-    const cuerpo = secciones ? PT.filter(([k]) => k !== 'todos').map(([k, l, f]) => `<section class="psec ${k === 'evento' ? 'k-evento' : 'k-otro'}"><header><h2>${l}</h2><p>${f}</p></header>${lista(top.filter(t => tabOf(t) === k), k) || vacio}</section>`).join('') : lista(shown) || vacio;
+    const vivos = top.filter(t => !t.done || doneToday(t));
+    const orden = (p, q) => (S.pord === 'pri' ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
+    const caja = (titulo, texto, boton, its, cls, vacio) => `<div class="card pc-${cls}">${cab(titulo, texto, boton)}${its.length ? `<div class="list agenda">${its.sort(orden).map(t => fila(t, team, cls + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</div>`;
+    const tipo = k => vivos.filter(t => tabOf(t) === k), agregar = k => cabBtn(`data-new-task="${k}"`, 'Agregar');
+    const cuerpo = `<div class="grid2 ini pend">
+      <div class="stack">${caja('Eventos judiciales', team ? 'Audiencias, plazos y alegatos de los asociados.' : 'Tus audiencias, plazos y alegatos, con sus subpendientes.', cabBtn('data-go="bbdd"', 'Ver Base de Datos'), tipo('evento'), 'evento', 'No hay eventos judiciales pendientes.')}</div>
+      <div class="stack">${caja('Asesoría', 'Consultas y encargos de clientes, fuera de juicio.', agregar('asesoria'), tipo('asesoria'), 'otro', 'No hay pendientes de asesoría.')}
+        ${caja('Administrativos', 'Gestiones internas del equipo y la oficina.', agregar('administrativo'), tipo('administrativo'), 'otro', 'No hay pendientes administrativos.')}
+        ${caja('Plan comercial', 'Actividades comerciales que tomaste o te encargaron.', cabBtn('data-go="comercial"', 'Ver plan'), tipo('comercial'), 'otro', 'No hay actividades pendientes.')}</div></div>`;
+    const done = top.filter(t => t.done && !doneToday(t));
     return `<div class="phead"><div><h1>${team ? 'Pendientes de los asociados' : 'Mis pendientes'}</h1></div>
-      <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
-    ${secciones ? '' : `<div class="ptabs" role="tablist" aria-label="Tipo de pendiente">${PT.map(([k, l]) => `<button role="tab" data-set="ptab:${k}" aria-selected="${S.ptab === k}">${l}</button>`).join('')}</div>`}
-    <div class="pbar"><p>${secciones ? 'Cada tipo de pendiente tiene su propia sección.' : sel[2]}</p><span class="pord">Ordenar por</span><div class="seg" role="group" aria-label="Ordenar por"><button data-set="pord:dia" aria-pressed="${S.pord !== 'pri'}">Día</button><button data-set="pord:pri" aria-pressed="${S.pord === 'pri'}">Prioridad</button></div>
-      ${isSup() ? `<div class="seg" role="group" aria-label="Qué pendientes ver"><button data-view="mios" aria-pressed="${!team}">Míos</button><button data-view="equipo" aria-pressed="${team}">Asociados</button></div>` : ''}</div>
-    <div class="plist ${secciones || S.ptab === 'todos' ? '' : S.ptab === 'evento' ? 'k-evento' : 'k-otro'}">${cuerpo}</div>
-    ${done.length ? `<details class="fold"><summary>Completados (${done.length})</summary><div class="rows">${done.map(t => fila(t, team, '', kidsFor(t))).join('')}</div></details>` : ''}`;
+      <div class="tools cab-t">${isSup() ? cabSel('p-view', 'De quién ver los pendientes', [['mios', 'Míos'], ['equipo', 'De los asociados']], team ? 'equipo' : 'mios') : ''}${cabSel('p-ord', 'Cómo ordenar', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], S.pord)}
+        <button class="btn primary" data-new-task>${ic('plus')}${isSup() ? 'Nuevo o asignar' : 'Nuevo pendiente'}</button></div></div>
+    ${cuerpo}
+    ${done.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${done.map(t => fila(t, team, '')).join('')}</div></div></details>` : ''}`;
   };
   // (Sin uso: lista de pendientes dentro del cartel del evento)
   const evPend = (ev, who) => {
