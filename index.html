@@ -2020,15 +2020,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .com p { font-size: 13px; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
 .com small { font-size: 12px; color: var(--ink-2); }
 .lr[data-lr="ini"] { --lc: 96px minmax(0, 1fr) 126px 80px; cursor: pointer; }
-.lr[data-lr="ini"]:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .lr[data-lr="ini"] > .c-fin { justify-self: end; text-align: right; font-size: var(--fs-cell); font-weight: 500; color: var(--g-gray); }
-/* Casilla para seleccionar: va junto a la fecha, dentro de la primera columna, para que las cuatro columnas sigan alineadas */
-.ini .lr.lr.lr[data-lr="ini"] > .time { display: flex; align-items: center; justify-content: space-between; overflow: visible; }
-.pick { display: grid; place-items: center; padding: 9px; margin: -9px; cursor: pointer; }
-.pick input { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin: 0; border: 1.5px solid #C4C4C9; border-radius: 5px; background: #FFFFFF; cursor: pointer; }
-.pick:hover input { border-color: var(--g-gray); }
-.pick input:checked { background: var(--g-gray) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/12px no-repeat; border-color: var(--g-gray); }
-.pick input:focus-visible { outline: 2px solid #C7D6F4; outline-offset: 1px; }
 .cab select.btn { -webkit-appearance: none; appearance: none; padding-right: 28px; font-family: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 13px; cursor: pointer; }
 .mas { justify-self: start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .mas:hover { color: var(--ink); }
@@ -2046,10 +2038,9 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .bd .barra label { font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; } .bd .barra input.btn { width: 132px; font-family: inherit; cursor: text; }
 .bd .caja { flex: 1; min-height: 0; position: relative; } .bd .caja > * { position: absolute; inset: 0 0 auto; }
 .bd .list, .sem-d { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; scrollbar-gutter: stable; scroll-snap-type: y proximity; }
-.bd .list { max-height: round(down, 100%, 56px); margin: 0 !important; padding: 0 4px 0 0 !important; right: -12px !important; align-content: start; grid-auto-rows: max-content; } .bd .list > * { scroll-snap-align: start; }
+.bd .list { max-height: round(down, 100%, 56px); margin: 0 !important; padding: 0 10px !important; left: -10px !important; right: -18px !important; align-content: start; grid-auto-rows: max-content; } .bd .list > * { scroll-snap-align: start; }
 .lr[data-lr="bd"] { --lc: 76px 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
 .lr[data-lr="bdhoy"] { --lc: 44px minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) 124px; cursor: pointer; }
-.lr[data-lr^="bd"]:hover .tx b, .ev-s:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 .lr[data-lr^="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
 .lr[data-lr^="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); }
@@ -2060,7 +2051,7 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .sem header b { font-size: 13px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; } .sem .hoy header b { color: var(--accent-ink); }
 .sem-d { max-height: round(down, 100%, 124px); scrollbar-gutter: stable; }
 .ev-s { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 20px; align-content: center; align-items: center; width: 100%; height: 116px; margin-bottom: 8px; padding: 0 10px; border: 1px solid #E6E6E8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
-.ev-s:hover { border-color: #C9C9CE; }
+.ev-s:hover { background: var(--hover, #F4F4F5); }
 .ev-s > span:has(> .pill) { min-width: 0; } .ev-s > .h { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev-s em { font-style: normal; font-weight: 500; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
 .ev-s > b { font-size: 13px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s :is(small, .g) { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-s.hl { border-color: var(--st-warn); }
@@ -2074,10 +2065,10 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .aus > .cal { height: auto; } .aus .barra .mes { min-width: 128px; } .aus .barra .ley { gap: 18px; } .aus .tl { padding: 6px 0 10px; }
 .aus .tl-bar { height: 24px; margin: 7px 2px !important; } .aus .tl-bar.corta { justify-content: center; padding: 0; } .aus .tl-bar.corta span { display: none; } .aus .tl-bar.half { opacity: 1; width: calc(50% - 3px); min-width: 0; } .aus .tl-bar.half.pm { justify-self: end; }
 .aus > .par { height: calc(104px + 56px * var(--n)); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } .aus-ap { margin: 0 !important; }
-.lr[data-lr="aus"] { --lc: minmax(0, 1fr) 132px 100px; } .lr[data-lr="aus"][data-absbar] { cursor: pointer; } .lr[data-lr="aus"][data-absbar]:hover .tx b { text-decoration: underline; text-underline-offset: 3px; }
+.lr[data-lr="aus"] { --lc: minmax(0, 1fr) 132px 100px; } .lr[data-lr="aus"][data-absbar] { cursor: pointer; }
 .lr[data-lr="aus"] .g { font-size: var(--fs-cell); color: var(--g-gray); } .aus .lr .c-fin .btn { width: 96px; justify-content: center; padding-inline: 0; }
 @media (max-width: 1100px) { .bd .barra { flex-wrap: wrap; } .bd .barra > div { flex-wrap: wrap; } }
-@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { grid-template-columns: minmax(0, 1fr); } .sem > section { padding-right: 10px; } .sem-d { overflow: visible; } .sem .sin { margin: 0 0 10px; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } .cor > .bd { height: auto; } .aus > .par { display: grid; height: auto; grid-template-columns: minmax(0, 1fr); } .aus .barra .ley { gap: 8px 14px; } .lr.lr.lr[data-lr="aus"] > .tx { flex: 1 1 100%; } .lr.lr.lr[data-lr="aus"] > .c-fin { margin-left: auto !important; } .cor > .disp { display: grid; grid-template-columns: minmax(0, 1fr); } .disp .sw span { margin-left: 0; } .disp .dcab.dcab.dcab.dcab { display: none !important; } .disp [data-d] { display: grid; gap: 2px; } .disp [data-d]::before { content: attr(data-d); font-size: 12px; color: var(--g-gray); } .lr.lr.lr[data-lr="disp"] > .tx { flex-basis: 100%; } }
+@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .bd .list { padding: 0 !important; } .sem { grid-template-columns: minmax(0, 1fr); } .sem > section { padding-right: 10px; } .sem-d { overflow: visible; } .sem .sin { margin: 0 0 10px; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } .cor > .bd { height: auto; } .aus > .par { display: grid; height: auto; grid-template-columns: minmax(0, 1fr); } .aus .barra .ley { gap: 8px 14px; } .lr.lr.lr[data-lr="aus"] > .tx { flex: 1 1 100%; } .lr.lr.lr[data-lr="aus"] > .c-fin { margin-left: auto !important; } .cor > .disp { display: grid; grid-template-columns: minmax(0, 1fr); } .disp .sw span { margin-left: 0; } .disp .dcab.dcab.dcab.dcab { display: none !important; } .disp [data-d] { display: grid; gap: 2px; } .disp [data-d]::before { content: attr(data-d); font-size: 12px; color: var(--g-gray); } .lr.lr.lr[data-lr="disp"] > .tx { flex-basis: 100%; } }
 .lr[data-lr="fuerahoy"] { --lc: minmax(0, 1fr) 128px; }
 @media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
@@ -2107,8 +2098,7 @@ select.input.sm { height: 28px; padding: 0 28px 0 12px; border-radius: 99px; fon
 .opt:has(input:checked) { background: var(--sunk); color: var(--ink); }
 .encfilt { align-items: center !important; padding: 4px 0 12px !important; }
 /* Casillas */
-.check, .evsub-i.evsub-i .check, .pick input { width: 20px; height: 20px; border: 1.5px solid #C4C4C9; border-radius: 6px; }
-.pick { padding: 7px; margin: -7px; }
+.check { width: 20px; height: 20px; border: 1.5px solid #C4C4C9; border-radius: 6px; }
 .lines > .pill.neutral { color: var(--st-neutral); }
 @media (max-width: 760px) { .btn.iconbtn { width: 34px; height: 34px; min-width: 34px; } .seg button { padding: 0 11px; } }
 
@@ -2124,6 +2114,9 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   .card .list:not(.prose) > .li:not(.pilrow) { min-height: 56px; padding-top: 0 !important; padding-bottom: 0 !important; align-items: center; }
   .lr .permset { gap: 4px 8px !important; } .lr .permset .permchk { height: 23px; padding: 0 10px !important; align-items: center; }
 }
+/* Fila bajo el cursor: solo se sombrea, con un margen a cada lado, y solo si se puede abrir */
+.lr.lr:hover:not([role="button"], [tabindex], [data-tedit], [data-doc]):not(button) { background: none; }
+.lr.lr:hover:is(button, [role="button"], [tabindex], [data-tedit], [data-doc]) { background: var(--hover) !important; box-shadow: -10px 0 0 var(--hover), 10px 0 0 var(--hover); }
 /* Página ajustada a la pantalla: la barra lateral se ve siempre completa, con el mismo margen arriba y abajo,
    y cada sección se desplaza dentro de su propio marco, con el título (y las pestañas) siempre a la vista */
 :root { --hoja: calc(100dvh - 116px); }
@@ -2145,7 +2138,7 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) main > .phead::after, main .panel.tabstrip::after { content: ""; position: absolute; left: -2px; right: -2px; top: calc(100% + 1px); height: 19px; background: #F4F4F5; pointer-events: none; }
   main .list, main .sem-d { overscroll-behavior: auto !important; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; }
   main > .bd, .cor:not(.aus) > .bd:not(.disp) { height: max(440px, var(--hoja)); }
-  main > .pend.pend { height: max(500px, var(--hoja)); } main > .pend.con-fin.con-fin { height: max(500px, calc(var(--hoja) - 56px)); }
+  main > .pend.pend { height: max(500px, var(--hoja)); }
   main .bd.pcb.pcb { height: max(360px, calc(var(--hoja) - 74px)); }
 }
 @media (min-width: 901px) and (max-height: 620px) {
@@ -2217,7 +2210,7 @@ const SOURCES = { plazos: ['Plazos y audiencias', ''], cortes: ['Recursos Corte'
 const upd = k => !SOURCES[k][1] ? '' : `<span class="upd" title="Base de ${SOURCES[k][0].toLowerCase()}">Actualizado ${stamp(SOURCES[k][1])}${SOURCES[k][2] ? ' por ' + esc(codeName(SOURCES[k][2])) : ''}</span>`;
 
 let seq = 100;
-const S = { sel: { asg: new Set(), venc: new Set() }, iniDias: 7, iniUrg: 'alta', apWeek: 0, cgTab: 'resumen', encF: 'todos', encWho: 'todos', encCli: 'todos', encAt: 'todos', ctrlOpen: false, bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos', bFrom: '', bTo: '', hWho: 'todos', cTab: 'resumen', cSt: 'realizada', cPil: 'todos', cCat: 'todos', cWho: 'todos', cQ: '', dKind: 'todos', dShow: 'todos', dSort: 'usados', dFiltOpen: false, dF: { doctype: [], proc: [], client: [], by: [], year: [] }, docGroup: 'cliente', docSubSel: null, dfTema: 'todos', dfCli: 'todos', dfProp: 'todos', dfDesde: '', dfHasta: '', docFolder: null, docScope: 'todas', docType: 'todos', docMat: 'todos', docClient: 'todos', docQ: '', ptab: 'todos', tribView: 'semana', absMonth: 0, comWho: 'todos', role: 'super', page: 'inicio', week: 0, agendaMine: false, filter: 'todos', view: 'mios', tribTab: 'plazos', apClass: 'en_tabla', apCourt: 'todas', avWeek: 0, eqTab: 'ausencias', modCat: 'todos', modQ: '', authTab: 'entrar', notifOpen: false };
+const S = { iniDias: 7, iniUrg: 'alta', apWeek: 0, cgTab: 'resumen', encF: 'todos', encWho: 'todos', encCli: 'todos', encAt: 'todos', ctrlOpen: false, bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos', bFrom: '', bTo: '', hWho: 'todos', cTab: 'resumen', cSt: 'realizada', cPil: 'todos', cCat: 'todos', cWho: 'todos', cQ: '', dKind: 'todos', dShow: 'todos', dSort: 'usados', dFiltOpen: false, dF: { doctype: [], proc: [], client: [], by: [], year: [] }, docGroup: 'cliente', docSubSel: null, dfTema: 'todos', dfCli: 'todos', dfProp: 'todos', dfDesde: '', dfHasta: '', docFolder: null, docScope: 'todas', docType: 'todos', docMat: 'todos', docClient: 'todos', docQ: '', ptab: 'todos', tribView: 'semana', absMonth: 0, comWho: 'todos', role: 'super', page: 'inicio', week: 0, agendaMine: false, filter: 'todos', view: 'mios', tribTab: 'plazos', apClass: 'en_tabla', apCourt: 'todas', avWeek: 0, eqTab: 'ausencias', modCat: 'todos', modQ: '', authTab: 'entrar', notifOpen: false };
 
 /* ===== Base de plazos y audiencias (llega desde el archivo externo, con responsable) ===== */
 const EVK = { contestacion: 'Contestación', prep: 'Preparatoria', juicio: 'Juicio', unica: 'Audiencia única', esp: 'Audiencia especial', comp: 'Comparendo Inspección', xPRN: 'Nulidad', xR: 'Reclamo monitorio', xPRIC: 'Revisar ingreso Corte', xPRI: 'Revisar proveído causa nueva', xRECL: 'Fecha límite reclamo judicial multa', xF: 'Fallo', xPAV: 'Pago avenimiento', xPRIT: 'Revisar ingreso nuevo tribunal', xRE: 'Revisar estado', xOJV: 'Revisar visualización en portal' };
@@ -2271,7 +2264,7 @@ S.tasks.forEach(t => { if (t.origin === 'bbdd' || t.origin === 'alegato') return
 const urgRank = t => t.urg ? ['alta', 'media', 'baja'].indexOf(t.urg) : 3;
 const bucketOf = t => !t.due ? 'sinfecha' : t.due < TODAY ? 'venc' : t.due === TODAY ? 'hoy' : t.due <= WEEK_END ? 'semana' : 'luego';
 const bucket = t => t.done ? 'hechos' : bucketOf(t);
-// Lo completado hoy se queda en su grupo, tachado y con «Deshacer»; al día siguiente pasa a «Completados»
+// Lo completado hoy se queda en su grupo, tachado y con «Deshacer»; al día siguiente deja de mostrarse
 const doneToday = t => t.done && t.doneAt === TODAY;
 const listGroup = t => doneToday(t) ? bucketOf(t) : bucket(t);
 function load(id) {
@@ -2505,8 +2498,6 @@ const cab = (titulo, texto, boton = '') => `<header class="cab"><h2>${titulo}</h
 const cabBtn = (attr, texto) => `<button type="button" class="btn sm" ${attr}>${texto}</button>`;
 // Menú con la misma forma que los botones de los recuadros
 const cabSel = (id, rotulo, opts, cur) => `<select class="btn sm" id="${id}" aria-label="${rotulo}">${opts.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-// Pendientes que se pueden completar con un visto: un fallo no, porque hay que indicar si fue favorable o desfavorable
-const completable = t => t.origin !== 'bbdd' || (EVENTS.find(e => e.id === t.ev) || {}).type !== 'xF';
 function pageInicio() {
   const id = me(), a = active(id), code = P(id).code;
   const isAud = e => AUD.has(e.type);
@@ -2526,31 +2517,24 @@ function pageInicio() {
     .sort((p, q) => (p.due || '9').localeCompare(q.due || '9') || (p.time || '99').localeCompare(q.time || '99') || q.alta - p.alta);
   const lead = x => !x.due ? 'Sin fecha' : x.due === TODAY ? x.time || 'Hoy' : fecha(x.due);
   // Todas las filas usan las mismas columnas: fecha u hora, asunto con su detalle, tipo (punto de color) y persona a cargo
-  const linea = (attr, cuando, titulo, sub, tipo, fin, pick = '', tono = '') => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time ${tono}">${cuando}${pick}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
+  const linea = (attr, cuando, titulo, sub, tipo, fin, tono = '') => `<div class="li lr" data-lr="ini" ${attr} tabindex="0" role="button"><span class="time ${tono}">${cuando}</span><span class="tx"><b>${esc(titulo)}</b><small>${sub}</small></span><span class="c-opt">${tipo}</span><span class="c-fin">${fin}</span></div>`;
   // Cuarta columna: en «Te asignaron», quién lo encargó; en «Vencidos», cuánto se pasó; en «Para hoy», el tiempo estimado
   const atraso = x => { const n = Math.round((pd(TODAY) - pd(x.due)) / 864e5); return `Hace ${n} día${n === 1 ? '' : 's'}`; };
   const encargo = x => { if (x.t && x.t.byDuda) return ''; const p = x.t ? P(x.t.by) : TEAM.find(k => k.code === x.c.by); return p ? esc(nomP(p.id)) : ''; };
   const fin = x => x.abre ? encargo(x) : x.due && x.due < TODAY ? atraso(x) : x.t && x.t.hours ? fmtH(x.t.hours) : '';
-  // Casilla: en «Te asignaron», para acusar recibo; en «Vencidos», para completar
-  const casilla = (x, venc) => { const k = x.abre ? 'asg' : 'venc', ref = x.abre || (venc && x.t && completable(x.t) ? 'task:' + x.t.id : ''); if (!ref) return '';
-    return `<label class="pick"><input type="checkbox" data-pick="${k}|${ref}" ${S.sel[k].has(ref) ? 'checked' : ''} aria-label="Seleccionar ${esc(x.t ? x.t.title : x.c.desc)}"></label>`; };
-  const fila = (x, venc) => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
+  const fila = x => { const t = x.t, bb = t && (t.origin === 'bbdd' || t.origin === 'alegato');
     return linea(x.abre ? `data-asg="${x.abre}"` : t ? `data-tedit="${t.id}"` : `data-cact="${x.c.id}"`, lead(x), t ? (bb ? t.client : t.title) : x.c.desc,
-      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin(x), casilla(x, venc), tonoFecha(x.due)); };
+      t ? esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client) + (t.rit ? ` · ${t.rit}` : '') : esc(x.c.client), t ? typePill(t) : '<span class="pill teal">Plan Comercial</span>', fin(x), tonoFecha(x.due)); };
   // Cada recuadro lleva título, texto conector, su botón o menú y su lista
-  const caja = (titulo, texto, boton, list, vacio, { cls = '', max = 99, venc = false } = {}) => `<div class="card ${cls}">${cab(titulo, texto, boton)}${list.length ? `<div class="list agenda">${list.slice(0, max).map(x => fila(x, venc)).join('')}</div>${list.length > max ? `<button type="button" class="mas" data-go="pendientes">Ver los ${list.length} en Pendientes</button>` : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
+  const caja = (titulo, texto, boton, list, vacio, { cls = '', max = 99 } = {}) => `<div class="card ${cls}">${cab(titulo, texto, boton)}${list.length ? `<div class="list agenda">${list.slice(0, max).map(fila).join('')}</div>${list.length > max ? `<button type="button" class="mas" data-go="pendientes">Ver los ${list.length} en Pendientes</button>` : ''}` : `<div class="empty">${vacio}</div>`}</div>`;
   const venc = mios.filter(x => x.due && x.due < TODAY), URGT = S.iniUrg;
-  // Lo seleccionado que ya no está a la vista (otra persona lo cambió, o ya se resolvió) deja de contar
-  const quedan = { asg: new Set(asg.map(x => x.abre)), venc: new Set(venc.slice(0, 5).filter(x => x.t).map(x => 'task:' + x.t.id)) };
-  for (const k in S.sel) S.sel[k] = new Set([...S.sel[k]].filter(r => quedan[k].has(r)));
-  const accion = (k, texto) => cabBtn(`data-pickgo="${k}" ${S.sel[k].size ? '' : 'disabled'}`, texto);
   const out = [...outOn(TODAY)].sort((p, q) => (p.type === 'teletrabajo') - (q.type === 'teletrabajo') || p.to.localeCompare(q.to));
   return `<div class="phead"><div><h1>Hola ${first(id)}</h1><p class="meta">${cap(longDate(TODAY))}</p></div></div>
     <div class="grid2 ini">
       <div class="stack">
         <div class="card">${cab('Audiencias del equipo', 'Revisa quién va hoy a cada audiencia y alegato.' + (SOURCES.plazos[1] ? ` ${upd('plazos')}` : ''), cabBtn('data-go="bbdd"', 'Ver audiencias'))}<div class="list agenda">${todayAll.map(x => linea(x.k === 'e' ? `data-ev="${x.o.id}"` : `data-aprow="${x.o.id}"`, x.time || 'Sin hora', x.car, `<span class="solo-m">${x.label} · </span>` + esc(x.sub), `<span class="pill ${x.pill}">${x.label}</span>`, x.who ? esc(nomP(x.who)) : 'Sin asignar')).join('') || '<div class="empty">Hoy no hay audiencias ni alegatos en el equipo.</div>'}</div></div>
-        ${caja('Te asignaron', 'Encargos nuevos. Selecciónalos para avisar que los recibiste.', accion('asg', 'Acusar recibo'), asg, 'No tienes encargos nuevos.', { cls: 'asg' })}
-        ${caja('Vencidos', 'Su plazo ya pasó. Selecciona los que terminaste para cerrarlos.', accion('venc', 'Marcar como completados'), venc, 'No tienes nada vencido.', { cls: venc.length ? 'venc' : '', max: 5, venc: true })}
+        ${caja('Te asignaron', 'Encargos nuevos. Ábrelos para avisar que los recibiste.', cabBtn('data-go="pendientes"', 'Ver pendientes'), asg, 'No tienes encargos nuevos.', { cls: 'asg' })}
+        ${caja('Vencidos', 'Su plazo ya pasó. Ábrelos para informar si los terminaste.', cabBtn('data-go="pendientes"', 'Ver pendientes'), venc, 'No tienes nada vencido.', { cls: venc.length ? 'venc' : '', max: 5 })}
         ${caja('Para hoy', 'Lo que debes terminar hoy y cuánto tiempo te tomará.', cabBtn('data-go="pendientes"', 'Ver pendientes'), mios.filter(x => x.due === TODAY), 'Nada pendiente para hoy.')}
         <div class="duo">
           ${caja('Próximos pendientes', 'Elige cuántos días adelante quieres ver.', cabSel('ini-dias', 'Cuántos días mostrar', [[7, '7 días'], [14, '14 días'], [21, '21 días']], S.iniDias), mios.filter(x => x.due > TODAY && x.due <= add(TODAY, S.iniDias)), `Nada con fecha en los próximos ${S.iniDias} días.`, { max: 8 })}
@@ -3357,7 +3341,7 @@ function editDialog(t) {
       <div class="two"><div class="field" id="f-due"><label for="e-due">Fecha</label><input class="input" type="date" id="e-due" name="due" value="${t.due || TODAY}"></div>
         <div class="field"><label for="e-hours">Tiempo estimado</label><select class="input" id="e-hours" name="hours">${[0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8].map(h => `<option value="${h}" ${h === t.hours ? 'selected' : ''}>${fmtH(h)}</option>`).join('')}</select></div></div>
       ${isSup() ? `<div class="field"><label for="e-who">Responsable</label><select class="input" id="e-who" name="who">${TEAM.map(p => `<option value="${p.id}" ${t.who === p.id ? 'selected' : ''}>${p.code}</option>`).join('')}</select></div>` : ''}`}
-    <footer>${canDel ? `<button type="button" class="btn no" data-deltask="${t.id}" style="margin-right:auto">Eliminar</button>` : ''}<button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
+    <footer>${canDel ? `<button type="button" class="btn no" data-deltask="${t.id}" style="margin-right:auto">Eliminar</button>` : ''}<button type="button" class="btn" data-close>Cancelar</button>${t.who === me() && t.by && t.by !== me() && t.by !== 'sistema' && !t.ack && !t.done ? `<button type="button" class="btn" data-ack="task:${t.id}">Acusar recibo</button>` : ''}<button class="btn primary">Guardar</button></footer></form>`);
   const f = document.getElementById('f-edit');
   if (f.elements.pri) syncPri(f);
 }
@@ -3642,17 +3626,11 @@ function recibir(ref) {
 }
 const yLista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
 function acusar(refs) {
-  const n = [...new Set([].concat(refs).map(recibir))]; S.sel.asg.clear(); render(); return toast(`Recibido: se avisó a ${yLista(n)}`);
+  const n = [...new Set([].concat(refs).map(recibir))]; if (dlg.open) dlg.close(); render(); return toast(`Recibido: se avisó a ${yLista(n)}`);
 }
 function abrirEncargo(ref) {
   const [k, idv] = ref.split(':');
   return k === 'task' ? editDialog(S.tasks.find(q => q.id === +idv)) : actDetail(S.cacts.find(q => q.id === +idv));
-}
-// Completa los vencidos seleccionados y avisa a quien los encargó
-function completarSel() {
-  const l = [...S.sel.venc].map(r => S.tasks.find(t => t.id === +r.split(':')[1])).filter(t => t && !t.done && completable(t));
-  l.forEach(x => { x.done = true; x.recent = false; x.prog = false; x.doneAt = TODAY; taskToEv(x); if (x.by && x.by !== me() && x.by !== 'sistema') notify(x.by, `${P(x.who).code} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes'); });
-  S.sel.venc.clear(); render(); if (l.length) toast(l.length === 1 ? 'Pendiente completado' : `${l.length} pendientes completados`);
 }
 function assignAppeal(a, who) {
   S.tasks = S.tasks.filter(t => t.ap !== a.id);
@@ -3685,8 +3663,7 @@ document.addEventListener('drop', e => {
 });
 document.addEventListener('click', e => {
   if (S.notifOpen && !e.target.closest('.bellwrap')) { S.notifOpen = false; renderTop(); }
-  if (e.target.closest('.pick')) return;   // la casilla solo selecciona: no abre el detalle
-  const pg = e.target.closest('[data-pickgo]'); if (pg) return pg.dataset.pickgo === 'asg' ? acusar([...S.sel.asg]) : completarSel();
+
   const docRow = e.target.closest('[data-doc]'); if (docRow && !e.target.closest('[data-docopen],[data-docfav]')) return docDetail(S.docs.find(x => x.id === +docRow.dataset.doc));
   const cCatRow = e.target.closest('.li[data-ccat]'); if (cCatRow) { const k = cCatRow.dataset.ccat; Object.assign(S, { cCat: k, cPil: String(CAT(k).pil), cTab: 'actividades', cSt: 'realizada', cQ: '', cWho: 'todos' }); return render(); }
   const cRow = e.target.closest('[data-cact]'); if (cRow && !e.target.closest('[data-cdone],[data-cdoneask]')) return actDetail(S.cacts.find(x => x.id === +cRow.dataset.cact));
@@ -3833,7 +3810,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   // Inicio: seleccionar encargos o vencidos, y elegir qué muestran los recuadros de abajo
-  if (d.pick) { const [k, ref] = d.pick.split('|'); S.sel[k][t.checked ? 'add' : 'delete'](ref); const b = document.querySelector(`[data-pickgo="${k}"]`); if (b) b.disabled = !S.sel[k].size; return; }
+
   
   if (t.id === 'cg-per') { S.cgPer = t.value; render(); document.getElementById(t.id).focus(); return; }
   if (t.id === 'ini-dias' || t.id === 'ini-urg') { if (t.id === 'ini-dias') S.iniDias = +t.value; else S.iniUrg = t.value; render(); document.getElementById(t.id).focus(); return; }
@@ -5214,38 +5191,32 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 (() => {
   const css = document.createElement('style');
   css.textContent = `.evsub{display:grid;gap:0;padding:2px 16px 10px 54px;border-top:1px dashed var(--line);background:color-mix(in oklch,var(--sunk) 35%,var(--surface))}
-  .evsub-i{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;cursor:pointer}.evsub-i [data-evsubed]{cursor:text}
-  .evsub-x{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:15px;line-height:1;padding:0 4px;opacity:0}.evsub-i:hover .evsub-x,.evsub-x:focus{opacity:.8}
-  .evsub-new{display:flex;align-items:center;gap:10px;padding:4px 0}.evsub-new .box{width:18px;height:18px;border:1.5px dashed var(--line);border-radius:5px;flex:none}
-  .evsub-new input,.evsub-ed{flex:1;border:0;border-bottom:1px solid var(--accent);background:transparent;font:inherit;font-size:13px;padding:3px 0;outline:none;color:var(--ink)}
+  .evsub-i{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-radius:8px}.evsub-i[data-evsubop]{cursor:pointer}.evsub-i[data-evsubop]:hover{background:var(--hover)}
+  .evsub-new{display:flex;align-items:center;gap:10px;padding:4px 0}
+  .evsub-new input{flex:1;border:0;border-bottom:1px solid var(--accent);background:transparent;font:inherit;font-size:13px;padding:3px 0;outline:none;color:var(--ink)}
   .evsub-hint{font-size:12px;color:var(--ink-3)}
-  .pillbtn{display:inline-flex;align-items:center;gap:4px;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:1px 6px 1px 8px;font:500 12px/1.5 inherit;color:var(--ink-2);background:var(--surface);vertical-align:1px;margin-left:4px}
-  .pillbtn:hover{background:var(--sunk);color:var(--ink)}.pillbtn svg{width:11px;height:11px;transition:transform .15s}.pillbtn.open svg{transform:rotate(180deg)}
-  .pillbtn.ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 35%,var(--line))}.pillbtn.add{padding:1px 8px 1px 6px;color:var(--ink-3)}.pillbtn.add:hover{color:var(--accent)}
-  .evsub-i .check{flex:none;width:18px;height:18px}.evsub-i .check svg{width:12px;height:12px}.evsub-i.dn .evsub-t{color:var(--ink-3);text-decoration:line-through}
+  .evsub-i.dn .evsub-t{color:var(--ink-3);text-decoration:line-through}
   .evsub-t{flex:1;min-width:0}.evsub-d{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.evsub-d .crit{color:var(--crit)}.evsub-d .warn{color:var(--c-blue)}
   .evsub-add{justify-self:start;display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}.evsub-add svg{width:14px;height:14px}
   .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
   .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .lr.lr.lr[data-lr="mis"]{--lc:20px 66px minmax(0,1fr) 52px 104px;cursor:pointer}
-  .lr.lr.lr[data-lr="mis"]:hover .tx b{text-decoration:underline;text-underline-offset:3px}
-  
+  .lr.lr.lr[data-lr="mis"]{--lc:66px minmax(0,1fr) 104px 28px;cursor:pointer}
   .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
   .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
-  .c-sub .pillbtn{margin:0;width:58px;height:26px;padding:0;justify-content:center;font-size:13px;font-variant-numeric:tabular-nums}.pillbtn.nada{color:var(--ink-3)}
-  .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover b{text-decoration:underline;text-underline-offset:3px}
-  .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}.pend.con-fin{height:max(660px,calc(100vh - 180px))}
+  .flecha{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:#9A9AA2;cursor:pointer}.flecha svg{width:14px;height:14px;transition:transform .15s}.flecha.open svg{transform:rotate(180deg)}.flecha:hover{background:#E6E6E9;color:var(--g-gray)}
+  .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover{background:var(--hover)}
+  .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}
   .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}.pend>.pc-evento{grid-row:1/3}
   .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;height:28px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
   .pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.c-sub{display:none!important}.pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
   @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.tx{grid-column:span 2!important}}
-  .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin-right:-12px;padding-right:4px;position:relative}
-  .list .evsub{padding:2px 0 12px 108px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0}
+  .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin:0 -18px 0 -10px;padding:0 10px;position:relative}
+  .list .evsub{padding:2px 40px 12px 72px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0 10px}
   .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
-  @media (max-width:1330px) and (min-width:761px){.pend .lr.lr.lr[data-lr="mis"]{--lc:20px 66px minmax(0,1fr) 52px 72px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:20px 66px minmax(0,1fr) 52px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link)>.c-sub{display:none!important}}
+  @media (max-width:1330px) and (min-width:761px){.pend .lr.lr.lr[data-lr="mis"]{--lc:66px minmax(0,1fr) 72px 28px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:66px minmax(0,1fr) 28px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link){--lc:66px minmax(0,1fr) 72px 28px}}
   @media (max-width:1100px){.pend.pend{display:flex;flex-direction:column;height:auto}.pend .list{max-height:470px}}
-  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:30px}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:6px}}`;
+  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:0}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:6px}}`;
   document.head.appendChild(css);
   const tabOf = t => { const k = kindOf(t); return k === 'gestion' ? 'evento' : k; };
   // Recuadro de cada tipo: el plan comercial va junto a los administrativos
@@ -5263,28 +5234,33 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const ordPri = t => t.due && days(t) < 0 ? -1 : { alta: 0, media: 1, baja: 2, sin: 3 }[priOf(t)];
   // Pendientes de un evento (de la persona dueña de la fila)
   const kidsOf = (ev, who) => S.tasks.filter(k => kindOf(k) === 'gestion' && k.ev === ev && k.who === who);
-  const kidDue = k => k.due ? (k.due < TODAY && !k.done ? `<span class="crit">${fecha(k.due)}</span>` : k.due === TODAY ? '<span class="warn">Hoy</span>' : fecha(k.due)) : '';
+  // Un subpendiente se abre al presionarlo: ahí se marca como completado, se corrige o se elimina
   const kidHTML = k => { const mine = k.who === me();
-    return `<div class="evsub-i ${k.done ? 'dn' : ''}">
-      <button type="button" class="check ${k.done ? 'on' : ''}" data-toggle="${k.id}" aria-pressed="${k.done}" aria-label="${k.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(k.title)}" ${mine ? '' : 'disabled'}>${ic('check')}</button>
-      <span class="evsub-t" ${mine ? `data-evsubed="${k.id}" title="Clic para corregir"` : ''}>${esc(k.title)}</span>${mine ? `<button type="button" class="evsub-x" data-evsubdel="${k.id}" aria-label="Quitar ${esc(k.title)}" title="Quitar"><i class="ico x"></i></button>` : ''}</div>`; };
-  const newRow = ev => `<div class="evsub-new"><span class="box"></span><input data-evsubin="${ev}" placeholder="Escribe un subpendiente y presiona Enter" aria-label="Agregar un subpendiente a este evento"></div>`;
-  const EXP = new Set();   // listas abiertas: se abren solo al presionar su contador
+    return `<div class="evsub-i ${k.done ? 'dn' : ''}" ${mine ? `data-evsubop="${k.id}" tabindex="0" role="button" aria-label="Abrir ${esc(k.title)}"` : ''}><span class="evsub-t">${esc(k.title)}</span></div>`; };
+  const newRow = ev => `<div class="evsub-new"><input data-evsubin="${ev}" placeholder="Escribe un subpendiente y presiona Enter" aria-label="Agregar un subpendiente a este evento"></div>`;
+  const subDialog = k => openDlg(`<form class="dlg dlg-sm" id="f-sub"><input type="hidden" name="sid" value="${k.id}"><header><h2>Subpendiente</h2>${closeBtn}</header>
+    <fieldset class="field"><legend>Estado</legend><div class="segfull" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${[['', 'Por hacer'], ['1', 'Completado']].map(([v, l]) => `<label class="segopt"><input type="radio" name="st" value="${v}" ${!!v === !!k.done ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
+    <div class="field"><label for="sub-t">Qué hay que hacer</label><input class="input" id="sub-t" name="title" required value="${esc(k.title)}"></div>
+    <footer><button type="button" class="btn no" data-evsubdel="${k.id}" style="margin-right:auto">Eliminar</button><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
+  document.addEventListener('submit', e => { const f = e.target; if (f.id !== 'f-sub') return; e.preventDefault(); e.stopImmediatePropagation();
+    const k = S.tasks.find(q => q.id === +f.elements.sid.value), v = !!f.elements.st.value, n = f.elements.title.value.trim(); if (!k || !n) return;
+    if (v !== !!k.done) { k.done = v; k.prog = false; k.recent = false; if (v) k.doneAt = TODAY; taskToEv(k); }
+    k.title = n; dlg.close(); render(); toast(v ? 'Subpendiente completado' : 'Cambios guardados'); }, true);
+  const EXP = new Set();   // listas abiertas: se abren solo al presionar su flecha
   const DOWN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
   const prog = kids => { if (!kids.length) return ''; const n = kids.filter(k => k.done).length; return ` <span class="pill ${n === kids.length ? 'ok' : 'neutral'}" title="Pendientes de este evento" style="font-weight:500">${n}/${kids.length} listos</span>`; };
   const sortK = (p, q) => (p.done - q.done) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q) || p.id - q.id;
-  // Fila con la misma forma que las de Inicio: casilla, fecha, asunto con su detalle, contador de subpendientes, tipo y urgencia
+  // Fila con la misma forma que las de Inicio: fecha, asunto con su detalle, tipo o urgencia y flecha de subpendientes. El estado se cambia al abrirla
   function fila(t, grp) {
     const bb = t.origin === 'bbdd' || t.origin === 'alegato', ev = kindOf(t) === 'evento', head = bb ? t.client : t.title, n = days(t), hoy = doneToday(t);
     const cuando = fecha(t.due);
-    const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key), k = kids.filter(x => x.done).length;
-    // El contador va en su propia columna; al presionarlo se abre o se cierra la lista
-    const cont = lista ? `<button type="button" class="pillbtn ${open ? 'open' : ''} ${!kids.length ? 'nada' : k === kids.length ? 'ok' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${k} de ${kids.length} subpendientes listos" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${k}/${kids.length}${DOWN}</button>` : '';
+    const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key);
+    // La flecha va en su propia columna; al presionarla se abre o se cierra la lista
+    const cont = lista ? `<button type="button" class="flecha ${open ? 'open' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${open ? 'Ocultar' : 'Ver'} los subpendientes" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${DOWN}</button>` : '';
     return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
-      <button type="button" class="check ${t.done ? 'on' : t.prog ? 'prog' : ''}" data-toggle="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Reabrir' : 'Marcar como hecho'}: ${esc(head)}">${ic('check')}</button>
       <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
       <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small>${t.rit ? t.rit + ' · ' : ''}${kindOf(t) === 'comercial' ? 'Plan comercial · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
-      <span class="c-sub">${cont}</span><span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span></div>`
+      <span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span><span class="c-sub">${cont}</span></div>`
       + (open ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : '');
   }
   const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
@@ -5294,7 +5270,6 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const pool = S.tasks.filter(t => t.who === me()), evs = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev));
     const top = pool.filter(t => !(kindOf(t) === 'gestion' && evs.has(t.ev)));
     const orden = pri => (p, q) => (pri ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
-    const fin = top.filter(t => t.done && !doneToday(t));
     const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
       const f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
       const its = top.filter(t => CAJA[tabOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
@@ -5305,8 +5280,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       + caja('administrativo', 'Administrativos', 'Tareas internas que agregaste o te asignaron, y tu Plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
-    <div class="pend ${fin.length ? 'con-fin' : ''}">${cajas}</div>
-    ${fin.length ? `<details class="fold"><summary>Completados</summary><div class="card pc-todo"><div class="list agenda">${fin.map(t => fila(t, '')).join('')}</div></div></details>` : ''}`;
+    <div class="pend">${cajas}</div>`;
   };
   // (Sin uso: lista de pendientes dentro del cartel del evento)
   const evPend = (ev, who) => {
@@ -5330,15 +5304,12 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const focusIn = ev => requestAnimationFrame(() => document.querySelector(`[data-evsubin="${ev}"]`)?.focus());
   document.addEventListener('click', e => {
     const xp = e.target.closest('[data-evexp]'); if (xp) { e.stopPropagation(); const k = xp.dataset.evexp, abre = !EXP.has(k); abre ? EXP.add(k) : EXP.delete(k); render();
-      const b = document.querySelector(`[data-evexp="${k}"]`), i = document.querySelector(`[data-evsubof="${k}"] [data-evsubin]`); (abre && i && b.classList.contains('nada') ? i : b).focus(); return; }
-    const x = e.target.closest('[data-evsubdel]'); if (x) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +x.dataset.evsubdel); S.tasks = S.tasks.filter(q => q !== k); render(); return toast(`«${k.title}» quitado de la lista`); }
-    const ed = e.target.closest('[data-evsubed]'); if (ed && !ed.querySelector('input')) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +ed.dataset.evsubed);
-      ed.innerHTML = `<input class="evsub-ed" value="${esc(k.title)}" aria-label="Corregir">`; const i = ed.firstChild; i.focus(); i.select();
-      const fin = ok => { if (i.dataset.fin) return; i.dataset.fin = 1; const v = i.value.trim(); if (ok && v && v !== k.title) k.title = v; render(); };
-      i.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fin(true); } if (ev.key === 'Escape') fin(false); });
-      i.addEventListener('blur', () => fin(true)); return; }
+      const b = document.querySelector(`[data-evexp="${k}"]`), i = document.querySelector(`[data-evsubof="${k}"] [data-evsubin]`); (abre && i && !document.querySelector(`[data-evsubof="${k}"] .evsub-i`) ? i : b).focus(); return; }
+    const x = e.target.closest('[data-evsubdel]'); if (x) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +x.dataset.evsubdel); S.tasks = S.tasks.filter(q => q !== k); if (dlg.open) dlg.close(); render(); return toast(`«${k.title}» quitado de la lista`); }
+    const op = e.target.closest('[data-evsubop]'); if (op) { e.stopPropagation(); return subDialog(S.tasks.find(q => q.id === +op.dataset.evsubop)); }
   }, true);
-  document.addEventListener('keydown', e => { const i = e.target.closest && e.target.closest('[data-evsubin]'); if (!i) return; const ev = +i.dataset.evsubin;
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-evsubop]')) { e.preventDefault(); return e.target.click(); }
+    const i = e.target.closest && e.target.closest('[data-evsubin]'); if (!i) return; const ev = +i.dataset.evsubin;
     if (e.key === 'Escape') { const k = ev + '|' + me(); EXP.delete(k); render(); return document.querySelector(`[data-evexp="${k}"]`)?.focus(); }
     if (e.key !== 'Enter') return; e.preventDefault(); const title = i.value.trim(); if (!title) return;
     const evt = EVENTS.find(x => x.id === ev); S.tasks.push(T(me(), title, evCar(evt), 'judicial', null, 0, 'propio', { urg: null, rit: evt.rit, ev }));
@@ -5480,7 +5451,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .docs .search{flex:1 1 220px;max-width:340px}.docs .search .input{height:28px;padding-top:0;padding-bottom:0;font-size:13px;width:100%}.docs .search svg{width:14px;height:14px}
 .docs .barra{align-items:center}.docs .dtp-sel{display:none}
 .lr[data-lr="docs"]{--lc:minmax(0,1fr) 264px 44px 84px 98px;cursor:pointer}.lr[data-lr="docs1"]{--lc:minmax(0,1fr) 44px 84px 98px;cursor:pointer}
-.lr[data-lr^="docs"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="docs"] .dacts{display:flex;gap:8px;justify-content:flex-end}.lr[data-lr^="docs"]:hover .tx b{text-decoration:underline;text-underline-offset:3px}
+.lr[data-lr^="docs"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="docs"] .dacts{display:flex;gap:8px;justify-content:flex-end}
 .dtcols{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1000px){.bd.docs{grid-template-columns:minmax(0,1fr)}.bd.docs>section:first-child{display:none}.docs .cab .dtp-sel{display:block;max-width:180px}.dtcols{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.bd.docs{display:block}.lr.lr.lr[data-lr^="docs"]>.tx{flex:1 1 100%}.lr.lr.lr[data-lr^="docs"]>.dacts{margin-left:auto!important}.docs .search{max-width:none;flex-basis:100%}}`;
@@ -5582,9 +5553,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .lr[data-lr="pccat"] .n{font-size:var(--fs-cell);color:var(--ink)}.lr[data-lr^="pc"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="pc"] .g.crit{color:var(--st-crit)}.lr[data-lr^="pc"] .g.warn{color:var(--st-warn)}
 .card .pc-cat .lr.lr.lr{padding-left:18px!important}
 .lr[data-lr="pc"]{--lc:minmax(0,1fr) 180px 84px}
-.lr[data-lr^="pc"]:is([data-cact],[data-ccat]){cursor:pointer}.lr[data-lr^="pc"]:is([data-cact],[data-ccat]):hover .tx b{text-decoration:underline;text-underline-offset:3px}
+.lr[data-lr^="pc"]:is([data-cact],[data-ccat]){cursor:pointer}
 .bd.pc3{grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px}.pc3>.et-realizada{grid-row:1/3}.pc3 .cab select.btn{width:126px;min-width:0;text-overflow:ellipsis}.pc3 .cab select.btn.ancho{width:232px}
-#people-row{display:grid;grid-auto-flow:column;grid-auto-columns:max(320px,calc((100% - 32px)/3));grid-template-rows:repeat(4,auto);row-gap:0}.ppilar{display:grid}.ppilar>div{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;height:36px;font-size:13px}.ppilar>div+div{border-top:1px solid var(--line)}.ppilar b{font-weight:600}.pficha.pficha{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;scroll-snap-align:start}.pficha .cab.cab{align-items:start;grid-template-rows:auto 1fr}.pficha .conector{display:grid;gap:2px;align-content:start}.pficha h3{margin:0 0 4px;font-size:14px;font-weight:600}.pficha section+section{border-top:1px solid var(--line);padding-top:16px}.pficha .list{overflow:hidden auto;scrollbar-width:thin;scrollbar-gutter:stable;margin-right:-10px!important;max-height:none;margin:0;align-content:start;grid-auto-rows:56px}.pficha .nada{margin:0;height:56px;display:flex;align-items:center;font-size:13px;color:var(--g-gray)}
+#people-row{display:grid;grid-auto-flow:column;grid-auto-columns:max(320px,calc((100% - 32px)/3));grid-template-rows:repeat(4,auto);row-gap:0}.ppilar{display:grid}.ppilar>div{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;height:36px;font-size:13px}.ppilar>div+div{border-top:1px solid var(--line)}.ppilar b{font-weight:600}.pficha.pficha{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;scroll-snap-align:start}.pficha .cab.cab{align-items:start;grid-template-rows:auto 1fr}.pficha .conector{display:grid;gap:2px;align-content:start}.pficha h3{margin:0 0 4px;font-size:14px;font-weight:600}.pficha section+section{border-top:1px solid var(--line);padding-top:16px}.pficha .list{overflow:hidden auto;scrollbar-width:thin;scrollbar-gutter:stable;margin:0 -18px 0 -10px!important;padding:0 8px 0 10px!important;max-height:none;align-content:start;grid-auto-rows:56px}.pficha .nada{margin:0;height:56px;display:flex;align-items:center;font-size:13px;color:var(--g-gray)}
 .lr[data-lr="pcf"]{--lc:minmax(0,1fr) auto}.lr[data-lr="pcf"] .g{text-align:right}
 .reglas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,auto);gap:0 40px;padding-top:16px}.cab h2:has(>.dtp-c){display:flex;align-items:center;gap:10px}.regla{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:16px;position:relative;font-size:13px;line-height:1.45}.reglas.solo{grid-template-rows:repeat(2,auto)}.solo .regla{grid-row:span 2}.regla+.regla::before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:1px;background:var(--line)}.regla header{display:grid;gap:2px}.regla header b{font-size:14px;font-weight:600}.regla small{font-size:12px;color:var(--g-gray)}.regla h3{margin:0 0 8px;font-size:13px;font-weight:600}
 .regla ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}.regla li{position:relative;padding-left:18px}.regla li::before{content:"";position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:2px;background:var(--st-ok)}.regla .no li::before{background:var(--st-crit)}.regla .no{border-top:1px solid var(--line);padding-top:14px}
@@ -5654,7 +5625,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const st = document.createElement('style');
   st.textContent = `.lr[data-lr="cgh"]{--lc:52px minmax(0,1fr) 88px 72px;cursor:pointer}.lr[data-lr="cge"]{--lc:minmax(0,1fr) 84px auto}.lr[data-lr="cgs"]{--lc:minmax(0,1fr) 60px 100px 100px 110px;cursor:pointer}
 .lr[data-lr^="cg"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.cgx .lr .g.crit{color:var(--st-crit)}.cgx .lr .g.warn{color:var(--st-warn)}.lr[data-lr="cgs"] .q{font-size:var(--fs-cell);font-weight:600}
-.cgx .lr .c-fin{display:flex;gap:8px;justify-content:flex-end}.lr:is([data-lr="cgh"],[data-lr="cgs"]):hover .tx b{text-decoration:underline;text-underline-offset:3px}
+.cgx .lr .c-fin{display:flex;gap:8px;justify-content:flex-end}
 .bd.par.uno.uno{grid-template-columns:minmax(0,1fr)}.ppilar.pdat>div{grid-template-columns:minmax(0,1fr) auto}.cgx .tabstrip .seg button{width:auto!important}.cgx .lr .c-fin .btn.iconbtn{width:36px;min-width:0}.lr[data-lr="cge"]:has([data-todel-del]){--lc:minmax(0,1fr) 84px 140px}.pdat b.crit{color:var(--st-crit)}
 @media (max-width:760px){.lr.lr.lr[data-lr="cgh"]{flex-wrap:nowrap}.lr.lr.lr[data-lr="cgh"]>.tx{flex:0 0 44px}.lr.lr.lr[data-lr="cgh"]>.sbar{display:block;flex:1 1 40px}.lr.lr.lr[data-lr="cgh"]>.g{flex:0 0 78px;margin:0}.lr.lr.lr[data-lr="cgh"]>.pill{flex:0 0 58px;margin:0}.lr.lr.lr:is([data-lr="cge"],[data-lr="cgs"])>.c-fin{margin-left:auto}}`;
   document.head.appendChild(st);
