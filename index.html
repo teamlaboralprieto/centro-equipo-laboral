@@ -2113,20 +2113,19 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .lr[data-lr^="bd"].done .tx b, .ev-s.done b { color: var(--ink-3); }
 .lr[data-lr^="bd"] > :is(.h, .g) { font-size: var(--fs-cell); color: var(--g-gray); }
 .bd .c-fin { overflow: visible !important; } .bd .c-fin .g { font-size: var(--fs-cell); color: var(--g-gray); } .bd .c-fin .btn { width: 120px; padding-inline: 0; justify-content: center; }
-.sem { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 -14px; }
-.sem > section { display: flex; flex-direction: column; min-height: 0; padding: 0 6px 0 14px; } .sem > section + section { border-left: 1px solid var(--g-line, var(--line)); }
-.sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px 0; font-size: 13px; color: var(--g-gray); }
-.sem header b { font-size: 14px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; } .sem .hoy header span { color: var(--st-warn); font-weight: 600; }
-.sem-d { max-height: round(down, 100%, 112px); padding-right: 8px; }
-.ev-s { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 21px; align-content: center; align-items: center; width: 100%; height: 112px; padding: 0; border: 0; border-top: 1px solid var(--g-line, var(--line)); background: none; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
-.ev-s > .h { display: flex; align-items: center; font-weight: 600; } .ev-s em { font-style: normal; font-weight: 400; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
-.ev-s > b { font-size: 13.5px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s > small { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev-s .mk { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; line-height: 1; color: #FFFFFF; } .ev-s .mk svg { width: 11px; height: 11px; stroke-width: 3; }
-.ev-s .mk.ok { background: var(--ok); } .ev-s .mk.crit { background: var(--st-crit); } .ev-s .mk.warn { background: var(--st-warn); }
-.ev-s.hl { background: color-mix(in oklch, var(--st-warn) 10%, transparent); }
-.sem .sin { margin: 0; padding: 14px 0; border-top: 1px solid var(--g-line, var(--line)); font-size: 13px; color: var(--g-gray); }
+.sem { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 14px 0 8px; }
+.sem > section { display: flex; flex-direction: column; min-height: 0; padding: 0 0 2px 10px; background: #FAFAFA; border: 1px solid var(--line); border-radius: 12px; } .sem > .hoy { background: #FFFFFF; border-color: #C7D6F4; }
+.sem header { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding: 12px 12px 10px 2px; font-size: 13px; color: var(--g-gray); }
+.sem header b { font-size: 14px; font-weight: 600; color: var(--ink); } .sem header b::first-letter { text-transform: uppercase; } .sem .hoy header b { color: var(--accent-ink); }
+.sem-d { max-height: round(down, 100%, 124px); scrollbar-gutter: stable; }
+.ev-s { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 20px; align-content: center; align-items: center; width: 100%; height: 116px; margin-bottom: 8px; padding: 0 10px; border: 1px solid #E6E6E8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 13px; text-align: left; color: var(--ink); cursor: pointer; scroll-snap-align: start; box-sizing: border-box; }
+.ev-s:hover { border-color: #C9C9CE; }
+.ev-s > .h { font-weight: 600; white-space: nowrap; overflow: hidden; } .ev-s em { font-style: normal; font-weight: 400; color: var(--g-gray); } .ev-s em::before { content: "·"; margin: 0 5px; }
+.ev-s > b { font-size: 13.5px; font-weight: 600; } .ev-s > .pill { justify-self: start; max-width: 100%; } .ev-s :is(small, .g) { font-size: 13px; color: var(--g-gray); } .ev-s > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-s.hl { border-color: var(--st-warn); }
+.sem .sin { margin: 0; padding: 22px 0; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; text-align: center; color: var(--g-gray); }
 @media (max-width: 1100px) { .bd .barra { flex-wrap: wrap; } .bd .barra > div { flex-wrap: wrap; } }
-@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { display: block; margin: 0; } .sem > section { padding: 0; border: 0 !important; } .sem-d { overflow: visible; padding: 0; } .sem header { padding-right: 0; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 760px) { .bd { display: block; height: auto; } .bd .caja > * { position: relative; inset: auto !important; } .bd .list, .sem-d { max-height: none; } .sem { grid-template-columns: minmax(0, 1fr); } .sem > section { padding-right: 10px; } .sem-d { overflow: visible; } .sem .sin { margin: 0 0 10px; } .lr.lr.lr[data-lr^="bd"] > .tx { flex: 1 1 55%; } .bd .cab .seg { grid-column: 1 / -1; justify-self: start; } }
 .lr[data-lr="fuerahoy"] { --lc: 28px minmax(0, 1fr) 128px; }
 @media (min-width: 761px) { .ini .lr.lr.lr > .c-opt, .ini .lr.lr.lr > .pill { display: flex; align-items: center; width: 100%; } }
 @media (max-width: 760px) {
@@ -2701,17 +2700,15 @@ function pageTribunales() {
   const range = []; for (let d = from; d <= to; d = add(d, 1)) if (![0, 6].includes(pd(d).getDay()) || (lista || hoy) && byDay(d).length) range.push(d);
   // Modalidad (cómo se hace) y estado (qué pasó) son datos distintos: cada uno tiene su lugar
   const modalidad = e => !isAud(e) ? '—' : e.mode ? cap(e.mode) : 'Sin definir';
-// Nunca queda en blanco: lo informado, el botón que le toca a cada persona o en qué está el evento
-  const estado = e => stLabel(e) ? evStatus(e)
-    : e.who === me() && canMarkState(e) ? `<button type="button" class="btn sm" data-ctlst="${e.id}" aria-label="Informar estado de ${esc(evCar(e))}">Informar estado</button>`
-    : e.date > TODAY ? `<span class="g">${isAud(e) ? 'Programada' : 'En plazo'}</span>`
-    : hoy && pideEstado() ? (e.asked ? '<span class="g">Estado pedido</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}" aria-label="Pedir estado de ${esc(evCar(e))}">Pedir estado</button>`)
-    : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : '<span class="pill crit">Sin informar</span>';
-  const marca = e => { const s = stLabel(e); return s ? `<i class="mk ${s[2]}" title="${s[1]}" role="img" aria-label="${s[1]}">${s[2] === 'ok' ? ic('check') : s[2] === 'crit' ? '×' : '•'}</i>` : ''; };
+  const situacion = e => stLabel(e) ? evStatus(e) : e.date > TODAY ? `<span class="g">${isAud(e) ? 'Programada' : 'En plazo'}</span>` : e.date === TODAY ? '<span class="pill warn">Por informar</span>' : '<span class="pill crit">Sin informar</span>';
+  // Nunca queda en blanco: el botón que le toca a cada persona o, si no, en qué está el evento
+  const estado = e => !stLabel(e) && e.who === me() && canMarkState(e) ? `<button type="button" class="btn sm" data-ctlst="${e.id}" aria-label="Informar estado de ${esc(evCar(e))}">Informar estado</button>`
+    : !stLabel(e) && hoy && pideEstado() ? (e.asked ? '<span class="g">Estado pedido</span>' : `<button type="button" class="btn sm" data-ctlask="${e.id}" aria-label="Pedir estado de ${esc(evCar(e))}">Pedir estado</button>`)
+    : situacion(e);
   // Semana: una columna por día y un dato por línea, siempre en el mismo orden
   const evento = e => `<button type="button" class="ev-s ${S.hlEv === e.id ? 'hl' : ''} ${evDone(e) ? 'done' : ''}" data-ev="${e.id}" title="${e.rit} · ${esc(e.court)}">
-      <span class="h">${hora(e) || 'Sin hora'}${isAud(e) && e.mode ? `<em>${cap(e.mode)}</em>` : ''}${marca(e)}</span><b>${esc(evCar(e))}</b><span class="pill ${evC(e)}">${EVK[e.type]}</span><small>${quien(e)}</small></button>`;
-  const semana = () => `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}</b><span>${d === TODAY ? 'Hoy' : short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
+      <span class="h">${hora(e) || 'Sin hora'}${isAud(e) && e.mode ? `<em>${cap(e.mode)}</em>` : ''}</span><b>${esc(evCar(e))}</b><span class="pill ${evC(e)}">${EVK[e.type]}</span><small>${quien(e)}</small><span class="s">${situacion(e)}</span></button>`;
+  const semana = () => `<div class="sem">${range.map(d => `<section class="${d === TODAY ? 'hoy' : ''}"><header><b>${DIAL[pd(d).getDay()]}${d === TODAY ? ' · Hoy' : ''}</b><span>${short(d)}</span></header><div class="caja"><div class="sem-d" data-sc="bd${d}">${byDay(d).map(evento).join('') || '<p class="sin">Sin eventos</p>'}</div></div></section>`).join('')}</div>`;
   // Lista y Hoy comparten las filas; la lista agrega la fecha
   const cuando = e => e.date === TODAY ? ['Hoy', 'warn'] : [`${DIA[pd(e.date).getDay()]} ${short(e.date)}`, e.date < TODAY && !stLabel(e) ? 'crit' : ''];
   const filaEv = e => { const [f, c] = cuando(e); return `<div class="li lr ${evDone(e) ? 'done' : ''}" data-lr="${hoy ? 'bdhoy' : 'bd'}" ${hoy ? 'data-ctlrow' : 'data-evrow'}="${e.id}" tabindex="0" role="button" aria-label="Ver ${esc(evCar(e))}">${hoy ? '' : `<span class="time ${c}">${f}</span>`}<span class="h">${hora(e)}</span><span class="tx" title="${esc(evCar(e))}"><b>${esc(evCar(e))}</b><small>${e.rit} · ${esc(e.court)}</small></span><span><span class="pill ${evC(e)}">${EVK[e.type]}</span></span><span class="g">${quien(e)}</span><span class="g">${modalidad(e)}</span><span class="c-fin">${estado(e)}</span></div>`; };
@@ -3619,7 +3616,7 @@ function pnavUpd() {
 addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); if (!QUIET.test(m)) logIt(m); }
-function go(p) { const page = p.split(':')[0]; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
+function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
 const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
