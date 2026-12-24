@@ -2256,40 +2256,48 @@ const evTitle = e => ({ prep: 'Audiencia preparatoria', juicio: 'Audiencia de ju
 const ESCRITO = new Set(['contestacion', 'xPRN', 'xR', 'xRECL']);
 // Estados según el tipo: audiencias realizada / no realizada (solo el día), contestación presentada, escritos presentado,
 // fallo favorable / desfavorable / pendiente, y revisiones revisado / no revisado
+// Revisiones con una respuesta propia; se guardan igual que revisado / no revisado
+const NOM_REV = { xPAV: ['Pagado', 'No pagado'], xPRIC: ['Ya ingresó', 'Aún no ingresa'], xPRIT: ['Ya ingresó', 'Aún no ingresa'], xPRI: ['Con proveído', 'Sin proveído'], xOJV: ['Ya se ve', 'Aún no se ve'] };
 const EVST = e => AUD.has(e.type) ? [['realizada', 'Realizada', 'ok'], ['no_realizada', 'No realizada', 'crit']]
   : e.type === 'contestacion' ? [['presentada', 'Presentada', 'ok'], ['no_presentada', 'No presentada', 'crit']]
   : ESCRITO.has(e.type) ? [['presentado', 'Presentado', 'ok'], ['no_presentado', 'No presentado', 'crit']]
-  : e.type === 'xPAV' ? [['revisado', 'Pagado', 'ok'], ['no_revisado', 'No pagado', 'crit']]
+  : NOM_REV[e.type] ? [['revisado', NOM_REV[e.type][0], 'ok'], ['no_revisado', NOM_REV[e.type][1], e.type === 'xPAV' ? 'crit' : 'warn']]
   : e.type === 'xF' ? [['favorable', 'Favorable', 'ok'], ['desfavorable', 'Desfavorable', 'crit'], ['pendiente', 'Pendiente', 'warn']]
   : [['revisado', 'Revisado', 'ok'], ['no_revisado', 'No revisado', 'crit']];
 const POS = new Set(['realizada', 'presentada', 'presentado', 'revisado', 'favorable', 'desfavorable']);
 // Lo que se exige al informar cada tipo de evento, según el estado elegido.
 // ops: [clave, nombre, dato]. dato.f pide una fecha («si»: obligatoria; «sin»: fecha o «Sin fecha aún»); dato.h agrega la hora; dato.t pide un texto; dato.max: no puede ser posterior a hoy
 const NO_AUD = { q: '¿Por qué no se realizó?', ops: [['reprogramada', 'Reprogramada', { f: 'sin', l: 'Nueva fecha', h: 1 }], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento']] };
-const OTRO = ['otro', 'Otro motivo', { t: 'Explica el motivo' }], SIGUE = '¿Qué sigue?';
+const OTRO = ['otro', 'Otro motivo', { t: 'Explica el motivo' }], QUEDO = '¿En qué quedó?', NO_PRES = '¿Por qué no se presentó?';
+const CONTINUA = n => ['continuacion', 'Continuación de ' + n, { f: 'si', l: 'Fecha de la continuación', h: 1 }], CONCILIA = ['conciliacion', 'Conciliación'];
 const A_SENTENCIA = ['sentencia', 'Queda para sentencia', { f: 'sin', l: 'Fecha de notificación de la sentencia' }];
-const PRESENTADO = { dato: { f: 'si', l: 'Fecha de presentación', max: 1 } };
-const NO_ESCRITO = { q: '¿Por qué no se presentó?', ops: [['sin_presentar', 'Se decidió no presentar'], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] };
-const FALLADO = { dato: { f: 'si', l: 'Fecha de notificación del fallo', max: 1 } };
+const PRESENTADO = { dato: { f: 'si', l: 'Fecha de presentación', max: 1 } }, NOTIF = { f: 'si', l: 'Fecha de notificación del fallo', max: 1 };
+const REVISAR = { dato: { f: 'si', l: 'Próxima fecha para revisar' } }, INGRESO = { revisado: { dato: { t: 'Rol o RIT asignado' } }, no_revisado: REVISAR };
 const INFORME = {
-  prep: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia preparatoria', { f: 'si', l: 'Fecha de la continuación', h: 1 }], ['juicio', 'Audiencia de juicio', { f: 'si', l: 'Fecha de la audiencia de juicio', h: 1 }]] }, no_realizada: NO_AUD },
-  juicio: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia de juicio', { f: 'si', l: 'Fecha de la continuación', h: 1 }], A_SENTENCIA] }, no_realizada: NO_AUD },
-  unica: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia única', { f: 'si', l: 'Fecha de la continuación', h: 1 }], A_SENTENCIA, ['dictada', 'Sentencia dictada en la audiencia']] }, no_realizada: NO_AUD },
-  contestacion: { presentada: PRESENTADO, no_presentada: { q: '¿Por qué no se presentó?', ops: [['nuevo_plazo', 'Cambió el plazo', { f: 'si', l: 'Nuevo plazo' }], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] } },
-  escrito: { presentado: PRESENTADO, no_presentado: NO_ESCRITO },
-  xF: { favorable: FALLADO, desfavorable: FALLADO, pendiente: { dato: { f: 'si', l: 'Próxima fecha para revisar' } } },
-  xPAV: { revisado: { dato: { f: 'si', l: 'Fecha del pago', max: 1 } }, no_revisado: { dato: { f: 'sin', l: 'Nueva fecha de pago' } } },
-  revision: { revisado: { q: '¿Hubo novedades?', ops: [['sin_novedad', 'Sin novedades'], ['novedad', 'Con novedades', { t: 'Cuál es la novedad' }]] }, no_revisado: { dato: { f: 'si', l: 'Próxima fecha para revisar' } } },
+  prep: { realizada: { q: QUEDO, ops: [CONTINUA('audiencia preparatoria'), ['juicio', 'Audiencia de juicio', { f: 'si', l: 'Fecha de la audiencia de juicio', h: 1 }], CONCILIA] }, no_realizada: NO_AUD },
+  juicio: { realizada: { q: QUEDO, ops: [CONTINUA('audiencia de juicio'), A_SENTENCIA, CONCILIA] }, no_realizada: NO_AUD },
+  unica: { realizada: { q: QUEDO, ops: [CONTINUA('audiencia única'), A_SENTENCIA, ['dictada', 'Sentencia dictada en la audiencia'], CONCILIA] }, no_realizada: NO_AUD },
+  esp: { realizada: { q: QUEDO, ops: [CONTINUA('audiencia especial'), ['termina', 'Terminó, sin continuación']] }, no_realizada: NO_AUD },
+  comp: { realizada: { q: QUEDO, ops: [['acuerdo', 'Con acuerdo'], ['sin_acuerdo', 'Sin acuerdo'], ['continuacion', 'Nuevo comparendo', { f: 'si', l: 'Fecha del nuevo comparendo', h: 1 }]] }, no_realizada: NO_AUD },
+  contestacion: { presentada: PRESENTADO, no_presentada: { q: NO_PRES, ops: [['nuevo_plazo', 'Cambió el plazo', { f: 'si', l: 'Nuevo plazo' }], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] } },
+  escrito: { presentado: PRESENTADO, no_presentado: { q: NO_PRES, ops: [['sin_presentar', 'Se decidió no presentar'], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] } },
+  xRECL: { presentado: PRESENTADO, no_presentado: { q: NO_PRES, ops: [['sin_presentar', 'Se decidió no reclamar'], ['multa_pagada', 'Se pagó la multa'], OTRO] } },
+  xF: { favorable: { q: '¿En qué medida?', ops: [['total', 'En todo', NOTIF], ['parcial', 'En parte', NOTIF]] }, desfavorable: { q: '¿Se recurrirá?', ops: [['recurre', 'Sí, se recurrirá', NOTIF], ['no_recurre', 'No se recurrirá', NOTIF], ['por_definir', 'Por definir', NOTIF]] }, pendiente: REVISAR },
+  xPAV: { revisado: { q: '¿Qué se pagó?', ops: [['total', 'Pago completo', { f: 'si', l: 'Fecha del pago', max: 1 }], ['cuota', 'Una cuota', { f: 'si', l: 'Fecha de la próxima cuota' }]] }, no_revisado: { dato: { f: 'sin', l: 'Nueva fecha de pago' } } },
+  xPRIC: INGRESO, xPRIT: INGRESO,
+  xPRI: { revisado: { dato: { t: 'Qué resolvió el tribunal' } }, no_revisado: REVISAR },
+  xOJV: { revisado: {}, no_revisado: REVISAR },
+  revision: { revisado: { q: '¿Hubo novedades?', ops: [['sin_novedad', 'Sin novedades'], ['novedad', 'Con novedades', { t: 'Cuál es la novedad' }]] }, no_revisado: REVISAR },
 };
 const infDe = (e, st) => st && (INFORME[e.type] || (AUD.has(e.type) ? INFORME.unica : ESCRITO.has(e.type) ? INFORME.escrito : INFORME.revision))[st] || null;
 const infOp = (g, op) => g && g.ops ? g.ops.find(o => o[0] === op) : null;
 const fechaInf = d => cap(longDate(d.fecha)) + (d.fecha.slice(0, 4) === TODAY.slice(0, 4) ? '' : ' de ' + d.fecha.slice(0, 4)) + (d.hora ? ', ' + d.hora + ' h' : '');
 // Lo informado, en pares [título, texto], para mostrarlo en el detalle del evento
 const infFilas = e => { const g = e.det && infDe(e, e.state); if (!g) return []; const o = infOp(g, e.det.op), dato = o ? o[2] : g.dato;
-  return [...(o ? [[g.q === SIGUE ? 'Qué sigue' : g.q.startsWith('¿Por') ? 'Motivo' : 'Novedades', o[1]]] : []), ...(dato && dato.f ? [[dato.l, e.det.fecha ? fechaInf(e.det) : 'Sin fecha aún']] : []), ...(dato && dato.t && e.det.texto ? [['Detalle', e.det.texto]] : [])]; };
+  return [...(o ? [[g.q.startsWith('¿Por') ? 'Motivo' : g.q.replace(/[¿?]/g, ''), o[1]]] : []), ...(dato && dato.f ? [[dato.l, e.det.fecha ? fechaInf(e.det) : 'Sin fecha aún']] : []), ...(dato && dato.t && e.det.texto ? [[o ? 'Detalle' : dato.t, e.det.texto]] : [])]; };
 const infDl = e => infFilas(e).map(([k, t]) => `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('');
 // Un evento no realizado queda cerrado si terminó la causa o si ya tiene nueva fecha; reprogramado sin fecha sigue pendiente
-const CIERRA = new Set(['reprogramada', 'nuevo_plazo', 'avenimiento', 'desistimiento', 'sin_presentar']);
+const CIERRA = new Set(['reprogramada', 'nuevo_plazo', 'avenimiento', 'desistimiento', 'sin_presentar', 'multa_pagada']);
 const evDone = e => POS.has(e.state) || !!(e.state && e.det && CIERRA.has(e.det.op) && !e.det.sin_fecha);
 const stLabel = e => EVST(e).find(x => x[0] === e.state);
 // Etiqueta de estado para mostrar (solo lectura)
