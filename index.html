@@ -2058,6 +2058,16 @@ body.auth .shell { max-width: 1120px; padding-top: 8vh; }
 .ev-s.hl { border-color: var(--st-warn); }
 .sem .sin { margin: 0; padding: 22px 0; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; text-align: center; color: var(--g-gray); }
 .segopt:has(input:disabled) { opacity: .4; pointer-events: none; }
+.inf { display: grid; gap: 14px; } .inf:empty { display: none; }
+.infops { display: grid; border: 1px solid var(--line-2, var(--line)); border-radius: 12px; overflow: hidden; }
+.infop { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.infop + .infop { border-top: 1px solid var(--line); }
+.infop input { position: absolute; opacity: 0; pointer-events: none; }
+.infop i { width: 14px; height: 14px; box-sizing: border-box; flex: none; border: 1.5px solid var(--ink-2); border-radius: 50%; }
+.infop:has(input:checked) { background: var(--sunk); color: var(--ink); font-weight: 600; } .infop:has(input:checked) i { border: 4.5px solid var(--ink); }
+.infop:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.infsin { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; justify-self: start; margin-top: -4px; } .infsin input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+.inf .input:disabled { opacity: .45; }
 .cor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } .cor .seg button { width: 84px; } .cor .barra select.btn { width: 150px; } .cor .barra { min-height: 53px; box-sizing: border-box; }
 .cor > .bd { height: max(620px, calc(100vh - 124px)); } .cor > .disp { height: 474px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .lr[data-lr="disp"] { --lc: minmax(0, 1fr) repeat(5, 52px); column-gap: 10px !important; } .lr[data-lr="disp"] .g { font-size: var(--fs-cell); color: var(--g-gray); }
@@ -2249,10 +2259,38 @@ const ESCRITO = new Set(['contestacion', 'xPRN', 'xR', 'xRECL']);
 const EVST = e => AUD.has(e.type) ? [['realizada', 'Realizada', 'ok'], ['no_realizada', 'No realizada', 'crit']]
   : e.type === 'contestacion' ? [['presentada', 'Presentada', 'ok'], ['no_presentada', 'No presentada', 'crit']]
   : ESCRITO.has(e.type) ? [['presentado', 'Presentado', 'ok'], ['no_presentado', 'No presentado', 'crit']]
+  : e.type === 'xPAV' ? [['revisado', 'Pagado', 'ok'], ['no_revisado', 'No pagado', 'crit']]
   : e.type === 'xF' ? [['favorable', 'Favorable', 'ok'], ['desfavorable', 'Desfavorable', 'crit'], ['pendiente', 'Pendiente', 'warn']]
   : [['revisado', 'Revisado', 'ok'], ['no_revisado', 'No revisado', 'crit']];
 const POS = new Set(['realizada', 'presentada', 'presentado', 'revisado', 'favorable', 'desfavorable']);
-const evDone = e => POS.has(e.state);
+// Lo que se exige al informar cada tipo de evento, según el estado elegido.
+// ops: [clave, nombre, dato]. dato.f pide una fecha («si»: obligatoria; «sin»: fecha o «Sin fecha aún»); dato.h agrega la hora; dato.t pide un texto; dato.max: no puede ser posterior a hoy
+const NO_AUD = { q: '¿Por qué no se realizó?', ops: [['reprogramada', 'Reprogramada', { f: 'sin', l: 'Nueva fecha', h: 1 }], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento']] };
+const OTRO = ['otro', 'Otro motivo', { t: 'Explica el motivo' }], SIGUE = '¿Qué sigue?';
+const A_SENTENCIA = ['sentencia', 'Queda para sentencia', { f: 'sin', l: 'Fecha de notificación de la sentencia' }];
+const PRESENTADO = { dato: { f: 'si', l: 'Fecha de presentación', max: 1 } };
+const NO_ESCRITO = { q: '¿Por qué no se presentó?', ops: [['sin_presentar', 'Se decidió no presentar'], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] };
+const FALLADO = { dato: { f: 'si', l: 'Fecha de notificación del fallo', max: 1 } };
+const INFORME = {
+  prep: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia preparatoria', { f: 'si', l: 'Fecha de la continuación', h: 1 }], ['juicio', 'Audiencia de juicio', { f: 'si', l: 'Fecha de la audiencia de juicio', h: 1 }]] }, no_realizada: NO_AUD },
+  juicio: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia de juicio', { f: 'si', l: 'Fecha de la continuación', h: 1 }], A_SENTENCIA] }, no_realizada: NO_AUD },
+  unica: { realizada: { q: SIGUE, ops: [['continuacion', 'Continuación de audiencia única', { f: 'si', l: 'Fecha de la continuación', h: 1 }], A_SENTENCIA, ['dictada', 'Sentencia dictada en la audiencia']] }, no_realizada: NO_AUD },
+  contestacion: { presentada: PRESENTADO, no_presentada: { q: '¿Por qué no se presentó?', ops: [['nuevo_plazo', 'Cambió el plazo', { f: 'si', l: 'Nuevo plazo' }], ['avenimiento', 'Avenimiento'], ['desistimiento', 'Desistimiento'], OTRO] } },
+  escrito: { presentado: PRESENTADO, no_presentado: NO_ESCRITO },
+  xF: { favorable: FALLADO, desfavorable: FALLADO, pendiente: { dato: { f: 'si', l: 'Próxima fecha para revisar' } } },
+  xPAV: { revisado: { dato: { f: 'si', l: 'Fecha del pago', max: 1 } }, no_revisado: { dato: { f: 'sin', l: 'Nueva fecha de pago' } } },
+  revision: { revisado: { q: '¿Hubo novedades?', ops: [['sin_novedad', 'Sin novedades'], ['novedad', 'Con novedades', { t: 'Cuál es la novedad' }]] }, no_revisado: { dato: { f: 'si', l: 'Próxima fecha para revisar' } } },
+};
+const infDe = (e, st) => st && (INFORME[e.type] || (AUD.has(e.type) ? INFORME.unica : ESCRITO.has(e.type) ? INFORME.escrito : INFORME.revision))[st] || null;
+const infOp = (g, op) => g && g.ops ? g.ops.find(o => o[0] === op) : null;
+const fechaInf = d => cap(longDate(d.fecha)) + (d.fecha.slice(0, 4) === TODAY.slice(0, 4) ? '' : ' de ' + d.fecha.slice(0, 4)) + (d.hora ? ', ' + d.hora + ' h' : '');
+// Lo informado, en pares [título, texto], para mostrarlo en el detalle del evento
+const infFilas = e => { const g = e.det && infDe(e, e.state); if (!g) return []; const o = infOp(g, e.det.op), dato = o ? o[2] : g.dato;
+  return [...(o ? [[g.q === SIGUE ? 'Qué sigue' : g.q.startsWith('¿Por') ? 'Motivo' : 'Novedades', o[1]]] : []), ...(dato && dato.f ? [[dato.l, e.det.fecha ? fechaInf(e.det) : 'Sin fecha aún']] : []), ...(dato && dato.t && e.det.texto ? [['Detalle', e.det.texto]] : [])]; };
+const infDl = e => infFilas(e).map(([k, t]) => `<dt>${k}</dt><dd>${esc(t)}</dd>`).join('');
+// Un evento no realizado queda cerrado si terminó la causa o si ya tiene nueva fecha; reprogramado sin fecha sigue pendiente
+const CIERRA = new Set(['reprogramada', 'nuevo_plazo', 'avenimiento', 'desistimiento', 'sin_presentar']);
+const evDone = e => POS.has(e.state) || !!(e.state && e.det && CIERRA.has(e.det.op) && !e.det.sin_fecha);
 const stLabel = e => EVST(e).find(x => x[0] === e.state);
 // Etiqueta de estado para mostrar (solo lectura)
 const evStatus = e => { const s = stLabel(e); if (s) return `<span class="pill ${s[2]}">${s[2] === 'ok' ? '<i class="ico ck"></i>' : ''}${s[1]}</span>`;
@@ -2264,8 +2302,8 @@ const canMarkState = e => !AUD.has(e.type) || e.date <= TODAY; // una audiencia 
 // Quién puede informar el estado de un evento: su encargado o supervisión, y las audiencias desde ese día
 const canInform = e => (e.who === me() || isSup()) && canMarkState(e);
 // Marcar un evento en Pendientes o en la Base de Datos actualiza el otro lado
-function setEvDone(e, v) { e.state = v ? EVST(e)[0][0] : null; const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); if (t) { t.done = v; if (v) { t.prog = false; t.doneAt = TODAY; } } }
-function taskToEv(x) { if (x.origin === 'bbdd' && x.ev) { const e = EVENTS.find(q => q.id === x.ev); if (e && x.done !== evDone(e)) e.state = x.done ? EVST(e)[0][0] : null; } }
+function setEvDone(e, v) { e.state = v ? EVST(e)[0][0] : null; e.det = null; const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); if (t) { t.done = v; if (v) { t.prog = false; t.doneAt = TODAY; } } }
+function taskToEv(x) { if (x.origin === 'bbdd' && x.ev) { const e = EVENTS.find(q => q.id === x.ev); if (e && x.done !== evDone(e)) { e.state = x.done ? EVST(e)[0][0] : null; e.det = null; } } }
 const evCar = e => e.car.includes(' · ') ? e.car.split(' · ')[1] : e.car;
 
 /* ===== Pendientes ===== */
@@ -3417,10 +3455,49 @@ function editDialog(t) {
 function evFields(e, mine) {
   const aud = AUD.has(e.type), opts = EVST(e), can = mine && canMarkState(e), cur = e.state;
   const seg = (name, list, val, dis) => `<div class="segfull" style="grid-template-columns:repeat(${list.length}, minmax(0, 1fr))">${list.map(([v, l]) => `<label class="segopt"><input type="radio" name="${name}" value="${v}" ${val === v ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${l}</span></label>`).join('')}</div>`;
-  if (!mine) return `<dl class="detail">${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${stLabel(e) ? stLabel(e)[1] : 'Sin informar'}</dd></dl>`;
+  if (!mine) return `<dl class="detail">${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${stLabel(e) ? stLabel(e)[1] : 'Sin informar'}</dd>${infDl(e)}</dl>`;
   return `${aud ? `<fieldset class="field"><legend>Modalidad</legend>${seg('mode', [['presencial', 'Presencial'], ['online', 'Online']], e.mode, false)}</fieldset>` : ''}
-    <fieldset class="field"><legend>Estado</legend>${seg('evst', opts.map(([v, l]) => [v, l]), cur, !can)}${!can ? '<small>Se marca el día de la audiencia.</small>' : ''}</fieldset>`;
+    <fieldset class="field"><legend>Estado</legend>${seg('evst', opts.map(([v, l]) => [v, l]), cur, !can)}${!can ? '<small>Se marca el día de la audiencia.</small>' : ''}</fieldset>${can ? infCaja(e) : ''}`;
 }
+// Lo que falta informar según el estado elegido: aparece debajo del estado y cambia con él
+function infCampos(e, st, d) {
+  const g = infDe(e, st); if (!g) return ''; d = d || {};
+  const o = infOp(g, d.op), dato = o ? o[2] : g.dato;
+  return `${g.ops ? `<fieldset class="field"><legend>${g.q}</legend><div class="infops">${g.ops.map(([v, l]) => `<label class="infop"><input type="radio" name="infop" value="${v}" ${d.op === v ? 'checked' : ''}><i></i><span>${l}</span></label>`).join('')}</div></fieldset>` : ''}
+    ${dato && dato.f ? `<div class="${dato.h ? 'two' : ''}"><div class="field"><label for="inf-f">${dato.l}</label><input class="input" type="date" id="inf-f" name="inffecha" ${dato.max ? `max="${TODAY}"` : `min="${e.date}"`} value="${d.sin_fecha ? '' : d.fecha || ''}" ${d.sin_fecha && dato.f === 'sin' ? 'disabled' : ''}></div>
+      ${dato.h ? `<div class="field"><label for="inf-h">Hora (opcional)</label><input class="input" type="time" id="inf-h" name="infhora" value="${d.sin_fecha ? '' : d.hora || ''}" ${d.sin_fecha && dato.f === 'sin' ? 'disabled' : ''}></div>` : ''}</div>
+      ${dato.f === 'sin' ? `<label class="infsin"><input type="checkbox" name="infsin" ${d.sin_fecha ? 'checked' : ''}> Sin fecha aún</label>` : ''}` : ''}
+    ${dato && dato.t ? `<div class="field"><label for="inf-t">${dato.t}</label><textarea class="input" id="inf-t" name="inftexto" maxlength="600">${esc(d.texto || '')}</textarea></div>` : ''}`;
+}
+const infCaja = e => `<div class="inf" data-inf="${e.id}" aria-live="polite">${infCampos(e, e.state, e.det)}</div>`;
+// Lee el formulario. Devuelve { falta } con lo que hay que completar, o { det } con lo informado.
+// Las claves van en el orden en que las devuelve la base (más corta primero), para que al comparar no parezca que cambió
+function infLee(f, e, st) {
+  const g = infDe(e, st), val = n => f.elements[n] ? String(f.elements[n].value || '').trim() : ''; if (!g) return { det: null };
+  const op = val('infop'), o = infOp(g, op), dato = o ? o[2] : g.dato, det = {};
+  if (g.ops && !o) return { falta: `Falta responder: ${g.q}`, foco: '[name=infop]' };
+  if (o) det.op = op;
+  if (dato && dato.f) {
+    const sin = dato.f === 'sin' && f.elements.infsin.checked, fe = val('inffecha');
+    if (!sin && !fe) return { falta: dato.f === 'sin' ? `Indica «${dato.l}» o marca «Sin fecha aún»` : `Indica «${dato.l}»`, foco: '#inf-f' };
+    if (!sin && dato.max && fe > TODAY) return { falta: `«${dato.l}» no puede ser posterior a hoy`, foco: '#inf-f' };
+    if (!sin && !dato.max && fe < e.date) return { falta: `«${dato.l}» no puede ser anterior al evento`, foco: '#inf-f' };
+    if (!sin && dato.h && val('infhora')) det.hora = val('infhora');
+    if (!sin) det.fecha = fe;
+    if (sin) det.sin_fecha = true;
+  }
+  if (dato && dato.t) { if (!val('inftexto')) return { falta: `Falta completar: ${dato.t.toLowerCase()}`, foco: '#inf-t' }; det.texto = val('inftexto'); }
+  return { det };
+}
+// Al cambiar el estado, la opción o «Sin fecha aún» se muestran los datos que corresponden, sin borrar lo ya escrito
+document.addEventListener('change', ev => {
+  const t = ev.target, f = t.form, c = f && f.querySelector('[data-inf]'); if (!c || !['evst', 'infop', 'infsin'].includes(t.name)) return;
+  const e = EVENTS.find(x => x.id === +c.dataset.inf), val = n => f.elements[n] ? f.elements[n].value : '';
+  const d = { op: t.name === 'evst' ? '' : val('infop'), fecha: t.name === 'evst' ? '' : val('inffecha'), hora: t.name === 'evst' ? '' : val('infhora'), texto: val('inftexto'), sin_fecha: t.name === 'infsin' && t.checked };
+  c.innerHTML = infCampos(e, val('evst'), t.name === 'evst' && val('evst') === e.state ? e.det : d);
+  if (t.name !== 'evst') { const q = c.querySelector(t.name === 'infsin' ? '[name=infsin]' : `[name=infop][value="${t.value}"]`); if (q) q.focus({ preventScroll: true }); }
+  if (t.name === 'infop' || t.name === 'evst') c.lastElementChild?.scrollIntoView({ block: 'nearest' });
+});
 function syncPri(f) { const pri = f.elements.pri.value; f.querySelector('#f-due').hidden = pri === 'urgencia'; f.querySelector('#f-urg').hidden = pri === 'fecha'; }
 // Aviso del formulario: vacaciones y permisos requieren aprobación salvo para quien aprueba
 const absNotice = type => ['vacaciones', 'permiso'].includes(type) && !can('abs')
@@ -3447,6 +3524,7 @@ function ctlStateDialog(e) {
     <dl class="detail"><dt>Encargado</dt><dd>${P(e.who).code}</dd><dt>Hora</dt><dd>${e.time || 'Plazo del día'}</dd></dl>
     ${aud ? `<fieldset class="field"><legend>Modalidad</legend>${seg('mode', [['presencial', 'Presencial'], ['online', 'Online']], e.mode)}</fieldset>` : ''}
     <fieldset class="field"><legend>Estado</legend>${seg('evst', EVST(e).map(([v, l]) => [v, l]), e.state)}</fieldset>
+    ${infCaja(e)}
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
 }
 function ctlAskDialog(e) {
@@ -3468,7 +3546,7 @@ function evDialog(e) {
   const aud = AUD.has(e.type), st = stLabel(e);
   openDlg(`<div class="dlg"><header><div><span class="pill ${evC(e)}">${EVK[e.type]}</span><h2 style="margin-top:8px">${esc(evCar(e))}</h2></div>${closeBtn}</header>
     <dl class="detail"><dt>Fecha</dt><dd>${cap(longDate(e.date))}${e.time ? ', ' + e.time + ' h' : ''}</dd><dt>RIT</dt><dd class="mono">${e.rit}</dd><dt>Tribunal</dt><dd>${e.court}</dd><dt>Cliente</dt><dd>${esc(e.client || '')}</dd><dt>Encargado</dt><dd>${P(e.who).code}</dd>
-      ${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${st ? `<span class="pill ${st[2]}">${st[1]}</span>` : AUD.has(e.type) && e.date > TODAY ? '<span class="readonly">Se informa el día de la audiencia</span>' : e.date < TODAY ? 'Sin informar' : 'Por informar'}</dd></dl>
+      ${aud ? `<dt>Modalidad</dt><dd>${e.mode ? cap(e.mode) : 'Sin definir'}</dd>` : ''}<dt>Estado</dt><dd>${st ? `<span class="pill ${st[2]}">${st[1]}</span>` : AUD.has(e.type) && e.date > TODAY ? '<span class="readonly">Se informa el día de la audiencia</span>' : e.date < TODAY ? 'Sin informar' : 'Por informar'}</dd>${infDl(e)}</dl>
     <footer><button type="button" class="btn" data-close>Cerrar</button>${canInform(e) ? `<button type="button" class="btn primary" data-ctlst="${e.id}">Informar estado</button>` : ''}</footer></div>`);
 }
 /* ===== Notificaciones y búsqueda ===== */
@@ -3771,9 +3849,9 @@ document.addEventListener('click', e => {
     go('bbdd'); requestAnimationFrame(() => document.querySelector('.ev-s.hl')?.scrollIntoView({ block: 'center' })); return; }
   if (d.deltask) { const x = S.tasks.find(k => k.id === +d.deltask); return askConfirm('¿Eliminar este pendiente?', `«${x.title}» se borrará y no se podrá recuperar.`, 'Eliminar', () => { S.tasks = S.tasks.filter(k => k !== x); render(); toast(`«${x.title}» eliminado`); }); }
   if (d.toggle) { const x = S.tasks.find(k => k.id === +d.toggle), ev = x.origin === 'bbdd' && x.ev ? EVENTS.find(q => q.id === x.ev) : null;
-    // Un fallo no se marca con el visto: se abre su detalle para indicar si fue favorable o desfavorable
-    if (ev && ev.type === 'xF' && !x.done) { editDialog(x); return toast('Indica si el fallo fue favorable o desfavorable'); }
+    // Un evento judicial no se marca con el visto: se abre su formulario para informar qué pasó
     if (ev && !x.done && !canMarkState(ev)) return toast(`${EVK[ev.type]}: se marca el día de la audiencia (${short(ev.date)})`);
+    if (ev && !x.done) return canInform(ev) ? ctlStateDialog(ev) : editDialog(x);
     x.done = !x.done; x.recent = false; if (x.done) { x.prog = false; x.doneAt = TODAY; } taskToEv(x);
     if (x.done && x.by && x.by !== me()) notify(x.by, `${P(x.who).code} terminó «${tareaTxt(x)}»`, P(x.by).sup ? 'carga' : 'pendientes');
     render(); return toast(x.done ? (x.by && x.by !== me() ? `Pendiente completado. Se avisó a ${P(x.by).code}` : 'Pendiente completado') : 'Pendiente reabierto'); }
@@ -3938,7 +4016,9 @@ document.addEventListener('submit', e => {
       if (f.elements.who && v('who') !== x.who) { if (v('who') !== me()) { x.by = me(); x.recent = true; x.when = 'Recién'; notify(v('who'), `${P(me()).code} te asignó «${x.title}»`, 'pendientes'); } x.who = v('who'); x.ack = false; x.ackAt = null; origenDe(x); }
     }
     if (x.origin === 'bbdd' && x.ev) {
-      const e = EVENTS.find(q => q.id === x.ev);
+      const e = EVENTS.find(q => q.id === x.ev), nuevo = x.who === me() && f.elements.evst && canMarkState(e) && f.elements.evst.value;
+      // Lo informado antes de exigir el detalle se puede guardar igual, mientras no se cambie el estado
+      if (nuevo) { const i = infLee(f, e, nuevo); if (i.falta && !(nuevo === e.state && !e.det && !f.querySelector('[name=infop]:checked'))) { f.querySelector(i.foco)?.focus(); return toast(i.falta); } e.det = i.det || null; }
       if (x.who === me()) { if (f.elements.mode) e.mode = (f.elements.mode.value || e.mode) || null; if (f.elements.evst && canMarkState(e) && f.elements.evst.value) e.state = f.elements.evst.value; }
       x.done = evDone(e); x.prog = false;
     } else { x.done = st === 'done'; x.prog = st === 'curso'; taskToEv(x); }
@@ -3951,9 +4031,10 @@ document.addEventListener('submit', e => {
   if (f.id === 'f-ctlst') {
     const e = EVENTS.find(x => x.id === +v('eid')), st = f.elements.evst.value;
     if (!st) return toast('Elige un estado');
-    e.state = st; if (f.elements.mode && f.elements.mode.value) e.mode = f.elements.mode.value;
-    const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); if (t) { t.done = evDone(e); if (t.done) t.prog = false; }
-    notify(e.who, `${P(me()).code} marcó ${evCar(e)} como «${stLabel(e)[1]}»`, 'bbdd');
+    const inf = infLee(f, e, st); if (inf.falta) { f.querySelector(inf.foco)?.focus(); return toast(inf.falta); }
+    e.state = st; e.det = inf.det; if (f.elements.mode && f.elements.mode.value) e.mode = f.elements.mode.value;
+    const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); if (t) { t.done = evDone(e); if (t.done) { t.prog = false; t.doneAt = TODAY; } }
+    notify(e.who, `${P(me()).code} marcó ${evCar(e)} como «${stLabel(e)[1]}»`, 'bbdd', infFilas(e).length ? { msg: infFilas(e).map(x => x.join(': ')).join('. ') } : undefined);
     dlg.close(); render(); return toast(`${evCar(e)}: ${stLabel(e)[1].toLowerCase()}`);
   }
   if (f.id === 'f-ctlask') {
@@ -4190,7 +4271,7 @@ async function cargar() {
   const [per, prm, tev, fer, cfg, tdoc, evs, pen, acts, cmeta, planes, encs, rec] = await Promise.all([
     dbTodo('personas?select=*&order=id'), dbTodo('permisos?select=*'), dbTodo('tipos_evento?select=*'),
     dbTodo('feriados?select=*&order=fecha'), dbTodo('configuracion?select=*'), dbTodo('tipos_documento?select=*&order=clase,orden'),
-    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,modalidad,nota,cubre_id,recibido_en,actualizado_por,actualizado_en)&vigente=is.true&order=fecha,hora'),
+    dbTodo('eventos?select=*,causa:causas(rit,demandante,demandado,tribunal:tribunales(nombre),cliente:clientes(nombre)),seg:seguimiento_evento(estado,informe,modalidad,nota,cubre_id,recibido_en,actualizado_por,actualizado_en)&vigente=is.true&order=fecha,hora'),
     dbTodo('pendientes?select=*&order=id'),
     dbTodo('actividades_comerciales?select=id,anio,numero,titulo,contraparte,fecha,fecha_texto,estado,asignado_id,asignado_por,asignado_en,recibido_en,origen,hecha_en,registrado_por,urgencia,anunciada,creado_en,cupos,registrada_en,categoria:categorias_comerciales(clave),participantes(persona_id,nombre_externo)&order=fecha,id'),
     dbTodo('categorias_comerciales?select=clave,meta,pilar:pilares(anio)'), dbTodo('plan_anual?select=anio,estrategia&order=anio.desc'), dbTodo('encargados_plan?select=anio,tema,persona_id'),
@@ -4227,7 +4308,7 @@ async function cargar() {
     return { id: e.id, date: e.fecha, time: e.hora ? e.hora.slice(0, 5) : '', type: TIPO_EV[e.tipo] || 'x' + e.tipo,
       car: [k.demandante, k.demandado].filter(Boolean).join(' con ') || 'Sin carátula', rit: k.rit || '', court: (k.tribunal && k.tribunal.nombre) || '',
       who: pid(e.responsable_id), lead: pid(e.responsable_causa_id), client: (k.cliente && k.cliente.nombre) || k.demandado || 'Sin cliente',
-      hours: horas[e.tipo] ?? 1, state: (e.seg && e.seg.estado) || null, mode: (e.seg && e.seg.modalidad) || null,
+      hours: horas[e.tipo] ?? 1, state: (e.seg && e.seg.estado) || null, det: (e.seg && e.seg.informe) || null, mode: (e.seg && e.seg.modalidad) || null,
       cover: e.seg && e.seg.cubre_id ? pid(e.seg.cubre_id) : null, coverBy: e.seg && e.seg.actualizado_por ? pid(e.seg.actualizado_por) : null, ackAt: (e.seg && e.seg.recibido_en) || null, stAt: e.seg && e.seg.estado && e.seg.actualizado_en ? fh(e.seg.actualizado_en).slice(0, 10) : null };
   }));
   SNAP_E = new Map(EVENTS.map(e => [e.id, evFila(e)]));
@@ -4349,13 +4430,13 @@ const futFila = (a, sig) => { const resps = (a.participantes || []).filter(x => 
     when: a.creado_en ? (d => stamp(iso(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')))(new Date(a.creado_en)) : '', acks: [] }; };
 const cFila = a => { const t = TEAM.find(x => x.code === a.asg); return JSON.stringify({ asg: a.asg || null, ack: !!(t && (a.acks || []).includes(t.id)) }); };
 const evTarea = e => S.tasks.find(t => t.origin === 'bbdd' && t.ev === e.id);
-const evFila = e => { const t = evTarea(e); return JSON.stringify({ estado: e.state || null, modalidad: e.mode || null, cubre_id: t && t.who !== e.who ? dbid(t.who) : null, recibido_en: t && t.ack ? (t.ackAt || TODAY) : null }); };
+const evFila = e => { const t = evTarea(e); return JSON.stringify({ estado: e.state || null, informe: e.det || null, modalidad: e.mode || null, cubre_id: t && t.who !== e.who ? dbid(t.who) : null, recibido_en: t && t.ack ? (t.ackAt || TODAY) : null }); };
 const PROPIOS = new Set(['propio', 'asignado']);
 let cola = Promise.resolve(), pendienteGuardar = false, guardando = 0, RECARGAR = false;
 
 /* ----- Dos personas a la vez: solo se envía el dato que cambió -----
    Si otra persona cambió ese mismo dato entre medio, se pregunta con cuál quedarse. */
-const CAMPO = { titulo: 'Título', cliente: 'Cliente', vence: 'Fecha', horas: 'Horas', prioridad: 'Urgencia', responsable_id: 'Responsable', estado: 'Estado', detalle: 'Detalle', modalidad: 'Modalidad', cubre_id: 'Quién lo cubre',
+const CAMPO = { titulo: 'Título', cliente: 'Cliente', vence: 'Fecha', horas: 'Horas', prioridad: 'Urgencia', responsable_id: 'Responsable', estado: 'Estado', informe: 'Lo informado', detalle: 'Detalle', modalidad: 'Modalidad', cubre_id: 'Quién lo cubre',
   alega_id: 'Quién alega', sala: 'Sala', numero: 'Lugar en la tabla', relator: 'Relator', tipo: 'Tipo', caratula: 'Carátula', fallo: 'Fallo', desde: 'Desde', hasta: 'Hasta', texto: 'Texto', enlace: 'Enlace', fijado: 'Fijado',
   doctype: 'Tipo de documento', client: 'Cliente', proc: 'Tipo de juicio', part: 'Jornada', place: 'Lugar' };
 const igualar = v => v === '' || v === undefined ? null : typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v) ? v.slice(0, 10) : v;
@@ -4435,7 +4516,7 @@ async function guardarAhora() {
     const [actual] = cols.length ? await db(`seguimiento_evento?evento_id=eq.${e.id}&select=${cols.join(',')}`) : [];
     const body = await soloCambios(antes, ahora, actual);
     if (Object.keys(body).length) await db('seguimiento_evento?on_conflict=evento_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-      body: { evento_id: e.id, ...body, ...('estado' in body || 'cubre_id' in body ? { actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } : {}) } });   // un acuse o la modalidad no cambian quién lo asignó ni cuándo se informó
+      body: { evento_id: e.id, ...body, ...('estado' in body || 'informe' in body || 'cubre_id' in body ? { actualizado_por: dbid(ME.yo), actualizado_en: new Date().toISOString() } : {}) } });   // un acuse o la modalidad no cambian quién lo asignó ni cuándo se informó
     SNAP_E.set(e.id, f);
   }
   // Causas en tabla: quién alega, sala, lugar, relator y estado (solo quien distribuye alegatos)
