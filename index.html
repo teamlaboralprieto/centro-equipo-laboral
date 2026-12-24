@@ -2139,7 +2139,10 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) main > .phead::after, main .panel.tabstrip::after { content: ""; position: absolute; left: -2px; right: -2px; top: calc(100% + 1px); height: 19px; background: #F4F4F5; pointer-events: none; }
   main .list, main .sem-d { overscroll-behavior: auto !important; scrollbar-width: thin; scrollbar-color: #C9C9CE transparent; }
   main > .bd, .cor:not(.aus) > .bd:not(.disp) { height: max(440px, var(--hoja)); }
-  main > .pend.pend { height: max(500px, var(--hoja)); }
+  main > .pend.pend { height: max(500px, calc(var(--hoja) - 74px)); }
+}
+@media (min-width: 901px) and (max-width: 1100px) { main > .pend.pend:not(.uno) { height: auto; } }
+@media (min-width: 901px) {
   main .bd.pcb.pcb { height: max(360px, calc(var(--hoja) - 74px)); }
 }
 @media (min-width: 901px) and (max-height: 620px) {
@@ -2147,7 +2150,7 @@ form.stack > .cfgrow:first-child { border-top: 0; } form.stack:has(> .cfgrow) { 
   body:not(.auth) .side .side-brand { padding-bottom: 8px; margin-bottom: 4px; }
   body:not(.auth) .side .lbl { margin-top: 5px; padding: 7px 12px 3px !important; }
 }
-@media (min-width: 901px) and (max-height: 760px) { main > .pend.pend { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 901px) and (max-height: 760px) { main > .pend.pend:not(.uno) { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
 /* Barras de desplazamiento: delgadas, grises y sin flechas en los extremos */
 @supports selector(::-webkit-scrollbar) {
   :is(main, .list, .sem-d, .popover, .desp, .side, .gres, .fut-list, .facets, textarea) { scrollbar-width: auto !important; scrollbar-color: auto !important; }
@@ -2227,7 +2230,7 @@ const SOURCES = { plazos: ['Plazos y audiencias', ''], cortes: ['Recursos Corte'
 const upd = k => !SOURCES[k][1] ? '' : `<span class="upd" title="Base de ${SOURCES[k][0].toLowerCase()}">Actualizado ${stamp(SOURCES[k][1])}${SOURCES[k][2] ? ' por ' + esc(codeName(SOURCES[k][2])) : ''}</span>`;
 
 let seq = 100;
-const S = { iniDias: 7, iniUrg: 'alta', apWeek: 0, cgTab: 'resumen', encF: 'todos', encWho: 'todos', encCli: 'todos', encAt: 'todos', ctrlOpen: false, bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos', bFrom: '', bTo: '', hWho: 'todos', cTab: 'resumen', cSt: 'realizada', cPil: 'todos', cCat: 'todos', cWho: 'todos', cQ: '', dKind: 'todos', dShow: 'todos', dSort: 'usados', dFiltOpen: false, dF: { doctype: [], proc: [], client: [], by: [], year: [] }, docGroup: 'cliente', docSubSel: null, dfTema: 'todos', dfCli: 'todos', dfProp: 'todos', dfDesde: '', dfHasta: '', docFolder: null, docScope: 'todas', docType: 'todos', docMat: 'todos', docClient: 'todos', docQ: '', ptab: 'todos', tribView: 'semana', absMonth: 0, comWho: 'todos', role: 'super', page: 'inicio', week: 0, agendaMine: false, filter: 'todos', view: 'mios', tribTab: 'plazos', apClass: 'en_tabla', apCourt: 'todas', avWeek: 0, eqTab: 'ausencias', modCat: 'todos', modQ: '', authTab: 'entrar', notifOpen: false };
+const S = { iniDias: 7, iniUrg: 'alta', apWeek: 0, cgTab: 'resumen', pdTab: 'resumen', encF: 'todos', encWho: 'todos', encCli: 'todos', encAt: 'todos', ctrlOpen: false, bWho: 'todos', bCourt: 'todos', bType: 'todos', bCli: 'todos', bFrom: '', bTo: '', hWho: 'todos', cTab: 'resumen', cSt: 'realizada', cPil: 'todos', cCat: 'todos', cWho: 'todos', cQ: '', dKind: 'todos', dShow: 'todos', dSort: 'usados', dFiltOpen: false, dF: { doctype: [], proc: [], client: [], by: [], year: [] }, docGroup: 'cliente', docSubSel: null, dfTema: 'todos', dfCli: 'todos', dfProp: 'todos', dfDesde: '', dfHasta: '', docFolder: null, docScope: 'todas', docType: 'todos', docMat: 'todos', docClient: 'todos', docQ: '', ptab: 'todos', tribView: 'semana', absMonth: 0, comWho: 'todos', role: 'super', page: 'inicio', week: 0, agendaMine: false, filter: 'todos', view: 'mios', tribTab: 'plazos', apClass: 'en_tabla', apCourt: 'todas', avWeek: 0, eqTab: 'ausencias', modCat: 'todos', modQ: '', authTab: 'entrar', notifOpen: false };
 
 /* ===== Base de plazos y audiencias (llega desde el archivo externo, con responsable) ===== */
 const EVK = { contestacion: 'Contestación', prep: 'Preparatoria', juicio: 'Juicio', unica: 'Audiencia única', esp: 'Audiencia especial', comp: 'Comparendo Inspección', xPRN: 'Nulidad', xR: 'Reclamo monitorio', xPRIC: 'Revisar ingreso Corte', xPRI: 'Revisar proveído causa nueva', xRECL: 'Fecha límite reclamo judicial multa', xF: 'Fallo', xPAV: 'Pago avenimiento', xPRIT: 'Revisar ingreso nuevo tribunal', xRE: 'Revisar estado', xOJV: 'Revisar visualización en portal' };
@@ -3678,7 +3681,7 @@ function pnavUpd() {
 addEventListener('resize', pnavUpd);
 let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); }
-function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); document.getElementById('main').scrollTop = 0; }
+function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; if (page === 'pendientes' && S.page !== page) S.pdTab = 'resumen'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); document.getElementById('main').scrollTop = 0; }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
 const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : kindOf(x) === 'gestion' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
@@ -3800,7 +3803,7 @@ document.addEventListener('click', e => {
       <dl class="detail"><dt>Hoy lo tiene</dt><dd>${P(x.who).code}${porQueNo(x.who, x.due) ? ' · ' + porQueNo(x.who, x.due).toLowerCase() : ''}</dd><dt>Fecha</dt><dd>${cap(longDate(x.due))}</dd></dl>
       <div class="field"><label for="ra-who">Nuevo responsable</label><select class="input" id="ra-who" name="who">${TEAM.filter(q => q.id !== x.who && !(dayAbs(q.id, x.due) && !dayAbs(q.id, x.due).part)).map(q => `<option value="${q.id}" ${suggestFor(x.due) && suggestFor(x.due)[0].id === q.id ? 'selected' : ''}>${q.code} · ${load(q.id).hrs} h esta semana</option>`).join('')}</select></div>${x.origin === 'bbdd' ? '<div class="notice info">Aquí cambia quién lo cubre en la página. El responsable oficial viene del sistema del estudio: si el cambio es definitivo, cámbialo también allí.</div>' : ''}
       <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Reasignar</button></footer></form>`); }
-  if (d.newTask !== undefined) return taskDialog(d.newTask ? { type: d.newTask } : {});
+  if (d.newTask !== undefined) return taskDialog(d.newTask ? { type: d.newTask } : S.page === 'pendientes' && S.pdTab !== 'resumen' ? { type: { evento: 'judicial', gestion: 'judicial' }[S.pdTab] || S.pdTab } : {})   // en la pestaña de un tipo, ese tipo ya viene elegido;
   if (d.newWall !== undefined) return wallDialog();
   if (d.newAbs !== undefined) return absDialog();
   if (d.newDoc !== undefined) return docUpload();
@@ -3970,7 +3973,7 @@ document.addEventListener('submit', e => {
     if (who !== me()) notify(who, `${P(me()).code} te encargó «${v('title')}»`, 'pendientes');
     if (v('del')) S.toDel = S.toDel.filter(x => x.id !== +v('del'));
     if (S.page === 'carga') { dlg.close(); render(); return toast(who === me() ? 'Pendiente guardado' : `Asignado a ${P(who).code}. Lo ves en Encargos`); }
-    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'gestion' : type === 'comercial' ? 'administrativo' : type; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
+    dlg.close(); if (S.page !== 'pendientes') S.pdTab = 'resumen'; S.page = 'pendientes'; { const c = type === 'judicial' ? 'gestion' : type === 'comercial' ? 'administrativo' : type; if (c !== 'asesoria') S.pf[c] = 'todos'; if (S.pdTab !== 'resumen') S.pdTab = c; } // el recuadro queda mostrando lo recién creado
     history.replaceState(null, '', '#pendientes'); render(); return toast(who === me() ? 'Pendiente guardado' : `Pendiente asignado a ${P(who).code}`);
   }
   if (f.id === 'f-abs') {
@@ -4316,7 +4319,7 @@ async function entrar() {
     await cargar();
     const yo = TEAM.find(t => t.mail === String(SES.user && SES.user.email || '').toLowerCase());
     if (!yo) return salir('Tu correo no está en la lista del equipo. Pide a quien administra usuarios que te agregue.');
-    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.pf = {}; S.filter = 'todos';
+    ME.yo = yo.id; S.role = 'yo'; S.view = 'mios'; S.pf = {}; S.pdTab = 'resumen'; S.filter = 'todos';
     [LEC_T, LEC_A, FAVS].forEach(m => { m.snap = new Set(m.ids()); });
     db('rpc/marcar_ingreso', { method: 'POST', body: {} }).catch(() => {});
     S.page = (location.hash.slice(1) && location.hash.slice(1) !== 'ingreso') ? location.hash.slice(1) : 'inicio';
@@ -5324,6 +5327,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
   .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover{background:var(--hover)}
   .pend{display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}
+  main:has(>.pend) .tabstrip .seg button{width:auto!important}
+  .pend.uno.uno{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+  @media (min-width:761px){.pend.uno.uno .lr.lr.lr[data-lr="mis"]{--lc:96px minmax(0,1fr) 210px 120px!important}.pend.uno .lr.lr.lr[data-lr="mis"]>.c-fin:not(:has(.link)){display:flex!important}}
+  @media (max-width:760px){.pend.uno .c-ex{display:none!important}}
   .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}
   .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;height:28px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
   .pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
@@ -5351,16 +5358,21 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const bb = t.origin === 'bbdd' || t.origin === 'alegato', ev = kindOf(t) === 'evento', head = bb ? t.client : t.title, n = days(t), hoy = doneToday(t);
     const cuando = fechaFila(t.due);
     const vin = kindOf(t) === 'gestion' && vinculo(t), sub = vin ? `${vin.tipo}${vin.date ? ' ' + fechaFila(vin.date).replace(/^[A-ZÁÉÍÓÚ]/, m => m.toLowerCase()) : ''}${vin.who && vin.who !== t.who ? ' de ' + nomP(vin.who) : ''} · ${vin.car}` : (t.rit ? t.rit + ' · ' : '') + (kindOf(t) === 'comercial' ? 'Plan comercial · ' : '') + (bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client);
+    // En la pestaña de un solo tipo hay más ancho: se agrega el tribunal del evento o el tiempo estimado
+    const ex = S.pdTab === 'resumen' ? '' : `<span class="c2 c-ex">${ev ? esc(sede(t)) : t.hours ? 'Tiempo estimado: ' + fmtH(t.hours) : 'Sin tiempo estimado'}</span>`;
     return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
       <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
-      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small title="${esc(sub)}">${esc(sub)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
+      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small title="${esc(sub)}">${esc(sub)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>${ex}
       <span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span></div>`;
   }
+  const sede = t => { const x = t.origin === 'alegato' ? S.appeals.find(a => a.id === t.ap) : EVENTS.find(e => e.id === t.ev); return (x && x.court) || ''; };
+  const PDT = [['resumen', 'Resumen'], ['evento', 'Eventos judiciales'], ['gestion', 'Vinculados a eventos'], ['asesoria', 'Asesoría'], ['administrativo', 'Administrativos']];
   pagePendientes = function () {
     // Cada persona ve solo lo suyo; lo del equipo se ve en Carga del equipo
     const top = S.tasks.filter(t => t.who === me());
     const orden = pri => (p, q) => (pri ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
     const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
+      if (S.pdTab !== 'resumen' && S.pdTab !== c) return '';
       const f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
       const its = top.filter(t => CAJA[kindOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
       return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${boton}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
@@ -5371,10 +5383,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       + caja('administrativo', 'Administrativos', 'Tareas internas que agregaste o te asignaron, y tu Plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || kindOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
-    <div class="pend">${cajas}</div>`;
+    <section class="panel tabstrip"><div class="panel-bar">${tabs('pdTab', PDT)}</div></section>
+    <div class="pend ${S.pdTab === 'resumen' ? '' : 'uno'}">${cajas}</div>`;
   };
   const _rn = render;
-  render = function () { const m = document.getElementById('main'), y = m.scrollTop, r = _rn.apply(this, arguments); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); if (m.scrollTop !== y) m.scrollTop = y; return r; };
+  render = function () { const m = document.getElementById('main'), y = m.scrollTop, r = _rn.apply(this, arguments); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); if (m.scrollTop !== y) m.scrollTop = y;
+    // En el celular la barra de pestañas se desliza: la elegida queda siempre a la vista
+    const on = m.querySelector('.tabstrip [aria-selected="true"]'), sg = on && on.parentElement; if (sg && sg.scrollWidth > sg.clientWidth) { const a = on.getBoundingClientRect(), b = sg.getBoundingClientRect(); sg.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
+    return r; };
 })();
 
 /* ----- Documentos por tipo: a la izquierda los tipos, a la derecha el listado con filtros por cliente y tipo de juicio ----- */
