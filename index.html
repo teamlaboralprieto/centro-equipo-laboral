@@ -3430,7 +3430,7 @@ function evFields(e, mine) {
 const infsDe = id => (S.infs || []).filter(x => x.ev === id);
 const infEstado = x => EVST(x).find(q => q[0] === x.state);
 const infCampo = e => { const l = infsDe(e.id);
-  return `<div class="field"><label for="inf-txt">Información (opcional)</label><textarea class="input" id="inf-txt" name="inftxt" rows="4" maxlength="2000" placeholder="Fechas, resultados u otra información para el equipo"></textarea>${l.length ? `<small>${l.length === 1 ? 'Ya se informó algo de este evento' : `Ya se informó ${l.length} veces sobre este evento`}. Lo que escribas se agrega.</small>` : ''}</div>`; };
+  return `<div class="field"><label for="inf-txt">Informa la próxima fecha, el resultado u otro dato relevante. <span style="font-weight:400;color:var(--ink-2)">Si no hay nada que informar, déjalo en blanco.</span></label><textarea class="input" id="inf-txt" name="inftxt" rows="4" maxlength="2000"></textarea>${l.length ? `<small>${l.length === 1 ? 'Ya se informó algo de este evento' : `Ya se informó ${l.length} veces sobre este evento`}. Lo que escribas se agrega.</small>` : ''}</div>`; };
 const infLi = x => `<div class="com"><p style="white-space:pre-wrap">${esc(x.text)}</p><small>${esc(P(x.who).code)}, ${stamp(x.at)}${x.who === me() || isSup() ? ` · <button type="button" class="link" data-delinf="${x.id}">Eliminar</button>` : ''}</small></div>`;
 const infBloque = l => l.length ? `<div class="wall-b"><h3>Información entregada</h3>${l.map(infLi).join('')}</div>` : '';
 // Guarda el texto con el nombre de quien informa. Devuelve true si hay que esperar: al terminar se vuelve a enviar el formulario para guardar el estado
