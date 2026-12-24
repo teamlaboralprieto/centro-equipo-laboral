@@ -3861,10 +3861,6 @@ document.addEventListener('click', e => {
   if (d.cdoneask) { const x = S.cacts.find(k => k.id === +d.cdoneask); return askConfirm('¿Marcar como realizada?', `«${x.desc}» pasará a realizadas con fecha de hoy y sumará a ${CAT(x.cat).name}.`, 'Marcar realizada', () => { x.status = 'realizada'; if (x.date > TODAY) x.date = TODAY; render(); toast(`Realizada: suma a ${CAT(x.cat).name}`); }, false); }
   if (d.backup !== undefined) return backupXls();
   if (d.delfer) { const x = S.feriados.find(f => f.d === d.delfer); return askConfirm(`¿Quitar el feriado «${x.n}»?`, 'Ese día volverá a sumar horas disponibles a todo el equipo.', 'Quitar', () => { S.feriados = S.feriados.filter(f => f.d !== x.d); render(); toast(`Feriado quitado: ${x.n}`); }); }
-  if (d.deldt) { const c = d.deldt.lastIndexOf(':'), k = d.deldt.slice(0, c), n = DOCTYPES[k][+d.deldt.slice(c + 1)], ult = DOCTYPES[k].length < 2;
-    if (ult && TIPOS_FIJOS.includes(k)) return toast('No se puede quitar: este tipo necesita al menos un subtipo');
-    return askConfirm(`¿Quitar el subtipo «${n}»?`, `${ult ? `Es el único de «${k}», así que ese tipo también se quita. ` : ''}Ya no aparecerá al registrar un documento. Los documentos guardados no se borran.`, 'Quitar', () => {
-      DOCTYPES[k] = DOCTYPES[k].filter(x => x !== n); if (!DOCTYPES[k].length) { delete DOCTYPES[k]; delete KINDS[k]; } render(); toast(`«${n}» quitado de ${ult ? 'Documentos' : KINDS[k]}`); }); }
   if (d.deldoc) { const x = S.docs.find(q => q.id === +d.deldoc); if (!x) return;
     return askConfirm(`¿Eliminar «${x.title}»?`, 'Se quita de Documentos para todo el equipo y no se puede deshacer. El archivo sigue guardado en iManage.', 'Eliminar', () => { S.docs = S.docs.filter(q => q !== x); FAVS.snap.delete(x.dbid); render(); toast('Documento eliminado'); }); }
   if (d.close !== undefined) return dlg.close();
@@ -4049,13 +4045,6 @@ document.addEventListener('submit', e => {
     return toast(`Semáforo actualizado (alta sobre ${a} %, media desde ${m} %, alta con ${n} vencidos)`);
   }
   if (f.id === 'f-cfg-f') { if (S.feriados.some(x => x.d === v('d'))) return toast('Elige otra fecha: ese día ya es feriado'); S.feriados.push({ d: v('d'), n: v('n') }); if (dlg.open) dlg.close(); render(); return toast(`Feriado agregado: ${v('n')} (${short(v('d'))})`); }
-  if (f.id === 'f-dtipo') { const nuevo = f.elements.que.value === 'tipo', may = x => x.charAt(0).toUpperCase() + x.slice(1), n = may(v('n')), g = may(v('g'));
-    if (/\|/.test(n + g)) return toast('El nombre no puede llevar el signo |');
-    const k = nuevo ? g : f.elements.k.value;
-    if (nuevo && Object.entries(KINDS).some(([a, b]) => fold(a) === fold(g) || fold(b) === fold(g))) return toast('Ya existe un tipo con ese nombre');
-    if (!nuevo && DOCTYPES[k].some(x => fold(x) === fold(n))) return toast(`Ya existe ese subtipo en ${KINDS[k]}`);
-    if (nuevo) { KINDS[k] = k; DOCTYPES[k] = []; }
-    DOCTYPES[k].push(n); if (S.page === 'documentos') { S.dType = k + '|' + n; S.docQ = ''; S.dCli = S.dJui = S.dAut = 'todos'; } dlg.close(); render(); return toast(nuevo ? `Tipo «${k}» creado` : `«${n}» agregado a ${KINDS[k]}`); }
   if (f.id === 'f-docrep') {
     if (!IMLINK.test(v('link').trim())) return toast(IMLINK_MSG);
     const x = S.docs.find(k => k.id === +f.dataset.id); x.link = v('link').trim();
@@ -5010,11 +4999,11 @@ async function syncCfg() {
   for (const f of S.feriados) if (!SNAP_FER.has(f.d)) { await db('feriados', { method: 'POST', prefer: 'return=minimal', body: { fecha: f.d, nombre: f.n } }); SNAP_FER.add(f.d); }
   for (const d of [...SNAP_FER]) if (!S.feriados.some(f => f.d === d)) { await db('feriados?fecha=eq.' + d, { method: 'DELETE', prefer: 'return=minimal' }); SNAP_FER.delete(d); }
 }
-// Tipos y subtipos de documento: los crea cualquiera del equipo y los quita supervisión
+// Tipos y subtipos de documento: los crea cualquiera del equipo, y también los elimina si están vacíos
 async function syncTipos() {
   const dt = dtSet();
   for (const x of dt) if (!SNAP_DT.has(x)) { const [k, n] = x.split(/\|(.*)/); await db('tipos_documento?on_conflict=clase,nombre', { method: 'POST', prefer: 'return=minimal,resolution=ignore-duplicates', body: { clase: k, nombre: n, orden: DOCTYPES[k].indexOf(n) + 1 } }); SNAP_DT.add(x); }
-  if (isSup()) for (const x of [...SNAP_DT]) if (!dt.has(x)) { const [k, n] = x.split(/\|(.*)/); await db(`tipos_documento?clase=eq.${encodeURIComponent(k)}&nombre=eq.${encodeURIComponent(n)}`, { method: 'DELETE', prefer: 'return=minimal' }); SNAP_DT.delete(x); }
+  for (const x of [...SNAP_DT]) if (!dt.has(x)) { const [k, n] = x.split(/\|(.*)/); await db(`tipos_documento?clase=eq.${encodeURIComponent(k)}&nombre=eq.${encodeURIComponent(n)}`, { method: 'DELETE', prefer: 'return=minimal' }); SNAP_DT.delete(x); }
 }
 
 /* ----- Historial: se arma desde la tabla que la base llena sola ----- */
@@ -5438,9 +5427,12 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const buscados = () => { const w = docWords(); return S.docs.filter(d => { const t = texto(d); return w.every(x => t.includes(x)); }); };
   const nomTipo = t => t === 'todos' ? 'Todos los documentos' : t === 'favs' ? 'Mis favoritos' : t === 'sin' ? 'Sin clasificar' : KINDS[t] ? KINDS[t] : t.slice(t.indexOf('|') + 1);
   const limpia = () => { S.dCli = 'todos'; S.dJui = 'todos'; S.dAut = 'todos'; };
+  const NUEVO = '|nuevo';
   const FRASE = { judicial: 'Documentos judiciales del equipo guardados en iManage.', asesoria: 'Documentos de asesoría del equipo guardados en iManage.', informe: 'Informes del equipo guardados en iManage.', administrativo: 'Documentos administrativos del equipo guardados en iManage.',
     todos: 'Modelos y documentos del equipo guardados en iManage.', favs: 'Los documentos que marcaste con el corazón. Esta lista es solo tuya.', sin: 'Su tipo ya no existe. Abre su ficha y usa «Editar» para elegir uno nuevo.' };
   const fraseDe = T => FRASE[T.split('|')[0]] || `Documentos de ${T.split('|')[0]} guardados en iManage.`;
+  // Se elimina solo si nadie lo usa; los tipos fijos conservan al menos un subtipo
+  const vacioSe = T => { const [k, n] = T.split(/\|(.*)/); return !!n && !S.docs.some(d => key(d) === T) && !(TIPOS_FIJOS.includes(k) && DOCTYPES[k].length < 2); };
   const pinta = () => { const b = document.getElementById('doc-body'); if (b) b.innerHTML = docBody(); };
 
   // Fila: nombre y cliente · tipo · autor · fecha · acciones. Dentro de un tipo, la segunda columna dice el tipo de juicio
@@ -5477,7 +5469,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       cab: cab(esc(nomTipo(T)), esc(fraseDe(T)), `<select class="btn sm dtp-sel" id="dtp-sel" aria-label="Tipo o subtipo de documento">${grupos.map(([l, ts, k]) => { const o = (k ? `<option value="${esc(k)}" ${k === T ? 'selected' : ''}>Todo ${esc(l)}</option>` : '') + ts.map(t => `<option value="${esc(t)}" ${t === T ? 'selected' : ''}>${esc(nomTipo(t))}</option>`).join(''); return l ? `<optgroup label="${esc(l)}">${o}</optgroup>` : o; }).join('')}</select>`),
       fil: `${filtra ? '<button type="button" class="mas" data-docclr>Limpiar</button>' : ''}${cm.size || S.dCli !== 'todos' ? sel('doc-cli', 'dCli', 'Clientes', cl) : ''}${T !== 'favs' && (T === 'todos' || T.split('|')[0] === 'judicial') ? sel('doc-jui', 'dJui', 'Tipos de juicio', jui) : ''}${sel('doc-aut', 'dAut', 'Autores', aut)}`,
       lista: list.length ? `<div class="caja"><div class="list" data-sc="docs">${list.map(d => fila(d, words, conTipo)).join('')}</div></div>`
-        : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? (T.includes('|') ? ' en este subtipo' : ' aquí') + '. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : conTipo ? 'Aún no hay documentos de este tipo.' : 'Aún no hay documentos de este subtipo.'}</div>` };
+        : `<div class="empty">${words.length ? 'Ningún documento coincide con la búsqueda' + (T !== 'todos' ? (T.includes('|') ? ' en este subtipo' : ' aquí') + '. <button type="button" class="link" data-dtipo="todos">Buscar en todos</button>' : '. Prueba con otras palabras.') : filtra ? 'Ningún documento cumple estos filtros.' : T === 'favs' ? 'Marca documentos con el corazón para tenerlos aquí.' : conTipo ? 'Aún no hay documentos de este tipo.' : 'Aún no hay documentos de este subtipo.' + (vacioSe(T) ? ' <button type="button" class="link" data-delsub>Eliminar subtipo</button>' : '')}</div>` };
   };
   docBody = function () {
     const x = partes(), act = document.activeElement && document.activeElement.id;
@@ -5487,7 +5479,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   };
   pageDocumentos = function () {
     const x = partes();
-    return `<div class="phead"><div><h1>Documentos</h1></div><div class="tools"><button class="btn" data-dtnuevo>${ic('plus')}Crear tipo o subtipo</button><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
+    return `<div class="phead"><div><h1>Documentos</h1></div><div class="tools"><button class="btn primary" data-new-doc>${ic('plus')}Registrar documento</button></div></div>
       <div class="bd docs"><section class="card" aria-label="Tipos de documento">${cab('Tipos y subtipos', 'Elige un tipo completo o un subtipo.')}<div class="caja"><div class="list dtp" id="doc-tipos" data-sc="doctipos">${x.tipos}</div></div></section>
       <section class="card"><div id="doc-cab">${x.cab}</div>
         <div class="barra"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input" type="search" id="doc-q" placeholder="Buscar por nombre, cliente o autor" value="${esc(S.docQ)}" aria-label="Buscar documentos" autocomplete="off"></div><div id="doc-fil">${x.fil}</div></div>
@@ -5496,33 +5488,27 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 
   /* Registrar y editar: el mismo formulario. El tipo define la sección y qué datos se piden */
   const form = d => {
-    const T = d ? key(d) : S.dType.includes('|') ? S.dType : '', cs = clientes(), ext = d ? (String(d.file).match(/\.(docx|pdf|xlsx|pptx|msg)$/i) || [0, 'docx'])[1].toLowerCase() : 'docx';
+    const [K, N] = d ? [d.kind, d.doctype] : S.dType.split('|'), cs = clientes(), ext = d ? (String(d.file).match(/\.(docx|pdf|xlsx|pptx|msg)$/i) || [0, 'docx'])[1].toLowerCase() : 'docx';
     openDlg(`<form class="dlg" id="f-docx" data-id="${d ? d.id : ''}"><header><h2>${d ? 'Editar documento' : 'Registrar documento'}</h2>${closeBtn}</header>
       ${d ? '' : '<div class="notice info">El archivo se queda en iManage. Aquí se guarda su ficha y el enlace para abrirlo.</div>'}
       <div class="field"><label for="x-link">Enlace de iManage</label><input class="input" type="url" id="x-link" name="link" required value="${d ? esc(d.link || '') : ''}" placeholder="https://cloudimanage.com/work/link/d/ACTIVE!…"><small>En iManage: clic derecho en el documento › Copiar enlace.</small></div>
       <div class="two"><div class="field"><label for="x-title">Nombre</label><input class="input" id="x-title" name="title" required value="${d ? esc(d.title) : ''}" placeholder="Ej. Pérez c/ Retail Sur"></div><div class="field"><label for="x-fmt">Formato</label><select class="input" id="x-fmt" name="fmt">${['docx', 'pdf', 'xlsx', 'pptx', 'msg'].map(x => `<option value="${x}" ${x === ext ? 'selected' : ''}>${x.toUpperCase()}</option>`).join('')}</select></div></div>
-      <div class="field"><label for="x-tipo">Tipo y subtipo</label><select class="input" id="x-tipo" name="tipo" required><option value="">Elige un subtipo</option>${Object.entries(KINDS).filter(([k]) => DOCTYPES[k].length).map(([k, l]) => `<optgroup label="${esc(l)}">${DOCTYPES[k].map(t => `<option value="${esc(k + '|' + t)}" ${k + '|' + t === T ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="two x-tip"><div class="field"><label for="x-k">Tipo</label><select class="input" id="x-k" name="k" required data-ini="${esc(N || '')}"><option value="">Elige un tipo</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${esc(k)}" ${k === K ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="${NUEVO}">Crear un tipo nuevo…</option></select><input class="input" id="x-kn" name="kn" maxlength="40" autocomplete="off" aria-label="Nombre del tipo nuevo" placeholder="Nombre del tipo nuevo" hidden></div>
+      <div class="field"><label for="x-s">Subtipo</label><select class="input" id="x-s" name="s"></select><input class="input" id="x-sn" name="sn" maxlength="60" autocomplete="off" aria-label="Nombre del subtipo nuevo" placeholder="Nombre del subtipo nuevo" hidden></div></div>
       <div class="field" id="x-ucli"><label for="x-cli">Cliente</label><input class="input" id="x-cli" name="client" list="x-clis" value="${d ? esc(d.client) : ''}" placeholder="Escribe y elige de la lista" autocomplete="off"><datalist id="x-clis">${cs.map(c => `<option value="${esc(c)}">`).join('')}</datalist><small>Si no está en la lista, escribe el nombre completo y queda agregado.</small></div>
       <div id="x-ujud"><div class="field"><label for="x-proc">Tipo de juicio</label><select class="input" id="x-proc" name="proc">${PROCS.map(p => `<option ${d && d.proc === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
       ${d ? '' : `<p class="readonly">Autor: ${P(me()).code} · Fecha: hoy</p>
       <label class="switch" for="x-star"><span><b style="font-weight:600;font-size:13px">Fijar para todos</b><br><small class="muted">Aparece primero en su tipo.</small></span><input type="checkbox" id="x-star" name="star"></label>
       <label class="switch" for="x-notify"><span><b style="font-weight:600;font-size:13px">Avisar al equipo</b><br><small class="muted">Opcional: llega un aviso de documento nuevo a todos.</small></span><input type="checkbox" id="x-notify" name="notify"></label>`}
       <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">${d ? 'Guardar' : 'Registrar'}</button></footer></form>`);
-    ajusta();
+    subtipos(document.getElementById('x-k').dataset.ini); ajusta();
   };
-  const ajusta = () => { const t = document.getElementById('x-tipo'); if (!t) return; const k = t.value.split('|')[0];
-    document.getElementById('x-ujud').hidden = k !== 'judicial'; document.getElementById('x-ucli').hidden = k === 'administrativo'; document.getElementById('x-cli').required = !!k && TIPOS_FIJOS.includes(k) && k !== 'administrativo'; };   // en los tipos creados el cliente es opcional
-  /* Crear un tipo (con su primer subtipo) o un subtipo dentro de uno que ya existe */
-  const crearTipo = () => { const T = S.page === 'documentos' ? S.dType.split('|')[0] : '';
-    openDlg(`<form class="dlg dlg-sm" id="f-dtipo"><header><h2>Crear tipo o subtipo</h2>${closeBtn}</header>
-      <fieldset class="field"><legend>Qué quieres crear</legend><div class="segfull" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['sub', 'Subtipo'], ['tipo', 'Tipo nuevo']].map(([k, l], i) => `<label class="segopt"><input type="radio" name="que" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div></fieldset>
-      <div class="field" id="dt-uk"><label for="dt-k">Tipo al que pertenece</label><select class="input" id="dt-k" name="k">${Object.entries(KINDS).map(([k, l]) => `<option value="${esc(k)}" ${k === T ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-      <div class="field" id="dt-ug" hidden><label for="dt-g">Nombre del tipo</label><input class="input" id="dt-g" name="g" maxlength="40" autocomplete="off" placeholder="Ej. Capacitaciones"></div>
-      <div class="field"><label for="dt-n" id="dt-ln">Nombre del subtipo</label><input class="input" id="dt-n" name="n" required maxlength="60" autocomplete="off" placeholder="Ej. Contratos de trabajo"><small id="dt-ay" hidden>Todo tipo parte con un subtipo. Después puedes agregar más.</small></div>
-      <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Crear</button></footer></form>`); };
-  document.addEventListener('click', e => { if (e.target.closest('[data-dtnuevo]')) crearTipo(); });
-  document.addEventListener('change', e => { if (e.target.name !== 'que' || !e.target.closest('#f-dtipo')) return; const t = e.target.value === 'tipo';
-    document.getElementById('dt-uk').hidden = t; document.getElementById('dt-ug').hidden = document.getElementById('dt-ay').hidden = !t; document.getElementById('dt-g').required = t; document.getElementById('dt-ln').textContent = t ? 'Primer subtipo' : 'Nombre del subtipo'; });
+  // Tipo y subtipo se eligen de la lista o se crean ahí mismo. Un tipo nuevo parte con un subtipo nuevo
+  const subtipos = ini => { const k = document.getElementById('x-k').value, s = document.getElementById('x-s');
+    s.innerHTML = `<option value="">${k ? 'Elige un subtipo' : 'Primero elige un tipo'}</option>` + (DOCTYPES[k] || []).map(x => `<option value="${esc(x)}" ${x === ini ? 'selected' : ''}>${esc(x)}</option>`).join('') + (k ? `<option value="${NUEVO}" ${k === NUEVO ? 'selected' : ''}>Crear un subtipo nuevo…</option>` : ''); s.disabled = !k; s.required = true; };
+  const ajusta = () => { const el = id => document.getElementById(id); if (!el('x-k')) return; const k = el('x-k').value, nk = k === NUEVO, ns = el('x-s').value === NUEVO;
+    el('x-kn').hidden = !nk; el('x-kn').required = nk; el('x-sn').hidden = !ns; el('x-sn').required = ns; el('x-s').hidden = nk;
+    el('x-ujud').hidden = k !== 'judicial'; el('x-ucli').hidden = k === 'administrativo'; el('x-cli').required = TIPOS_FIJOS.includes(k) && k !== 'administrativo'; };   // en los tipos creados el cliente es opcional
   docUpload = () => form(null);
   docReplace = d => form(d);
   { const _d = docDetail; docDetail = function (d) { _d(d); const b = dlg.querySelector('[data-docrep]'); if (b) b.textContent = 'Editar';
@@ -5532,10 +5518,17 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
     const f = e.target; if (f.id !== 'f-docx') return;
     e.preventDefault(); e.stopImmediatePropagation();
     const v = n => f.elements[n].value.trim(), d = f.dataset.id ? S.docs.find(x => x.id === +f.dataset.id) : null;
-    const t = v('tipo'), kind = t.split('|')[0], doctype = t.slice(t.indexOf('|') + 1);
+    const may = x => x.charAt(0).toUpperCase() + x.slice(1), nk = v('k') === NUEVO, ns = v('s') === NUEVO;
+    const kind = nk ? may(v('kn')) : v('k'), doctype = ns ? may(v('sn')) : v('s'), t = kind + '|' + doctype;
+    if (/\|/.test(kind + doctype)) return toast('El nombre no puede llevar el signo |');
+    if (!kind || !doctype) return toast('Elige o crea el tipo y el subtipo');
+    if (nk && Object.entries(KINDS).some(([a, b]) => fold(a) === fold(kind) || fold(b) === fold(kind))) return toast('Ese tipo ya existe: elígelo en la lista');
+    if (ns && !nk && DOCTYPES[kind].some(x => fold(x) === fold(doctype))) return toast('Ese subtipo ya existe: elígelo en la lista');
     if (!IMLINK.test(v('link'))) return toast(IMLINK_MSG);
     const c = kind === 'administrativo' ? '' : v('client'), client = clientes().find(x => fold(x) === fold(c)) || c;
     const datos = { kind, doctype, client, title: v('title'), link: v('link'), file: `${slug(v('title'))}.${v('fmt')}`, proc: kind === 'judicial' ? v('proc') : '' };
+    if (nk) { KINDS[kind] = kind; DOCTYPES[kind] = []; }
+    if (ns) DOCTYPES[kind].push(doctype);
     if (d) { Object.assign(d, datos); dlg.close(); render(); return toast('Documento actualizado'); }
     const nuevo = DOC({ ...datos, by: me(), date: TODAY, star: f.elements.star.checked }); S.docs.unshift(nuevo);
     const avisa = f.elements.notify.checked;
@@ -5545,12 +5538,15 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-dtipo]');
     if (t) { S.dType = t.dataset.dtipo; limpia(); return pinta(); }
+    if (e.target.closest('[data-delsub]')) { const T = S.dType, [k, n] = T.split(/\|(.*)/), ult = DOCTYPES[k].length < 2;
+      return askConfirm(`¿Eliminar el subtipo «${n}»?`, ult ? `Es el único de «${k}», así que ese tipo también se elimina.` : 'No tiene documentos. Ya no aparecerá al registrar uno.', 'Eliminar', () => { if (!vacioSe(T)) return toast('Ya tiene documentos: no se puede eliminar');
+        DOCTYPES[k] = DOCTYPES[k].filter(x => x !== n); if (ult) { delete DOCTYPES[k]; delete KINDS[k]; } S.dType = ult ? 'todos' : k; render(); toast(`«${n}» eliminado`); }); }
     if (e.target.closest('[data-docclr]')) { limpia(); return pinta(); }
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'dtp-sel') { S.dType = e.target.value; limpia(); pinta(); }
     const k = { 'doc-cli': 'dCli', 'doc-jui': 'dJui', 'doc-aut': 'dAut' }[e.target.id]; if (k) { S[k] = e.target.value; pinta(); }
-    if (e.target.id === 'x-tipo') ajusta();
+    if (e.target.id === 'x-k') subtipos(); if (['x-k', 'x-s'].includes(e.target.id)) { ajusta(); const n = document.getElementById(e.target.value !== NUEVO ? '' : e.target.id === 'x-k' ? 'x-kn' : 'x-sn'); if (n) n.focus(); }
   });
   // Al empezar a escribir se busca en todos los tipos; después se puede acotar con un clic en la izquierda
   document.addEventListener('input', e => { if (e.target.id === 'doc-q' && !S.docQ.trim() && e.target.value.trim()) { S.dType = 'todos'; limpia(); } }, true);
@@ -5564,7 +5560,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
 .dtp-i:hover{background:var(--hover,#F4F4F5)}.dtp-i[aria-pressed="true"]{background:var(--sunk)}.dtp-i.tp[aria-pressed="true"]{color:var(--ink);font-weight:500}
 .dtp-c{flex:none;width:8px;height:8px;border-radius:2px}.dtp-c.blue{background:#2B5FD9}.dtp-c.sand{background:#C08532}.dtp-c.teal{background:#12A594}.dtp-c.slate{background:#8B8D98}.dtp-c.violet{background:#8E4EC6}.dtp-c.pink{background:#D6409F}.dtp-c.corte{background:#243B6B}.dtp-c.indigo{background:#5B5BD6}
 .docs .search{flex:1 1 220px;max-width:340px}.docs .search .input{height:28px;padding-top:0;padding-bottom:0;font-size:13px;width:100%}.docs .search svg{width:14px;height:14px}
-.docs .barra{align-items:center}.docs .dtp-sel{display:none}
+.x-tip{align-items:start!important}.x-tip>.field{align-content:start}.docs .barra{align-items:center}.docs .dtp-sel{display:none}
 .lr[data-lr="docs"]{--lc:minmax(0,1fr) 264px 44px 84px 98px;cursor:pointer}.lr[data-lr="docs1"]{--lc:minmax(0,1fr) 44px 84px 98px;cursor:pointer}
 .lr[data-lr^="docs"] .g{font-size:var(--fs-cell);color:var(--g-gray)}.lr[data-lr^="docs"] .dacts{display:flex;gap:8px;justify-content:flex-end}
 .dtcols{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -5745,10 +5741,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   document.head.appendChild(st);
 })();
 
-/* ----- Configuración: dos pestañas, con los recuadros y las filas de las otras secciones ----- */
+/* ----- Configuración: horas, nivel de carga y feriados, con los recuadros y las filas de las otras secciones ----- */
 (() => {
-  S.cfTab = 'carga';
-  const GRUPO = { judicial: 'Escritos y minutas de juicios.', asesoria: 'Consultas de clientes.', informe: 'Estado de los juicios.', administrativo: 'Uso interno del equipo.' };
+
   const lista = (k, filas, vacio) => filas.length ? `<div class="list" data-sc="cf${esc(k)}">${filas.join('')}</div>` : `<div class="empty">${vacio}</div>`;
   const quitar = (attr, n) => `<span class="c-fin"><button type="button" class="btn iconbtn" ${attr} aria-label="Quitar ${esc(n)}" title="Quitar"><i class="ico x"></i></button></span>`;
   const num = (id, name, val, n, sub, uni, ex) => `<label class="li lr" data-lr="cfn" for="${id}"><span class="tx"><b>${esc(n)}</b><small>${sub}</small></span><input class="input sm num" type="number" required ${ex} id="${id}" name="${name}" value="${val}"><span class="g">${uni}</span></label>`;
@@ -5763,13 +5758,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
       <section class="card">${cab('Nivel de carga', 'Desde cuándo la carga de una persona es media o alta.', guardar('f-cfg-s'))}<form class="caja" id="f-cfg-s">${lista('s', sem)}</form></section>
       <section class="card">${cab('Feriados', 'Días que no suman horas disponibles a nadie.')}<div class="caja">${lista('f', fer, 'Aún no hay feriados.')}</div></section></div>`;
   };
-  const tipos = () => `<div class="bd pcb cfg4${Object.keys(KINDS).length > 4 ? ' varios' : ''}">${Object.entries(KINDS).map(([k, l]) => `<section class="card">${cab(`<i class="dtp-c ${colKind(k)}"></i>${esc(l)}`, GRUPO[k] || 'Creado por el equipo.')}<div class="caja">${lista('d' + k, DOCTYPES[k].map((x, i) => `<div class="li lr" data-lr="cff"><span class="tx"><b title="${esc(x)}">${esc(x)}</b></span>${quitar(`data-deldt="${esc(k)}:${i}"`, x)}</div>`), 'Aún no hay tipos.')}</div></section>`).join('')}</div>`;
 
-  pageConfig = function () {
-    const c = S.cfTab === 'carga';
-    return `<div class="phead"><div><h1>Configuración</h1></div></div>
-      <div class="stack cfgx" style="gap:20px"><section class="panel tabstrip"><div class="panel-bar">${tabs('cfTab', [['carga', 'Carga de trabajo'], ['tipos', 'Tipos de documento']])}<div class="tools pnav"><button class="btn sm" ${c ? 'data-cfnew' : 'data-dtnuevo'}>${ic('plus')}${c ? 'Agregar feriado' : 'Crear tipo o subtipo'}</button></div></div></section>${c ? carga() : tipos()}</div>`;
-  };
+
+  pageConfig = () => `<div class="phead"><div><h1>Configuración</h1></div><div class="tools"><button class="btn primary" data-cfnew>${ic('plus')}Agregar feriado</button></div></div>
+      <div class="cfgx">${carga()}</div>`;
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cfnew]'); if (!b) return;
     const pie = '<footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Agregar</button></footer>';
@@ -5777,12 +5769,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   });
 
   const st = document.createElement('style');
-  st.textContent = `.cfgx .tabstrip .seg button{width:auto!important}.bd.cfg2{grid-template:272px minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:20px}.cfg2>:first-child{grid-row:span 2}.bd.cfg4{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.cfg4 .lr.lr.lr .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
-.bd.cfg4.varios.varios{height:auto!important;grid-template-rows:none;grid-auto-rows:300px}.lr[data-lr="cfn"]{--lc:minmax(0,1fr) 76px 60px;cursor:pointer}.lr[data-lr="cfn"] .input{width:76px;height:32px;box-sizing:border-box}.lr[data-lr="cfn"] .g{font-size:var(--fs-cell);color:var(--g-gray)}
+  st.textContent = `.bd.cfg2{grid-template:272px minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:20px}.cfg2>:first-child{grid-row:span 2}
+.lr[data-lr="cfn"]{--lc:minmax(0,1fr) 76px 60px;cursor:pointer}.lr[data-lr="cfn"] .input{width:76px;height:32px;box-sizing:border-box}.lr[data-lr="cfn"] .g{font-size:var(--fs-cell);color:var(--g-gray)}
 .lr[data-lr="cff"]{--lc:minmax(0,1fr) 40px}.cfgx .lr .c-fin{display:flex;justify-content:flex-end}.cfgx .lr .c-fin .btn.iconbtn{width:36px;min-width:0;height:28px}.lr.pas .tx b{color:var(--ink-3)}
-@media (min-width:901px){main .bd.pcb.pcb.cfg2{height:max(500px,calc(var(--hoja) - 74px))}}
-@media (max-width:1200px) and (min-width:761px){.bd.cfg4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}main .bd.pcb.pcb.cfg4{height:max(560px,calc(var(--hoja) - 74px))}}
-@media (max-width:760px){.bd.cfg2,.bd.cfg4{display:grid;grid-template:none;grid-template-columns:minmax(0,1fr)}.cfg2>:first-child{grid-row:auto}.lr.lr.lr:is([data-lr="cfn"],[data-lr="cff"]){flex-wrap:nowrap}.lr.lr.lr[data-lr="cfn"]>.g{flex:0 0 56px}.lr.lr.lr[data-lr="cfn"]>.input{flex:0 0 76px}}`;
+@media (min-width:901px){main .bd.pcb.pcb.cfg2{height:max(500px,var(--hoja))}}
+@media (max-width:760px){.bd.cfg2{display:grid;grid-template:none;grid-template-columns:minmax(0,1fr)}.cfg2>:first-child{grid-row:auto}.lr.lr.lr:is([data-lr="cfn"],[data-lr="cff"]){flex-wrap:nowrap}.lr.lr.lr[data-lr="cfn"]>.g{flex:0 0 56px}.lr.lr.lr[data-lr="cfn"]>.input{flex:0 0 76px}}`;
   document.head.appendChild(st);
 })();
 
