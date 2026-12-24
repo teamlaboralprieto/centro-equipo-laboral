@@ -2568,8 +2568,19 @@ function pageInicio() {
 
 /* ===== Pendientes ===== */
 const GROUPS = [['venc', 'Vencidos', 'crit'], ['hoy', 'Hoy', 'warn'], ['semana', 'Esta semana', ''], ['luego', 'Más adelante', ''], ['sinfecha', 'Sin fecha', '']];
-const KIND_L = { evento: 'Evento judicial', gestion: 'Pendiente de evento', asesoria: 'Asesoría', comercial: 'Plan Comercial', administrativo: 'Administrativo' };
+const KIND_L = { evento: 'Evento judicial', gestion: 'Vinculado a evento', asesoria: 'Asesoría', comercial: 'Plan Comercial', administrativo: 'Administrativo' };
 const kindOf = t => t.origin === 'bbdd' || t.origin === 'alegato' ? 'evento' : t.type === 'judicial' ? 'gestion' : t.type === 'comercial' ? 'comercial' : t.type === 'administrativo' ? 'administrativo' : 'asesoria';
+// Evento judicial al que está vinculado un pendiente: audiencia o plazo de Base de Datos, o alegato de Recursos Corte
+const EV_RET = new Map();   // eventos que ya no vienen en el Excel, pero tienen pendientes vinculados
+const duenoEv = e => { const t = S.tasks.find(k => k.origin === 'bbdd' && k.ev === e.id); return t ? t.who : e.who; };
+const infoEv = e => ({ key: 'e' + e.id, ev: e.id, tipo: EVK[e.type], date: e.date, rit: e.rit, car: evCar(e), who: duenoEv(e), hecho: evDone(e), txt: [e.court, e.client] });
+const infoAle = a => ({ key: 'a' + a.dbid, recurso: a.dbid, tipo: 'Alegato', date: a.hearing || a.susp || null, rit: 'Rol ' + a.rol, car: a.car, who: a.who, hecho: a.status === 'alegada', txt: [a.court, a.client, a.rit] });
+function vinculo(t) {
+  if (t.recurso) { const a = S.appeals.find(x => x.dbid === t.recurso); return a ? infoAle(a) : null; }
+  const e = t.ev && EVENTS.find(x => x.id === t.ev); return e ? infoEv(e) : t.ev && EV_RET.get(t.ev) || null;
+}
+const deQuien = (x, who) => !x.who ? ' · Sin asignar' : x.who !== who ? ' · ' + nomP(x.who) : '';
+const vincTxt = (x, who) => `${x.tipo}${x.date ? ' · ' + fecha(x.date) : ''} · ${x.rit}${deQuien(x, who)}`;
 const fromOf = t => t.origin === 'bbdd' ? ['Base de Datos', 'blue'] : t.by ? [nomP(t.by), 'violet'] : ['Propio', ''];
 // Color de una fecha: rojo si ya venció, azul si es hoy
 const tonoFecha = d => !d ? '' : d < TODAY ? 'crit' : d === TODAY ? 'warn' : '';
@@ -3309,17 +3320,54 @@ function askConfirm(title, text, yes, fn, danger = true) {
     <footer><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn ${danger ? 'no' : 'primary'}" data-confirm-yes>${esc(yes)}</button></footer></div>`);
 }
 const closeBtn = `<button type="button" class="btn iconbtn" data-close aria-label="Cerrar">${ic('x')}</button>`;
+/* Selector de evento judicial: primero de quién es, después el buscador. «quien» es la persona que hará el pendiente */
+const eventosVinc = () => [...EVENTS.map(infoEv), ...S.appeals.filter(a => a.dbid && (a.hearing || a.susp)).map(infoAle)];
+const evElegido = x => `<div class="ev-sel"><span class="tx"><b>${esc(x.car)}</b><small>${esc(vincTxt(x, null))}</small></span><button type="button" class="btn sm" data-evcambia>Cambiar</button></div>`;
+function campoEvento(x, quien, otro) {
+  const propio = !x || !quien || x.who === quien;
+  return `<fieldset class="field evp" id="f-causa" data-quien="${quien || ''}" ${otro ? 'data-otro' : ''}><legend>Evento judicial</legend><input type="hidden" name="causa" value="${x ? x.key : ''}">
+    <div class="evp-el" ${x ? '' : 'hidden'}>${x ? evElegido(x) : ''}</div>
+    <div class="evp-bus" ${x ? 'hidden' : ''}><div class="segfull" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${[['mio', otro ? 'Del responsable' : 'Mío'], ['otro', 'De otra persona']].map(([k, l]) => `<label class="segopt"><input type="radio" name="evde" value="${k}" ${(k === 'mio') === propio ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+      <input class="input" type="search" name="evq" autocomplete="off" placeholder="Busca por carátula, RIT, tribunal o iniciales" aria-label="Buscar el evento judicial">
+      <div class="evp-l" role="listbox" aria-label="Eventos judiciales"></div></div></fieldset>`;
+}
+// Sin búsqueda se muestran los que siguen pendientes, por fecha; al buscar aparecen también los pasados y los ya informados
+function listaEvento(f) {
+  const c = f.querySelector('.evp'); if (!c) return;
+  const quien = c.dataset.quien, mio = f.elements.evde.value === 'mio', w = fold(f.elements.evq.value).trim().split(/\s+/).filter(Boolean), caja = c.querySelector('.evp-l');
+  const pasa = x => { const s = fold([x.car, x.rit, x.tipo, x.who ? P(x.who).code + ' ' + P(x.who).name : '', ...x.txt].join(' ')); return w.every(q => s.includes(q)); };
+  const de = m => eventosVinc().filter(x => !quien || (x.who === quien) === m), base = de(mio);
+  const l = (w.length ? base.filter(pasa) : base.filter(x => !x.hecho && x.date >= add(TODAY, -7))).sort((p, q) => (p.date < TODAY) - (q.date < TODAY) || (p.date < TODAY ? q.date.localeCompare(p.date) : p.date.localeCompare(q.date)));
+  const MAX = 40, enOtro = w.length && !l.length && quien ? de(!mio).filter(pasa).length : 0;
+  caja.innerHTML = l.slice(0, MAX).map(x => `<button type="button" role="option" aria-selected="${f.elements.causa.value === x.key}" data-evpick="${x.key}"><b>${esc(x.car)}</b><small>${esc(vincTxt(x, quien || null))}</small></button>`).join('')
+    + (l.length > MAX ? `<p>Hay ${l.length - MAX} más. Escribe algo para encontrarlos.</p>` : '')
+    || `<p>${!w.length ? (mio ? 'No hay eventos próximos.' : 'No hay eventos próximos de otras personas.') + ' Busca para ver los anteriores.' : enOtro ? `Está en «${mio ? 'De otra persona' : f.querySelector('.evp .segopt span').textContent}».` : 'Sin resultados. Prueba con el RIT o un apellido.'}</p>`;
+  c.querySelector('.segfull').hidden = !quien; caja.scrollTop = 0;   // sin responsable aún, se busca entre todos
+}
+// Pone el evento elegido en el formulario y en el pendiente
+function ponVinculo(t, key) {
+  const x = eventosVinc().find(q => q.key === key); if (!x) return;
+  t.ev = x.ev || null; t.recurso = x.recurso || null; t.rit = x.rit; t.client = x.car;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-evpick],[data-evcambia]'), f = b && b.closest('form'); if (!f) return;
+  const c = f.querySelector('.evp'), el = c.querySelector('.evp-el'), bus = c.querySelector('.evp-bus');
+  if (b.dataset.evpick) { const x = eventosVinc().find(q => q.key === b.dataset.evpick); if (!x) return; f.elements.causa.value = x.key; el.innerHTML = evElegido(x); el.hidden = false; bus.hidden = true; dlg.dataset.dirty = '1'; el.querySelector('button').focus(); }
+  else { el.hidden = true; bus.hidden = false; listaEvento(f); f.elements.evq.focus(); }
+});
+document.addEventListener('input', e => { const f = e.target.form; if (f && f.querySelector('.evp') && ['evq', 'evde'].includes(e.target.name)) listaEvento(f); });
+document.addEventListener('change', e => { const f = e.target.form, c = f && f.querySelector('.evp'); if (c && e.target.name === 'who' && c.dataset.otro !== undefined) { c.dataset.quien = e.target.value === 'todel' ? '' : e.target.value; listaEvento(f); } });
+document.addEventListener('keydown', e => { if (e.target.name !== 'evq' || e.key !== 'Enter') return; e.preventDefault(); const l = e.target.form.querySelectorAll('[data-evpick]'); if (l.length === 1) l[0].click(); else if (l.length) l[0].focus(); });
 function taskDialog(pre = {}) {
   const sup = isSup() && S.page === 'carga', type = pre.type || 'asesoria'; // asignar a otra persona se hace desde Carga del equipo
-  const evs = [...EVENTS].sort((a, b) => a.date.localeCompare(b.date)), mineE = evs.filter(e => e.who === me()), others = evs.filter(e => e.who !== me());
-  const evOpt = e => `<option value="${e.id}" ${pre.ev === e.id ? 'selected' : ''}>${EVK[e.type]} · ${fecha(e.date)} · ${esc(evCar(e))} · ${e.rit}${e.who !== me() ? ' · ' + nomP(e.who) : ''}</option>`;
+  const vin = pre.ev || pre.recurso ? vinculo(pre) : null;
   const urgOpts = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([k, l]) => `<label class="opt"><input type="radio" name="urg" value="${k}" ${k === 'media' ? 'checked' : ''}><span class="pill ${URG[k][1]}" style="padding:0 7px">${l}</span></label>`).join('');
   openDlg(`<form class="dlg" id="f-task"><header><h2>${sup ? 'Nuevo pendiente o asignación' : 'Nuevo pendiente'}</h2>${closeBtn}</header>
     <fieldset class="field"><legend>Tipo</legend><div class="opts">
+      <label class="opt"><input type="radio" name="type" value="judicial" ${type === 'judicial' ? 'checked' : ''}>Vinculado a un evento judicial</label>
       <label class="opt"><input type="radio" name="type" value="asesoria" ${type === 'asesoria' ? 'checked' : ''}>Asesoría</label>
       <label class="opt"><input type="radio" name="type" value="administrativo" ${type === 'administrativo' ? 'checked' : ''}>Administrativo</label></div></fieldset>
-    <div class="field" id="f-causa" ${type === 'judicial' ? '' : 'hidden'}><label for="t-causa">Evento judicial asociado</label><select class="input" id="t-causa" name="causa">${mineE.length ? `<optgroup label="Mis eventos">${mineE.map(evOpt).join('')}</optgroup>` : ''}<optgroup label="Eventos de otras personas del equipo">${others.map(evOpt).join('')}</optgroup></select>
-      <small>Elige la contestación, audiencia o plazo. El pendiente queda debajo de ese evento en Mis Pendientes.</small></div>
+    ${campoEvento(vin, sup ? pre.who || me() : me(), sup)}
     <input type="hidden" name="del" value="${pre.del || ''}"><div class="field"><label for="t-title">Qué hay que hacer</label><input class="input" id="t-title" name="title" required placeholder="Ej. Preparar lista de testigos" value="${esc(pre.title || '')}"></div>
     <div class="field" id="f-client" ${type === 'judicial' ? 'hidden' : ''}><label for="t-client">Cliente y asunto</label><input class="input" id="t-client" name="client" placeholder="Ej. Retail Sur · Despido Pérez" value="${esc(pre.client || '')}"></div>
     <fieldset class="field" id="f-pri"><legend>Prioridad</legend><div class="opts">${[['fecha', 'Solo fecha'], ['urgencia', 'Solo urgencia'], ['ambas', 'Fecha y urgencia']].map(([k, l], i) => `<label class="opt"><input type="radio" name="pri" value="${k}" ${i ? '' : 'checked'}>${l}</label>`).join('')}</div></fieldset>
@@ -3328,9 +3376,9 @@ function taskDialog(pre = {}) {
       <div class="field"><label for="t-hours">Tiempo estimado</label><select class="input" id="t-hours" name="hours">${[0.5, 1, 1.5, 2, 3, 4, 6, 8].map(h => `<option value="${h}" ${h === (pre.hours || 1) ? 'selected' : ''}>${fmtH(h)}</option>`).join('')}</select></div></div>
     ${sup ? `<div class="field"><label for="t-who">Responsable</label><select class="input" id="t-who" name="who"><option value="${me()}">${P(me()).code}</option>${!pre.del ? '<option value="todel">Sin asignar · dejar en «Por asignar»</option>' : ''}${TEAM.filter(t => !t.sup).map(t => { const l = cargaStat(t.id); return `<option value="${t.id}" ${pre.who === t.id ? 'selected' : ''}>${t.code} · ${l.lv[1] === 'Ausente' ? 'ausente esta semana' : `carga ${l.lv[1].toLowerCase()} (${l.hrs} de ${l.cap} h)`}</option>`; }).join('')}</select><small>Junto a cada nombre ves su carga de la semana.</small></div>` : ''}
     <footer><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
-  syncTask(document.getElementById('f-task'));
+  syncTask(document.getElementById('f-task')); listaEvento(document.getElementById('f-task'));
 }
-// Muestra los campos según el tipo: la gestión exige evento y urgencia; la asesoría, fecha, urgencia o ambas
+// Muestra los campos según el tipo: el vinculado pide su evento judicial; los demás, el cliente
 function syncTask(f) {
   const j = f.elements.type.value === 'judicial', pri = f.elements.pri.value;
   f.querySelector('#f-causa').hidden = !j; f.querySelector('#f-client').hidden = j;
@@ -3341,8 +3389,7 @@ function editDialog(t) {
   const k = kindOf(t), bbdd = t.origin === 'bbdd' || t.origin === 'alegato', e = t.ev ? EVENTS.find(x => x.id === t.ev) : null;
   const cur = t.done ? 'done' : t.prog ? 'curso' : 'todo', pri = t.due && t.urg ? 'ambas' : t.urg ? 'urgencia' : 'fecha';
   const st = [['todo', 'Por hacer'], ['curso', 'En curso'], ['done', 'Completado']].map(([v, l]) => `<label class="segopt"><input type="radio" name="st" value="${v}" ${cur === v ? 'checked' : ''}><span>${l}</span></label>`).join('');
-  const evs = [...EVENTS].sort((a, b) => a.date.localeCompare(b.date));
-  const evOpt = x => `<option value="${x.id}" ${t.ev === x.id ? 'selected' : ''}>${EVK[x.type]} · ${short(x.date)} · ${esc(evCar(x))} · ${x.rit}${x.who !== t.who ? ' · ' + nomP(x.who) : ''}</option>`;
+  const sinDatos = !bbdd && !t.due && !t.urg;   // puede quedar sin fecha si ya estaba así
   const urgOpts = [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([v, l]) => `<label class="opt"><input type="radio" name="urg" value="${v}" ${(t.urg || 'media') === v ? 'checked' : ''}><span class="pill ${URG[v][1]}" style="padding:0 7px">${l}</span></label>`).join('');
   const canDel = !bbdd && (t.by && t.by !== t.who ? (t.by === me() || isSup()) : (t.who === me() || isSup()));
   openDlg(`<form class="dlg dlg-edit" id="f-edit"><header><div style="display:grid;gap:8px"><span style="display:flex;gap:8px;align-items:center">${typePill(t)}${t.by ? `<span class="readonly">Asignado por ${nomP(t.by)}</span>` : ''}</span><h2>${esc(t.title)}</h2></div>${closeBtn}</header>
@@ -3351,16 +3398,17 @@ function editDialog(t) {
     ${bbdd ? `<dl class="detail">${e ? `<dt>Causa</dt><dd>${esc(evCar(e))}</dd><dt>RIT</dt><dd class="mono">${e.rit}</dd><dt>Tribunal</dt><dd>${e.court}</dd><dt>Fecha</dt><dd>${cap(longDate(e.date))}${e.time ? ', ' + e.time + ' h' : ''}</dd>` : ''}<dt>Tiempo</dt><dd>${fmtH(t.hours)} · valor fijo</dd></dl>
       ${e ? `<button type="button" class="link" data-gobbdd="${e.id}" style="justify-self:start">Ir a Base de Datos</button>` : ''}`
     : `<div class="field"><label for="e-title">Qué hay que hacer</label><input class="input" id="e-title" name="title" required value="${esc(t.title)}"></div>
-      ${k === 'gestion' ? `<div class="field"><label for="e-ev">Evento judicial asociado</label><select class="input" id="e-ev" name="ev"><option value="">Sin evento asociado</option>${evs.map(evOpt).join('')}</select></div>`
+      ${k === 'gestion' ? campoEvento(vinculo(t), t.who, isSup())
         : `<div class="field"><label for="e-client">Cliente y asunto</label><input class="input" id="e-client" name="client" value="${esc(t.client)}"></div>`}
       <fieldset class="field" id="f-pri"><legend>Prioridad</legend><div class="opts">${[['fecha', 'Solo fecha'], ['urgencia', 'Solo urgencia'], ['ambas', 'Fecha y urgencia']].map(([v, l]) => `<label class="opt"><input type="radio" name="pri" value="${v}" ${pri === v ? 'checked' : ''}>${l}</label>`).join('')}</div></fieldset>
       <fieldset class="field" id="f-urg"><legend>Urgencia</legend><div class="opts">${urgOpts}</div></fieldset>
-      <div class="two"><div class="field" id="f-due"><label for="e-due">Fecha</label><input class="input" type="date" id="e-due" name="due" value="${t.due || TODAY}"></div>
-        <div class="field"><label for="e-hours">Tiempo estimado</label><select class="input" id="e-hours" name="hours">${[0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8].map(h => `<option value="${h}" ${h === t.hours ? 'selected' : ''}>${fmtH(h)}</option>`).join('')}</select></div></div>
+      <div class="two"><div class="field" id="f-due"><label for="e-due">Fecha</label><input class="input" type="date" id="e-due" name="due" value="${t.due || (sinDatos ? '' : TODAY)}"></div>
+        <div class="field"><label for="e-hours">Tiempo estimado</label><select class="input" id="e-hours" name="hours">${t.hours ? '' : '<option value="0" selected>Sin estimar</option>'}${[0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8].map(h => `<option value="${h}" ${h === t.hours ? 'selected' : ''}>${fmtH(h)}</option>`).join('')}</select></div></div>
       ${isSup() ? `<div class="field"><label for="e-who">Responsable</label><select class="input" id="e-who" name="who">${TEAM.map(p => `<option value="${p.id}" ${t.who === p.id ? 'selected' : ''}>${p.code}</option>`).join('')}</select></div>` : ''}`}
     <footer>${canDel ? `<button type="button" class="btn no" data-deltask="${t.id}" style="margin-right:auto">Eliminar</button>` : ''}<button type="button" class="btn" data-close>Cancelar</button>${t.who === me() && t.by && t.by !== me() && t.by !== 'sistema' && !t.ack && !t.done ? `<button type="button" class="btn" data-ack="task:${t.id}">Acusar recibo</button>` : ''}<button class="btn primary">Guardar</button></footer></form>`);
   const f = document.getElementById('f-edit');
   if (f.elements.pri) syncPri(f);
+  if (k === 'gestion') listaEvento(f);
 }
 // Campos de modalidad y estado de un evento de la Base de Datos dentro del formulario del pendiente
 function evFields(e, mine) {
@@ -3409,7 +3457,7 @@ function encDetail(t) {
   const steps = [step(true, `Asignado a ${P(t.who).code}`, t.at ? cap(longDate(t.at)) : ''), step(t.ack, 'Acusó recibo', t.ack ? (t.ackAt ? cap(longDate(t.ackAt)) : '') : 'Pendiente'), step(t.prog || t.done, 'En curso', t.progAt ? cap(longDate(t.progAt)) : ''),
     ...(t.reminds || []).map(r => step(true, 'Recordatorio enviado', cap(longDate(r)))), step(t.done, 'Terminado', t.done ? (t.doneAt ? cap(longDate(t.doneAt)) : '') : (t.due ? 'Plazo: ' + longDate(t.due) : ''))];
   openDlg(`<div class="dlg dlg-sm"><header><div style="display:grid;gap:8px"><span class="pill ${sc}" style="justify-self:start">${sl}</span><h2>${esc(t.title)}</h2></div>${closeBtn}</header>
-    <dl class="detail"><dt>Cliente</dt><dd>${esc(t.client)}</dd><dt>Responsable</dt><dd>${P(t.who).code}</dd><dt>Plazo</dt><dd>${t.due ? cap(longDate(t.due)) : 'Sin plazo'}</dd><dt>Tiempo estimado</dt><dd>${fmtH(t.hours)}</dd>${t.urg ? `<dt>Urgencia</dt><dd>${URG[t.urg][0]}</dd>` : ''}</dl>
+    <dl class="detail">${kindOf(t) === 'gestion' && vinculo(t) ? `<dt>Evento judicial</dt><dd>${esc(vinculo(t).car)}<br>${esc(vincTxt(vinculo(t), null))}</dd>` : `<dt>Cliente</dt><dd>${esc(t.client)}</dd>`}<dt>Responsable</dt><dd>${P(t.who).code}</dd><dt>Plazo</dt><dd>${t.due ? cap(longDate(t.due)) : 'Sin plazo'}</dd><dt>Tiempo estimado</dt><dd>${fmtH(t.hours)}</dd>${t.urg ? `<dt>Urgencia</dt><dd>${URG[t.urg][0]}</dd>` : ''}</dl>
     <ol class="enc-steps">${steps.join('')}</ol>
     <footer>${t.done ? '' : `<button type="button" class="btn" data-reasg-enc="${t.id}">Reasignar</button><button type="button" class="btn" data-remind="${t.id}">Recordar</button>`}<button type="button" class="btn primary" data-close>Cerrar</button></footer></div>`);
 }
@@ -3632,7 +3680,7 @@ let toastT;
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); }
 function go(p) { const page = p.split(':')[0]; if (page === 'bbdd' && S.page !== page) S.tribView = 'semana'; S.page = page; if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); document.getElementById('main').scrollTop = 0; }
 // Cómo se nombra un pendiente en los avisos: en los judiciales se agrega la carátula, para saber de qué causa se trata
-const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : x.title;
+const tareaTxt = x => x.origin === 'alegato' ? 'Alegar ' + x.client : x.origin === 'bbdd' ? `${x.title}, ${x.client}` : kindOf(x) === 'gestion' ? `${x.title}, ${x.client}` : x.title;
 // Acuse de recibo de un encargo («task:id» o «cact:id»): se avisa a quien lo encargó. Devuelve su nombre
 function recibir(ref) {
   const [k, idv] = ref.split(':');
@@ -3733,7 +3781,7 @@ document.addEventListener('click', e => {
   if (d.ctlask) return pideEstado() && ctlAskDialog(EVENTS.find(x => x.id === +d.ctlask));
   if (d.ev) return evDialog(EVENTS.find(x => x.id === +d.ev));
   if (d.assign) return taskDialog({ who: d.assign });
-  if (d.encargar) { const x = S.toDel.find(q => q.id === +d.encargar), sg = suggestFor(x.due); return taskDialog({ who: sg ? sg[0].id : undefined, title: x.title, client: x.client, due: x.due, hours: x.hours, del: x.id }); }
+  if (d.encargar) { const x = S.toDel.find(q => q.id === +d.encargar), sg = suggestFor(x.due); return taskDialog({ who: sg ? sg[0].id : undefined, ...(x.ev || x.recurso ? { type: 'judicial', ev: x.ev, recurso: x.recurso } : {}), title: x.title, client: x.client, due: x.due, hours: x.hours, del: x.id }); }
   if (d.todelDel) { const x = S.toDel.find(q => q.id === +d.todelDel); return askConfirm('¿Quitar de «Por asignar»?', `«${x.title}» saldrá de tu lista sin asignarse a nadie.`, 'Quitar', () => { S.toDel = S.toDel.filter(q => q !== x); render(); toast('Quitado de «Por asignar»'); }); }
   if (d.todelNew !== undefined) return openDlg(`<form class="dlg dlg-sm" id="f-todel"><header><h2>Agregar por asignar</h2>${closeBtn}</header>
       <div class="field"><label for="td-title">Qué hay que asignar</label><input class="input" id="td-title" name="title" required placeholder="Ej. Contestar demanda"></div>
@@ -3879,10 +3927,10 @@ document.addEventListener('submit', e => {
     const x = S.tasks.find(k => k.id === +v('tid')), st = f.elements.st ? f.elements.st.value : null, wasDone = x.done;
     if (f.elements.title) {
       const pri = f.elements.pri.value, due = pri === 'urgencia' ? null : (v('due') || null), urg = pri === 'fecha' ? null : (f.elements.urg.value || null);
-      if (pri !== 'urgencia' && !due) return toast('Elige una fecha o cambia la prioridad a «Solo urgencia»');
+      if (pri !== 'urgencia' && !due && (x.due || x.urg || pri === 'ambas')) return toast('Elige una fecha o cambia la prioridad a «Solo urgencia»');
       x.title = v('title'); x.due = due; x.urg = urg; x.hours = +v('hours');
       if (f.elements.client) x.client = v('client') || 'Sin cliente';
-      if (f.elements.ev) { const ev = EVENTS.find(q => q.id === +v('ev')); x.ev = ev ? ev.id : null; if (ev) { x.rit = ev.rit; x.client = evCar(ev); } }
+      if (f.elements.causa && v('causa')) ponVinculo(x, v('causa'));
       if (f.elements.who && v('who') !== x.who) { if (v('who') !== me()) { x.by = me(); x.recent = true; x.when = 'Recién'; notify(v('who'), `${P(me()).code} te asignó «${x.title}»`, 'pendientes'); } x.who = v('who'); x.ack = false; x.ackAt = null; origenDe(x); }
     }
     if (x.origin === 'bbdd' && x.ev) {
@@ -3913,15 +3961,16 @@ document.addEventListener('submit', e => {
   if (f.id === 'f-reasg') { const x = S.tasks.find(q => q.id === +v('tid')), was = x.who; x.who = v('who'); x.by = me(); origenDe(x); x.recent = true; x.when = 'Recién'; x.ack = false; x.ackAt = null; x.prog = false; x.progAt = null; x.reminds = []; x.reminded = null; x.at = TODAY; if (!x.origin || x.origin === 'propio') x.origin = 'asignado';
     notify(x.who, `${P(me()).code} te reasignó «${x.origin === 'bbdd' ? x.client : x.title}»`, 'pendientes'); dlg.close(); render(); return toast(`Reasignado de ${nomP(was)} a ${P(x.who).code}`); }
   if (f.id === 'f-task') {
-    const type = f.elements.type.value, ev = EVENTS.find(x => x.id === +v('causa')), who = f.elements.who ? v('who') : me(), j = type === 'judicial';
+    const type = f.elements.type.value, vin = type === 'judicial' ? eventosVinc().find(x => x.key === v('causa')) : null, who = f.elements.who ? v('who') : me(), j = type === 'judicial';
     const pri = f.elements.pri.value, due = pri === 'urgencia' ? null : (v('due') || null), urg = pri === 'fecha' ? null : (f.elements.urg.value || null);
     if (pri !== 'urgencia' && !due) return toast('Elige una fecha o cambia la prioridad a «Solo urgencia»');
-    if (who === 'todel') { S.toDel.push({ id: ++seq, by: me(), title: v('title'), client: j ? evCar(ev) : (v('client') || 'Sin cliente'), wk: j ? (AUD.has(ev.type) ? 'aud' : 'pla') : 'ges', due, hours: +v('hours'), src: 'Creado sin asignar' }); dlg.close(); render(); return toast('Guardado en «Por asignar»'); }
-    S.tasks.push(T(who, v('title'), j ? evCar(ev) : (v('client') || 'Sin cliente'), type, due, +v('hours'), who === me() ? 'propio' : 'asignado', { urg, ...(j ? { rit: ev.rit, ev: ev.id } : {}), ...(who === me() ? {} : { by: me(), recent: true, when: 'Recién', at: TODAY }) }));
+    if (j && !vin) { listaEvento(f); f.elements.evq.focus(); return toast('Elige el evento judicial al que está vinculado'); }
+    if (who === 'todel') { S.toDel.push({ id: ++seq, by: me(), title: v('title'), client: j ? vin.car : (v('client') || 'Sin cliente'), wk: 'ges', ...(j ? { ev: vin.ev || null, recurso: vin.recurso || null } : {}), due, hours: +v('hours'), src: 'Creado sin asignar' }); dlg.close(); render(); return toast('Guardado en «Por asignar»'); }
+    S.tasks.push(T(who, v('title'), j ? vin.car : (v('client') || 'Sin cliente'), type, due, +v('hours'), who === me() ? 'propio' : 'asignado', { urg, ...(j ? { rit: vin.rit, ev: vin.ev || null, recurso: vin.recurso || null } : {}), ...(who === me() ? {} : { by: me(), recent: true, when: 'Recién', at: TODAY }) }));
     if (who !== me()) notify(who, `${P(me()).code} te encargó «${v('title')}»`, 'pendientes');
     if (v('del')) S.toDel = S.toDel.filter(x => x.id !== +v('del'));
     if (S.page === 'carga') { dlg.close(); render(); return toast(who === me() ? 'Pendiente guardado' : `Asignado a ${P(who).code}. Lo ves en Encargos`); }
-    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'evento' : type === 'comercial' ? 'administrativo' : type; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
+    dlg.close(); S.page = 'pendientes'; { const c = type === 'judicial' ? 'gestion' : type === 'comercial' ? 'administrativo' : type; if (c !== 'asesoria') S.pf[c] = 'todos'; } // el recuadro queda mostrando lo recién creado
     history.replaceState(null, '', '#pendientes'); render(); return toast(who === me() ? 'Pendiente guardado' : `Pendiente asignado a ${P(who).code}`);
   }
   if (f.id === 'f-abs') {
@@ -4182,12 +4231,19 @@ async function cargar() {
 
   // Pendientes: los de cada plazo se arman solos; los demás vienen de la base
   const evRit = new Map(EVENTS.map(e => [e.id, e.rit]));
+  // Si el Excel cambió la fecha de un evento, sus pendientes siguen al evento nuevo de la misma causa y tipo; si se retiró, se recuerda cuál era
+  const reemplazo = new Map(), evHoy = id => reemplazo.get(id) || id, perdidos = [...new Set(pen.map(p => p.evento_id).filter(id => id && !evRit.has(id)))];
+  EV_RET.clear();
+  for (let i = 0; i < perdidos.length; i += 100) (await db(`eventos?select=id,causa_id,tipo,fecha,responsable_id,causa:causas(rit,demandante,demandado)&id=in.(${perdidos.slice(i, i + 100)})`)).forEach(e => {
+    const n = evs.filter(x => x.causa_id === e.causa_id && x.tipo === e.tipo); if (n.length === 1 && n[0].fecha >= TODAY) return reemplazo.set(e.id, n[0].id);
+    const k = e.causa || {}, tipo = TIPO_EV[e.tipo] || 'x' + e.tipo; evRit.set(e.id, k.rit || '');
+    EV_RET.set(e.id, { key: 'e' + e.id, ev: e.id, tipo: EVK[tipo] || 'Evento', date: e.fecha, rit: k.rit || '', car: [k.demandante, k.demandado].filter(Boolean).join(' con ') || 'Sin carátula', who: pid(e.responsable_id), hecho: true, txt: [] }); });
   S.tasks = [
     ...EVENTS.filter(e => e.who).map(e => T(e.who, evTitle(e), evCar(e), 'judicial', e.date, e.hours, 'bbdd', { id: 2e7 + e.id, rit: e.rit, ev: e.id, done: evDone(e), doneAt: evDone(e) ? e.stAt : null })),
-    ...pen.filter(p => p.responsable_id != null).map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase,
+    ...pen.filter(p => p.responsable_id != null).map(p => ({ id: 1e7 + p.id, dbid: p.id, who: pid(p.responsable_id), title: p.titulo, client: p.cliente || 'Sin cliente', type: p.clase === 'gestion' ? 'judicial' : p.clase, clase0: p.clase,
       due: p.vence, hours: +p.horas, origin: p.creado_por === p.responsable_id ? 'propio' : 'asignado', by: pid(p.creado_por),
       done: p.estado === 'hecho', prog: p.estado === 'en_curso', doneAt: p.hecho_en ? p.hecho_en.slice(0, 10) : null, urg: p.prioridad,
-      ev: p.evento_id, rit: p.evento_id ? evRit.get(p.evento_id) : undefined, detail: p.detalle || '', at: p.creado_en.slice(0, 10),
+      ev: evHoy(p.evento_id), ev0: [evHoy(p.evento_id), p.evento_id], recurso: (p.extra || {}).recurso || null, rit: p.evento_id ? evRit.get(evHoy(p.evento_id)) : undefined, detail: p.detalle || '', at: p.creado_en.slice(0, 10),
       ack: !!p.recibido_en, ackAt: p.recibido_en || null })),
   ];
   PEN_SIN = pen.filter(p => p.responsable_id == null);
@@ -4221,6 +4277,7 @@ async function cargar() {
   // Quién asignó cada alegato. Si la base aún no lo registra, se usa a quien distribuye los alegatos; si son varias personas, no se muestra un nombre
   let asigV = []; try { asigV = await dbTodo('vistas_recurso?select=id,asignado_por&asignado_por=not.is.null&order=id'); } catch (_) {}
   const quienAsigna = new Map(asigV.map(x => [x.id, pid(x.asignado_por)])), distrib = TEAM.filter(t => can('aleg', t.id));
+  S.tasks.forEach(t => { const a = t.recurso && S.appeals.find(x => x.dbid === t.recurso); if (a) t.rit = 'Rol ' + a.rol; });
   S.appeals.filter(a => a.who && a.hearing && a.hearing >= TODAY).forEach(a => S.tasks.push(T(a.who, 'Alegar', a.car, 'judicial', a.hearing, VALOR.alegato, 'alegato', { ...(a.vid ? { id: 3e7 + a.vid } : {}), rit: 'Rol ' + a.rol, ap: a.id, by: quienAsigna.get(a.vid) || (distrib[0] || {}).id, byDuda: !quienAsigna.has(a.vid) && distrib.length > 1, ack: !!a.ack, done: a.status === 'alegada' })));
   SNAP_V = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, vFila(a)]));
   SNAP_REC = new Map(S.appeals.map(a => [a.dbid, recFila(a)])); SNAP_RES = new Map(S.appeals.filter(a => a.vid).map(a => [a.vid, a.alegResult || null]));
@@ -4273,8 +4330,11 @@ async function entrar() {
 }
 
 /* ----- Guardado: cada cambio en pantalla se compara con lo último guardado ----- */
-const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type,
-  vence: t.due || null, horas: t.hours === 0 ? 0 : (+t.hours || 1), prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: t.ev || null,
+// Los vinculados a un evento se guardan como «gestion». Los antiguos subpendientes conservan su clase hasta que se les pone fecha, urgencia o tiempo:
+// así una pestaña abierta con la versión anterior de la página no les borra esos datos
+const claseVinc = t => t.due || t.urg || t.hours ? 'gestion' : t.clase0 || 'gestion';
+const tFila = t => ({ titulo: t.title, cliente: t.client && t.client !== 'Sin cliente' ? t.client : null, clase: t.type === 'judicial' ? claseVinc(t) : t.type, ...(t.type === 'judicial' ? { extra: { recurso: t.recurso || null } } : {}),
+  vence: t.due || null, horas: t.hours === 0 ? 0 : (+t.hours || 1), prioridad: t.urg || null, responsable_id: dbid(t.who), evento_id: (t.ev0 && t.ev0[0] === t.ev ? t.ev0[1] : t.ev) || null,
   estado: t.done ? 'hecho' : t.prog ? 'en_curso' : 'por_hacer', hecho_en: t.done ? (t.doneAt || TODAY) : null, detalle: t.detail || null,
   recibido_en: t.ack ? (t.ackAt || TODAY) : null, creado_por: dbid(t.by || t.who) });   // al reasignar, quien encarga pasa a ser quien reasignó
 const vFila = a => JSON.stringify({ alega_id: dbid(a.who), sala: a.sala || null, numero: a.num || null, relator: a.relator || null, estado: a.status || null });
@@ -4741,7 +4801,7 @@ const FAVS = { tabla: 'favoritos', col: 'documento_id', borra: true, snap: new S
 const PORENC = coleccion({ tabla: 'pendientes', list: () => S.toDel,
   puede: o => isSup() || o.by === me(),
   fila: o => ({ titulo: o.title, cliente: o.client && o.client !== 'Sin cliente' ? o.client : null, clase: o.wk === 'ges' ? 'gestion' : 'judicial', vence: o.due || null, horas: +o.hours || 1,
-    responsable_id: null, creado_por: dbid(o.by), extra: { wk: o.wk || '', src: o.src || '' } }) });
+    responsable_id: null, creado_por: dbid(o.by), evento_id: o.ev || null, extra: { wk: o.wk || '', src: o.src || '', ...(o.recurso ? { recurso: o.recurso } : {}) } }) });
 
 /* ----- Notificaciones: las que envío salen en orden; las mías se marcan leídas ----- */
 const SALIDA = [];
@@ -4781,7 +4841,7 @@ window.addEventListener('hashchange', () => { FORM_SUCIO = false; });
 function enPausa() {
   const f = document.activeElement, escribe = f && f.matches('textarea, input:not([type=checkbox]):not([type=radio])');
   return !!ME.yo && !CARGANDO && !guardando && !pendienteGuardar && !ESPERA_RED && !Object.keys(NOTA_T).length && !document.hidden && !document.querySelector('dialog[open], .desp') && !FORM_SUCIO
-    && !(escribe && f.closest('form, .nota, .evsub')) && Date.now() - ULT_ACT > (escribe ? 60000 : 3000);
+    && !(escribe && f.closest('form, .nota')) && Date.now() - ULT_ACT > (escribe ? 60000 : 3000);
 }
 let REFRESCANDO = false;
 async function refrescar() {
@@ -4977,7 +5037,7 @@ async function cargarPaso9(per, yoDb) {
   favs.forEach(f => { const d = S.docs.find(x => x.dbid === f.documento_id); if (d) (S.favs[pid(f.persona_id)] ||= []).push(d.id); });
   // Pendientes sin responsable: «Por asignar»
   S.toDel = PEN_SIN.map(p => ({ id: ++seq, dbid: p.id, by: pid(p.creado_por), title: p.titulo, client: p.cliente || 'Sin cliente', wk: (p.extra || {}).wk || (p.clase === 'gestion' ? 'ges' : 'pla'),
-    due: p.vence, hours: +p.horas, src: (p.extra || {}).src || '' })); snapCol(PORENC);
+    ev: p.evento_id, recurso: (p.extra || {}).recurso || null, due: p.vence, hours: +p.horas, src: (p.extra || {}).src || '' })); snapCol(PORENC);
   // Notificaciones propias
   TEAM.forEach(t => { S.notifs[t.id] = []; });
   S.notifs[pid(yoDb)] = nots.filter(r => r.persona_id === yoDb).map(notifDe);
@@ -5253,40 +5313,28 @@ cRules = function () {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-rpil]'); if (b) { S.rPil = +b.dataset.rpil; render(); } });
 
-/* ----- Mis Pendientes: pestañas por tipo, orden por día o prioridad y pendientes dentro de cada evento ----- */
+/* ----- Mis Pendientes: un recuadro por tipo ----- */
 (() => {
   const css = document.createElement('style');
-  css.textContent = `.evsub{display:grid;gap:0;padding:2px 16px 10px 54px;border-top:1px dashed var(--line);background:color-mix(in oklch,var(--sunk) 35%,var(--surface))}
-  .evsub-i{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-radius:8px}.evsub-i[data-evsubop]{cursor:pointer}.evsub-i[data-evsubop]:hover{background:var(--hover)}
-  .evsub-new{display:flex;align-items:center;gap:10px;padding:4px 0}
-  .evsub-new input{flex:1;border:0;border-bottom:1px solid var(--accent);background:transparent;font:inherit;font-size:13px;padding:3px 0;outline:none;color:var(--ink)}
-  .evsub-hint{font-size:12px;color:var(--ink-3)}
-  .evsub-i.dn .evsub-t{color:var(--ink-3);text-decoration:line-through}
-  .evsub-t{flex:1;min-width:0}.evsub-d{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.evsub-d .crit{color:var(--crit)}.evsub-d .warn{color:var(--c-blue)}
-  .evsub-add{justify-self:start;display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}.evsub-add svg{width:14px;height:14px}
-  .evpend{display:grid;gap:8px}.evpend .evsub{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-  .evpend-new{display:flex;gap:8px;flex-wrap:wrap}.evpend-new .input:first-child{flex:1;min-width:180px}.evpend-new input[type=date]{width:150px}
+  css.textContent = `.evp-el>.ev-sel{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.ev-sel>.tx{flex:1;min-width:0;display:grid;gap:2px}.ev-sel b,.evp-l b{font-size:13px;font-weight:600}.ev-sel small,.evp-l small{font-size:12px;color:var(--g-gray)}
+  .evp-bus{display:grid;gap:8px}.evp .segfull[hidden],.evp-bus[hidden],.evp-el[hidden],.evp[hidden]{display:none}.evp-l{height:188px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:4px;display:grid;align-content:start;scrollbar-gutter:stable}
+  .evp-l button{all:unset;box-sizing:border-box;display:grid;gap:2px;padding:7px 10px;border-radius:8px;cursor:pointer;min-width:0}.evp-l :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evp-l button:is(:hover,:focus-visible){background:var(--hover)}.evp-l p{margin:0;padding:10px;font-size:13px;color:var(--g-gray)}
   .pord{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
-  .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 116px 28px;cursor:pointer}
+  .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 116px;cursor:pointer}
   .lr[data-lr="mis"].done .tx b{color:var(--ink-3);text-decoration:line-through}
-  .lr.lr.lr[data-lr="mis"]>.c-sub{justify-self:center;overflow:visible}
-  .flecha{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:#9A9AA2;cursor:pointer}.flecha svg{width:14px;height:14px;transition:transform .15s}.flecha.open svg{transform:rotate(180deg)}.flecha:hover{background:#E6E6E9;color:var(--g-gray)}
   .wk-it[data-tedit]{cursor:pointer}.wk-it[data-tedit]:hover{background:var(--hover)}
-  .pend{display:grid;grid-template:minmax(0,2fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}
-  .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}.pend>.pc-evento{grid-row:1/3}
+  .pend{display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px;height:max(660px,calc(100vh - 124px))}
+  .pend>.card{display:flex;flex-direction:column;min-height:0;margin:0!important;padding-bottom:6px!important}
   .pend .cab{flex:none;gap:4px 12px}.pend .filtros{display:flex;gap:8px;justify-content:flex-end}.pend .filtros>.btn{min-width:0;width:126px;height:28px;padding-inline:0}.pend .filtros>select.btn{padding:0 28px 0 12px}
-  .pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.c-sub{display:none!important}.pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
-  @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]>.tx{grid-column:span 2!important}.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 72px 44px!important}}
+  .pend .card:not(.pc-evento) .c-fin .pill::before{display:none!important}
+  @media (min-width:761px){.pend .card:not(.pc-evento) .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 44px}.pend .lr.lr.lr[data-lr="mis"]:has(.c-fin .link){--lc:78px minmax(0,1fr) 72px!important}}
   .pend .list{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#C9C9CE transparent;margin:0 -18px 0 -10px;padding:0 10px;position:relative}
-  .list .evsub{padding:2px 40px 12px 72px;border-top:0;background:none}.evsub-i,.evsub-new{min-height:32px;padding:0 10px}
-  .evsub-new input,.evsub-new input:focus{border-bottom-color:var(--line)}
-  @media (max-width:1330px) and (min-width:761px){.pend .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 72px 28px}.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr) 28px}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .pc-evento .lr.lr.lr:has(.c-fin .link){--lc:78px minmax(0,1fr) 72px 28px}}
+  @media (max-width:1330px) and (min-width:761px){.pend .pc-evento .lr.lr.lr[data-lr="mis"]{--lc:78px minmax(0,1fr)}.pend .pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}}
   @media (max-width:1100px){.pend.pend{display:flex;flex-direction:column;height:auto}.pend .list{max-height:470px}}
-  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.list .evsub{padding-left:0}.c-sub:empty,.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:6px}}`;
+  @media (max-width:760px){.lr.lr.lr[data-lr="mis"]>.tx{flex:1 1 45%}.pc-evento .lr.lr.lr>.c-fin:not(:has(.link)){display:none!important}.pend .cab>.filtros{grid-column:1/-1;grid-row:3;justify-content:flex-start;margin-top:6px}}`;
   document.head.appendChild(css);
-  const tabOf = t => { const k = kindOf(t); return k === 'gestion' ? 'evento' : k; };
   // Recuadro de cada tipo: el plan comercial va junto a los administrativos
-  const CAJA = { evento: 'evento', asesoria: 'asesoria', administrativo: 'administrativo', comercial: 'administrativo' };
+  const CAJA = { evento: 'evento', gestion: 'gestion', asesoria: 'asesoria', administrativo: 'administrativo', comercial: 'administrativo' };
   const claseEv = t => { if (t.origin === 'alegato') return 'ale'; const e = t.ev && EVENTS.find(x => x.id === t.ev); return e && AUD.has(e.type) ? 'aud' : 'pla'; };
   S.pf = {};
   document.addEventListener('change', e => { const m = /^pf-(\w+)$/.exec(e.target.id || ''); if (!m) return; S.pf[m[1]] = e.target.value; delete POS[m[1]]; render(); document.getElementById(e.target.id)?.focus(); });
@@ -5298,88 +5346,35 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-rpil
   const priOf = t => kindOf(t) === 'evento' ? evPri(t) : t.urg || 'sin';
   // Orden por urgencia: primero lo vencido
   const ordPri = t => t.due && days(t) < 0 ? -1 : { alta: 0, media: 1, baja: 2, sin: 3 }[priOf(t)];
-  // Pendientes de un evento (de la persona dueña de la fila)
-  const kidsOf = (ev, who) => S.tasks.filter(k => kindOf(k) === 'gestion' && k.ev === ev && k.who === who);
-  // Un subpendiente se abre al presionarlo: ahí se marca como completado, se corrige o se elimina
-  const kidHTML = k => { const mine = k.who === me();
-    return `<div class="evsub-i ${k.done ? 'dn' : ''}" ${mine ? `data-evsubop="${k.id}" tabindex="0" role="button" aria-label="Abrir ${esc(k.title)}"` : ''}><span class="evsub-t">${esc(k.title)}</span></div>`; };
-  const newRow = ev => `<div class="evsub-new"><input data-evsubin="${ev}" placeholder="Escribe un subpendiente y presiona Enter" aria-label="Agregar un subpendiente a este evento"></div>`;
-  const subDialog = k => openDlg(`<form class="dlg dlg-sm" id="f-sub"><input type="hidden" name="sid" value="${k.id}"><header><h2>Subpendiente</h2>${closeBtn}</header>
-    <fieldset class="field"><legend>Estado</legend><div class="segfull" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${[['', 'Por hacer'], ['1', 'Completado']].map(([v, l]) => `<label class="segopt"><input type="radio" name="st" value="${v}" ${!!v === !!k.done ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
-    <div class="field"><label for="sub-t">Qué hay que hacer</label><input class="input" id="sub-t" name="title" required value="${esc(k.title)}"></div>
-    <footer><button type="button" class="btn no" data-evsubdel="${k.id}" style="margin-right:auto">Eliminar</button><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></footer></form>`);
-  document.addEventListener('submit', e => { const f = e.target; if (f.id !== 'f-sub') return; e.preventDefault(); e.stopImmediatePropagation();
-    const k = S.tasks.find(q => q.id === +f.elements.sid.value), v = !!f.elements.st.value, n = f.elements.title.value.trim(); if (!k || !n) return;
-    if (v !== !!k.done) { k.done = v; k.prog = false; k.recent = false; if (v) k.doneAt = TODAY; taskToEv(k); }
-    k.title = n; dlg.close(); render(); toast(v ? 'Subpendiente completado' : 'Cambios guardados'); }, true);
-  const EXP = new Set();   // listas abiertas: se abren solo al presionar su flecha
-  const DOWN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>';
-  const prog = kids => { if (!kids.length) return ''; const n = kids.filter(k => k.done).length; return ` <span class="pill ${n === kids.length ? 'ok' : 'neutral'}" title="Pendientes de este evento" style="font-weight:500">${n}/${kids.length} listos</span>`; };
-  const sortK = (p, q) => (p.done - q.done) || (p.due || '9').localeCompare(q.due || '9') || urgRank(p) - urgRank(q) || p.id - q.id;
-  // Fila con la misma forma que las de Inicio: fecha, asunto con su detalle, tipo o urgencia y flecha de subpendientes. El estado se cambia al abrirla
+  // Fila con la misma forma que las de Inicio: fecha, asunto con su detalle, y tipo o urgencia. El estado se cambia al abrirla
   function fila(t, grp) {
     const bb = t.origin === 'bbdd' || t.origin === 'alegato', ev = kindOf(t) === 'evento', head = bb ? t.client : t.title, n = days(t), hoy = doneToday(t);
     const cuando = fechaFila(t.due);
-    const kids = ev && t.ev ? kidsOf(t.ev, t.who) : [], mine = t.who === me(), key = t.ev + '|' + t.who, lista = ev && t.ev && (kids.length || mine), open = lista && EXP.has(key);
-    // La flecha va en su propia columna; al presionarla se abre o se cierra la lista
-    const cont = lista ? `<button type="button" class="flecha ${open ? 'open' : ''}" data-evexp="${key}" aria-expanded="${open}" aria-label="${open ? 'Ocultar' : 'Ver'} los subpendientes" title="${open ? 'Ocultar' : 'Ver'} los subpendientes">${DOWN}</button>` : '';
+    const vin = kindOf(t) === 'gestion' && vinculo(t), sub = vin ? `${vin.tipo}${vin.date ? ' ' + fechaFila(vin.date).replace(/^[A-ZÁÉÍÓÚ]/, m => m.toLowerCase()) : ''}${vin.who && vin.who !== t.who ? ' de ' + nomP(vin.who) : ''} · ${vin.car}` : (t.rit ? t.rit + ' · ' : '') + (kindOf(t) === 'comercial' ? 'Plan comercial · ' : '') + (bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client);
     return `<div class="li lr ${t.done ? 'done' : ''}" data-lr="mis" data-tedit="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(head)}" ${t.done ? '' : `draggable="true" data-drag="${t.id}" data-grp="${grp}"`}>
       <span class="time ${t.done || n === null ? '' : n < 0 ? 'crit' : n === 0 ? 'warn' : ''}">${cuando}</span>
-      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small>${t.rit ? t.rit + ' · ' : ''}${kindOf(t) === 'comercial' ? 'Plan comercial · ' : ''}${esc(bb ? (t.origin === 'alegato' ? 'Alegar' : t.title) : t.client)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
-      <span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span><span class="c-sub">${cont}</span></div>`
-      + (open ? `<div class="evsub" data-evsubof="${key}">${kids.sort(sortK).map(kidHTML).join('')}${mine ? newRow(t.ev) : ''}</div>` : '');
+      <span class="tx" title="${esc(head)}"><b>${esc(head)}</b><small title="${esc(sub)}">${esc(sub)}${t.prog && !t.done ? ' · En curso' : ''}</small></span>
+      <span class="c-fin">${hoy ? `<button type="button" class="link" data-toggle="${t.id}">Deshacer</button>` : ev || t.done ? typePill(t) : urgCell(t)}</span></div>`;
   }
-  const limpiaKids = () => S.tasks.forEach(k => { if (kindOf(k) === 'gestion' && k.ev && k.origin !== 'bbdd' && (k.hours || k.due || k.urg)) { k.hours = 0; k.due = null; k.urg = null; } });
   pagePendientes = function () {
-    limpiaKids();
-    // Cada persona ve solo lo suyo; lo del equipo se ve en Carga del equipo. Un subpendiente va debajo de su evento si el evento está en la lista
-    const pool = S.tasks.filter(t => t.who === me()), evs = new Set(pool.filter(t => kindOf(t) === 'evento' && t.ev).map(t => t.ev));
-    const top = pool.filter(t => !(kindOf(t) === 'gestion' && evs.has(t.ev)));
+    // Cada persona ve solo lo suyo; lo del equipo se ve en Carga del equipo
+    const top = S.tasks.filter(t => t.who === me());
     const orden = pri => (p, q) => (pri ? ordPri(p) - ordPri(q) : 0) || (p.due || '9').localeCompare(q.due || '9') || (p.ord ?? 1e9) - (q.ord ?? 1e9) || urgRank(p) - urgRank(q);
     const caja = (c, titulo, texto, boton, opts, pasa, vacio) => {
       const f = opts.some(([k]) => k === S.pf[c]) ? S.pf[c] : opts[0][0];
-      const its = top.filter(t => CAJA[tabOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
+      const its = top.filter(t => CAJA[kindOf(t)] === c && (!t.done || doneToday(t)) && pasa(t, f)).sort(orden(f === 'pri'));
       return `<section class="card pc-${c}">${cab(titulo, texto, `<div class="filtros">${boton}${cabSel('pf-' + c, 'Filtrar: ' + titulo, opts, f)}</div>`)}${its.length ? `<div class="list agenda" data-sc="${c}">${its.map(t => fila(t, c + (t.due || ''))).join('')}</div>` : `<div class="empty">${vacio}</div>`}</section>`;
     };
     const cajas = caja('evento', 'Eventos judiciales', 'Audiencias y plazos de Base de Datos y alegatos de Recursos Corte.', '', [['todos', 'Todos'], ['aud', 'Audiencias'], ['pla', 'Plazos'], ['ale', 'Alegatos']], (t, f) => f === 'todos' || claseEv(t) === f, 'No hay eventos judiciales pendientes.')
+      + caja('gestion', 'Pendientes vinculados a eventos judiciales', 'Tareas para preparar un evento judicial, tuyo o de otra persona.', '', [['todos', 'Todos'], ['mio', 'Eventos míos'], ['otro', 'De otra persona']], (t, f) => { if (f === 'todos') return true; const x = vinculo(t); return (!!x && x.who !== t.who) === (f === 'otro'); }, 'No hay pendientes vinculados a eventos.')
       + caja('asesoria', 'Asesoría', 'Consultas de clientes que agregaste o que te asignaron.', '', [['dia', 'Por fecha'], ['pri', 'Por urgencia']], () => true, 'No hay pendientes de asesoría.')
-      + caja('administrativo', 'Administrativos', 'Tareas internas que agregaste o te asignaron, y tu Plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || tabOf(t) === f, 'No hay pendientes administrativos.');
+      + caja('administrativo', 'Administrativos', 'Tareas internas que agregaste o te asignaron, y tu Plan comercial.', '', [['todos', 'Todos'], ['administrativo', 'Internos'], ['comercial', 'Plan comercial']], (t, f) => f === 'todos' || kindOf(t) === f, 'No hay pendientes administrativos.');
     return `<div class="phead"><div><h1>Pendientes</h1></div>
       <div class="tools"><button class="btn primary" data-new-task>${ic('plus')}Nuevo pendiente</button></div></div>
     <div class="pend">${cajas}</div>`;
   };
-  // (Sin uso: lista de pendientes dentro del cartel del evento)
-  const evPend = (ev, who) => {
-    const kids = kidsOf(ev, who).sort(sortK), mine = who === me();
-    return `<div class="field evpend" data-evpend="${ev}" data-evwho="${who}"><label>${mine ? 'Mis pendientes para este evento' : `Pendientes de ${nomP(who)} para este evento`}${prog(kids)}</label>
-      <div class="evsub">${kids.map(kidHTML).join('') || '<span class="readonly" style="font-size:13px;padding:6px 0">Aún no hay pendientes para este evento.</span>'}
-      ${mine ? `<div class="evpend-new"><input class="input" id="evp-title" placeholder="Agregar un pendiente para este evento…" aria-label="Nuevo pendiente para este evento"><input class="input" type="date" id="evp-due" aria-label="Fecha (opcional)"><button type="button" class="btn" data-evpadd="${ev}">Agregar</button></div>` : ''}</div>
-      ${mine ? '<small>Aparecen debajo del evento en Mis Pendientes y te los recuerda Inicio. La fecha es opcional.</small>' : ''}</div>`;
-  };
-  const refreshEvPend = () => { const s = document.querySelector('[data-evpend]'); if (s) s.outerHTML = evPend(+s.dataset.evpend, s.dataset.evwho); };
-  // El cartel del evento no repite sus pendientes: se ven y agregan debajo del evento en la lista
   const _rn = render;
-  render = function () { const m = document.getElementById('main'), y = m.scrollTop, r = _rn.apply(this, arguments); refreshEvPend(); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); if (m.scrollTop !== y) m.scrollTop = y; return r; };
-  const evAdd = ev => {
-    const i = document.getElementById('evp-title'), title = (i.value || '').trim(), e = EVENTS.find(x => x.id === ev);
-    if (!title) { i.focus(); return toast('Escribe qué hay que hacer'); }
-    S.tasks.push(T(me(), title, evCar(e), 'judicial', document.getElementById('evp-due').value || null, 1, 'propio', { urg: null, rit: e.rit, ev: e.id }));
-    render(); toast('Pendiente agregado al evento');
-    requestAnimationFrame(() => document.getElementById('evp-title')?.focus());
-  };
-  const focusIn = ev => requestAnimationFrame(() => document.querySelector(`[data-evsubin="${ev}"]`)?.focus());
-  document.addEventListener('click', e => {
-    const xp = e.target.closest('[data-evexp]'); if (xp) { e.stopPropagation(); const k = xp.dataset.evexp, abre = !EXP.has(k); abre ? EXP.add(k) : EXP.delete(k); render();
-      const b = document.querySelector(`[data-evexp="${k}"]`), i = document.querySelector(`[data-evsubof="${k}"] [data-evsubin]`); (abre && i && !document.querySelector(`[data-evsubof="${k}"] .evsub-i`) ? i : b).focus(); return; }
-    const x = e.target.closest('[data-evsubdel]'); if (x) { e.stopPropagation(); const k = S.tasks.find(q => q.id === +x.dataset.evsubdel); S.tasks = S.tasks.filter(q => q !== k); if (dlg.open) dlg.close(); render(); return toast(`«${k.title}» quitado de la lista`); }
-    const op = e.target.closest('[data-evsubop]'); if (op) { e.stopPropagation(); return subDialog(S.tasks.find(q => q.id === +op.dataset.evsubop)); }
-  }, true);
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-evsubop]')) { e.preventDefault(); return e.target.click(); }
-    const i = e.target.closest && e.target.closest('[data-evsubin]'); if (!i) return; const ev = +i.dataset.evsubin;
-    if (e.key === 'Escape') { const k = ev + '|' + me(); EXP.delete(k); render(); return document.querySelector(`[data-evexp="${k}"]`)?.focus(); }
-    if (e.key !== 'Enter') return; e.preventDefault(); const title = i.value.trim(); if (!title) return;
-    const evt = EVENTS.find(x => x.id === ev); S.tasks.push(T(me(), title, evCar(evt), 'judicial', null, 0, 'propio', { urg: null, rit: evt.rit, ev }));
-    render(); focusIn(ev); });
+  render = function () { const m = document.getElementById('main'), y = m.scrollTop, r = _rn.apply(this, arguments); document.querySelectorAll('[data-sc]').forEach(l => { l.scrollTop = POS[l.dataset.sc] || 0; }); if (m.scrollTop !== y) m.scrollTop = y; return r; };
 })();
 
 /* ----- Documentos por tipo: a la izquierda los tipos, a la derecha el listado con filtros por cliente y tipo de juicio ----- */
